@@ -39,3 +39,5 @@ npm run inventory
 El servidor admite `PORT`/`HOST`, expone `/healthz` y restringe los archivos públicos. `Dockerfile` y `render.yaml` preparan un preview de staging. El juego aún es de un jugador: no tiene cuentas, WebSocket ni guardado compartido.
 
 La preparación y los pasos pendientes están en [BETA_MULTIPLAYER.md](BETA_MULTIPLAYER.md). No desplegar recursos extraídos de ROM en un sitio público hasta aclarar los derechos de distribución.
+
+El servicio Render fuerza `BETA_MODE=true`, que esconde las herramientas locales de propietario y limita el selector al roster registrado. Para desarrollo local con controles de propietario: `$env:BETA_MODE='false'; npm start`.

@@ -6,7 +6,7 @@ const root = __dirname;
 const publicFiles = new Set([
   "/index.html", "/styles.css", "/game.js", "/sprite-animator.js",
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
-  "/database/digimon_catalog.json",
+  "/database/digimon_catalog.json", "/runtime-config.js",
 ]);
 const mimeTypes = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -44,6 +44,13 @@ const server = http.createServer((req, res) => {
   if (pathname === "/healthz") {
     res.writeHead(200, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: "ok", mode: "static-prototype", multiplayer: false }));
+    return;
+  }
+
+  if (pathname === "/runtime-config.js") {
+    const betaMode = process.env.BETA_MODE !== "false";
+    res.writeHead(200, { ...headers, "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(req.method === "HEAD" ? undefined : `window.DSO_RUNTIME = Object.freeze({ betaMode: ${betaMode} });`);
     return;
   }
 

@@ -7,3 +7,6 @@ services:
     dockerContext: .
     healthCheckPath: /healthz
     autoDeploy: false
+    envVars:
+      - key: BETA_MODE
+        value: "true"

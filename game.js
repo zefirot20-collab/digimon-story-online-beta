@@ -52,7 +52,8 @@ const state = {
   partnerLevel: 1,
   bond: 0,
 };
-window.dsoState = state;
+const IS_BETA_MODE = window.DSO_RUNTIME?.betaMode !== false;
+if (!IS_BETA_MODE) window.dsoState = state;
 const pressed = new Set();
 let sprites = [];
 let spriteById = new Map();
@@ -206,6 +207,13 @@ function findDefaultSprite(game, index) {
     || "";
 }
 
+function isRosterAvailable(sprite) {
+  if (!hasCombatClips(sprite)) return false;
+  if (!IS_BETA_MODE) return true;
+  const species = digimonRecord(sprite);
+  return Boolean(species && window.dsoIsSpeciesOwned?.(species.id));
+}
+
 function initCatalog(catalog) {
   sprites = Object.entries(catalog)
     .map(([id, data]) => ({ id, ...data }))
@@ -215,14 +223,18 @@ function initCatalog(catalog) {
     $("partnerOrigin").textContent = "No se encontraron hojas compatibles";
     return;
   }
+  if (IS_BETA_MODE) {
+    document.querySelectorAll("[data-owner-only]").forEach((element) => { element.hidden = true; });
+    $("environmentBadge").lastChild.textContent = " BETA TEST";
+    $("spritePickerLabel").textContent = "BUSCAR ENTRE TUS DIGIMON REGISTRADOS";
+    $("spriteSearch").placeholder = "Nombre o elemento…";
+  }
   $("spriteSearch").previousElementSibling.textContent = `BUSCAR ENTRE ${sprites.filter(hasCombatClips).length.toLocaleString("es-UY")} DIGIMON CON ATAQUE`;
 
   const select = $("partnerSelector");
   let storedId = "";
   try { storedId = localStorage.getItem("dso-partner-sprite") || ""; } catch (_) {}
-  const storedSpecies = digimonRecord(spriteById.get(storedId));
-  state.partnerId = hasCombatClips(spriteById.get(storedId))
-    && (!storedSpecies || window.dsoIsSpeciesOwned?.(storedSpecies.id))
+  state.partnerId = isRosterAvailable(spriteById.get(storedId))
     ? storedId
     : findDefaultSprite("digimon_world_dawn", 1);
   if (!state.partnerId) state.partnerId = sprites[0].id;
@@ -231,11 +243,7 @@ function initCatalog(catalog) {
   const search = $("spriteSearch");
   const fillSelector = () => {
     const query = search.value.trim().toLowerCase();
-    const battleRoster = sprites.filter((sprite) => {
-      if (!hasCombatClips(sprite)) return false;
-      const species = digimonRecord(sprite);
-      return !species || window.dsoIsSpeciesOwned?.(species.id);
-    });
+    const battleRoster = sprites.filter(isRosterAvailable);
     const matches = query ? battleRoster.filter((sprite) => (
       sprite.id.toLowerCase().includes(query)
       || gameLabel(sprite.id).toLowerCase().includes(query)
@@ -297,7 +305,7 @@ function semanticAnimation(id, kind) {
 
 function setPartner(id) {
   const sprite = sprites.find((item) => item.id === id);
-  if (!hasCombatClips(sprite)) return;
+  if (!isRosterAvailable(sprite)) return;
   state.partnerId = id;
   try { localStorage.setItem("dso-partner-sprite", id); } catch (_) {}
   const label = spriteLabel(sprite);
@@ -1601,6 +1609,7 @@ window.addEventListener("keydown", (event) => {
   if (!state.inCombat && !editingText && key === "0") { setWorldZoom(1); return; }
   if (key === "f2") {
     event.preventDefault();
+    if (IS_BETA_MODE) return;
     showSpriteDebug = !showSpriteDebug;
     showToastMessage(showSpriteDebug ? "Diagnóstico activo: caja roja, ancla amarilla y coordenadas de cámara." : "Diagnóstico oculto.");
     return;
