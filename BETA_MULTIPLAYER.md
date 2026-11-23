@@ -1,0 +1,27 @@
+# Preparación de beta y multiplayer
+
+## Qué queda preparado ahora
+
+- `server.js` sirve solo la aplicación y `assets/`; no publica las ROM, herramientas ni tablas fuente. `/healthz` informa si el proceso está vivo.
+- El puerto y la interfaz de escucha se configuran con `PORT` y `HOST`, como esperan los hosts de contenedores.
+- `Dockerfile`, `.dockerignore` y `render.yaml` dejan configurado un preview de staging en Render. `autoDeploy: false` evita publicar cambios por cada push.
+- El preview actual sigue siendo **un jugador**: la partida y el inventario se guardan en `localStorage`; no existen sala, cuentas, WebSocket ni guardado compartido.
+
+## Antes de invitar testers
+
+1. Conectar el repositorio al servicio de Render y desplegar el blueprint de preview. La configuración usa el plan gratuito, útil para revisar el sitio pero no para una prueba de juego continua: Render apaga servicios gratuitos tras 15 minutos sin actividad entrante y volver a iniciarlos puede tardar alrededor de un minuto.
+2. Definir acceso de beta (códigos de invitación o autenticación) y la política de datos. La URL pública del preview no es una invitación privada.
+3. Añadir una conexión WebSocket segura (`wss`) y salas por zona. El servidor debe decidir movimiento, encuentros, turnos, daño, captura y recompensas; el cliente solo presenta el resultado.
+4. Guardar perfil, equipo, inventario, escaneos y progreso en PostgreSQL, con migración explícita de la partida local. No aceptar estadísticas ni recompensas enviadas sin validar por el cliente.
+5. Mantener una sola instancia autoritativa durante la beta inicial. Si se escala a varias instancias, compartir estado de sala y presencia mediante almacenamiento/pub-sub; el balanceador de Render puede dirigir conexiones a instancias diferentes.
+6. Añadir límites de mensajes, reconexión, logs sin datos personales innecesarios, copias de seguridad y un mecanismo para reiniciar partidas de prueba.
+
+## Alcance y derechos de assets
+
+El paquete de contenedor pesa aproximadamente 79 MB en recursos de `assets`. El pipeline local indica que sprites y retratos derivados de ROM no tienen permiso de redistribución verificado. Aclarar esos derechos antes de servirlos públicamente o distribuir un cliente beta; el despliegue no se ha realizado desde este workspace.
+
+## Recursos de hosting consultados
+
+- [Render: instancias gratuitas](https://render.com/docs/free)
+- [Render: WebSockets](https://render.com/docs/websocket)
+- [Render: precios](https://render.com/pricing)

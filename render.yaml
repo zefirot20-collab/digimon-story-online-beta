@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: digimon-story-beta-preview
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: false

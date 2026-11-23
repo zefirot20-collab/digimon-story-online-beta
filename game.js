@@ -1,0 +1,1668 @@
+const $ = (id) => document.getElementById(id);
+const TILE = 32;
+const MAP_COLS = 80;
+const MAP_ROWS = 56;
+const MAP_WIDTH = MAP_COLS * TILE;
+const MAP_HEIGHT = MAP_ROWS * TILE;
+const canvas = $("worldCanvas");
+const ctx = canvas.getContext("2d");
+const combatModal = $("combatModal");
+
+const regions = [
+  { name: "Pradera de Datos", kind: "meadow", enemyAttribute: "Virus", weakElement: "Agua", resistElement: "Planta", enemyAttackElement: "Fuego", partnerWeakElement: "Fuego", partnerResistElement: "Oscuridad", base: "#314d36", light: "#416544", dark: "#263e2e", path: "#847753", stone: "#72816b", accent: "#91da6f", sky: "#39b9c1" },
+  { name: "Ruinas de Kernel", kind: "ruins", enemyAttribute: "Data", weakElement: "Eléctrico", resistElement: "Acero", enemyAttackElement: "Tierra", partnerWeakElement: "Tierra", partnerResistElement: "Eléctrico", base: "#344252", light: "#465c68", dark: "#263340", path: "#8a836a", stone: "#7f9698", accent: "#70d8df", sky: "#45b7d9" },
+  { name: "Bosque Corrupto", kind: "corrupt", enemyAttribute: "Vaccine", weakElement: "Fuego", resistElement: "Oscuridad", enemyAttackElement: "Agua", partnerWeakElement: "Agua", partnerResistElement: "Fuego", base: "#283d37", light: "#3c5944", dark: "#1c302d", path: "#6f6848", stone: "#768070", accent: "#a4df61", sky: "#5ac49a" },
+  { name: "Puerto de Comandos", kind: "harbor", enemyAttribute: "Virus", weakElement: "Planta", resistElement: "Agua", enemyAttackElement: "Acero", partnerWeakElement: "Acero", partnerResistElement: "Agua", base: "#304649", light: "#45676a", dark: "#24383c", path: "#8c7f5c", stone: "#778f8c", accent: "#e1b45e", sky: "#61c9d0" },
+];
+const ATTRIBUTES = ["Vaccine", "Virus", "Data", "Free"];
+const ATTRIBUTE_ADVANTAGE = { Vaccine: "Virus", Virus: "Data", Data: "Vaccine" };
+const ELEMENTS = ["Fuego", "Agua", "Planta", "Hielo", "Viento", "Eléctrico", "Tierra", "Acero", "Luz", "Oscuridad", "Nulo"];
+const ELEMENT_COLORS = { Fuego: "#f08c65", Agua: "#65c4ec", Planta: "#95d76f", Hielo: "#a8e4ef", Viento: "#a2dbbb", Eléctrico: "#ebd36c", Tierra: "#d4a56e", Acero: "#aeb9c2", Luz: "#f2e6a1", Oscuridad: "#b58ad2", Nulo: "#d2d9c8" };
+const BATTLE_STAGES = ["data_meadow.png", "kernel_ruins.png", "corrupt_forest.png", "command_harbor.png"];
+const state = {
+  player: { x: 40 * TILE, y: 29 * TILE, name: "Akira", level: 1, xp: 0, lookId: "dwds-hero-male", direction: "down" },
+  regionIndex: 0,
+  objective: 0,
+  inCombat: false,
+  guarding: false,
+  combatBusy: false,
+  energy: 2,
+  partnerHp: 100,
+  enemyHp: 100,
+  enemyMaxHp: 120,
+  partnerId: "digimon_world_dawn_battle_0001",
+  skillMoveIndex: 0,
+  partnerAttribute: "Vaccine",
+  skillElement: "Agua",
+  enemyWeakElement: "Agua",
+  enemyResistElement: "Planta",
+  enemyAttackElement: "Fuego",
+  partnerWeakElement: "Fuego",
+  partnerResistElement: "Oscuridad",
+  enemyAttribute: "Virus",
+  enemyId: "digimon_world_dawn_battle_0002",
+  worldDigimon: [],
+  activeWorldDigimonUid: null,
+  dialogueOpen: false,
+  dialogueEntityUid: null,
+  dialogueLines: [],
+  dialogueLineIndex: 0,
+  storyClues: [false, false, false, false],
+  defeated: [false, false, false, false],
+  partnerLevel: 1,
+  bond: 0,
+};
+window.dsoState = state;
+const pressed = new Set();
+let sprites = [];
+let spriteById = new Map();
+let spriteImages = new Map();
+const fallbackImages = new Map();
+const actorClocks = new Map();
+let deco = [];
+let resizeObserver;
+let lastTick = performance.now();
+let lastAutoSave = performance.now();
+let saveToastTimer;
+let showSpriteDebug = false;
+const camera = { x: 0, y: 0, initialized: false };
+let worldZoom = 1;
+
+function setWorldZoom(value) {
+  worldZoom = Math.max(.75, Math.min(2, Math.round(value * 4) / 4));
+  const readout = $("zoomReadout");
+  if (readout) readout.textContent = `${Math.round(worldZoom * 100)}%`;
+  drawWorld(performance.now());
+}
+
+function gameLabel(id) {
+  if (id.startsWith("digimon_world_ds")) return "World DS";
+  if (id.startsWith("digimon_world_dawn")) return "Dawn";
+  if (id.startsWith("digimon_world_dusk")) return "Dusk";
+  if (id.startsWith("digimon_story_lost")) return "Lost Evolution";
+  if (id.startsWith("5611_digimon_story_super")) return "Super Xros Wars";
+  return "Digital World";
+}
+
+function spriteLabel(sprite) {
+  const species = digimonRecord(sprite);
+  return species ? `${species.family} · ${species.element}`
+    : `${gameLabel(sprite.id)} · #${String(sprite.sourceIndex).padStart(3, "0")}`;
+}
+
+function digimonRecord(sprite) {
+  if (!sprite || !/^digimon_world_(dawn|dusk)_battle_/.test(sprite.id)) return null;
+  return window.digimonCatalog?.get(sprite.sourceIndex) || null;
+}
+
+function digimonDisplayName(sprite) {
+  const species = digimonRecord(sprite);
+  return species?.name || `Digimon ${String(sprite?.sourceIndex ?? 0).padStart(3, "0")}`;
+}
+
+function attributeMultiplier(attacker, defender) {
+  if (attacker === "Free" || defender === "Free") return 1;
+  if (ATTRIBUTE_ADVANTAGE[attacker] === defender) return 2;
+  if (ATTRIBUTE_ADVANTAGE[defender] === attacker) return .5;
+  return 1;
+}
+
+function elementalMultiplier(element, weak, resist) {
+  if (element && element === weak) return 1.5;
+  if (element && element === resist) return .5;
+  return 1;
+}
+
+function calculateDamage(base, attackerAttribute, defenderAttribute, element, weak, resist, critical = false) {
+  const attribute = attributeMultiplier(attackerAttribute, defenderAttribute);
+  const elemental = elementalMultiplier(element, weak, resist);
+  const combined = Math.max(.5, Math.min(3, attribute * elemental * (critical ? 1.25 : 1)));
+  return { damage: Math.max(1, Math.round(base * combined)), attribute, elemental, combined };
+}
+
+function updateSkillPresentation() {
+  const sprite = spriteById.get(state.partnerId);
+  const species = digimonRecord(sprite);
+  const moves = species?.attacks || [];
+  const selector = $("skillElement");
+  const grid = $("techniqueGrid");
+  if (moves.length && (selector.options.length !== moves.length
+      || moves.some((move, index) => selector.options[index]?.textContent !== `${move.name} · ${move.element}`))) {
+    selector.replaceChildren(...moves.map((move, index) => new Option(`${move.name} · ${move.element}`, String(index))));
+    state.skillMoveIndex = 0;
+  } else if (!moves.length && selector.options[0]?.value !== ELEMENTS[0]) {
+    selector.replaceChildren(...ELEMENTS.map((value) => new Option(value, value)));
+  }
+  const chosen = moves[state.skillMoveIndex] || moves[0];
+  const element = chosen?.element || species?.element || $("skillElement").value;
+  const names = { Fuego: "Llama digital", Agua: "Marea de datos", Planta: "Látigo de brotes", Hielo: "Pulso glacial", Viento: "Corte de viento", Eléctrico: "Rayo de datos", Tierra: "Impacto sísmico", Acero: "Filo de acero", Luz: "Destello", Oscuridad: "Pulso oscuro", Nulo: "Onda nula" };
+  state.skillElement = element;
+  if (chosen) $("skillActionName").textContent = chosen.name;
+  else $("skillActionName").textContent = names[element] || "Ataque elemental";
+  selector.value = moves.length ? String(state.skillMoveIndex) : element;
+  selector.disabled = false;
+  grid.replaceChildren();
+  if (moves.length) {
+    moves.forEach((move, index) => {
+      const cost = techniqueCost(move, index);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "technique-card";
+      button.dataset.technique = String(index);
+      button.style.setProperty("--move-color", ELEMENT_COLORS[move.element] || ELEMENT_COLORS.Nulo);
+      button.innerHTML = `<span class="technique-index">${String(index + 1).padStart(2, "0")}</span><strong></strong><small class="technique-element"></small><small class="technique-cost">CARGA ${cost}</small>`;
+      button.querySelector("strong").textContent = move.name;
+      button.querySelector(".technique-element").textContent = `${move.element} · P ${techniquePower(move, index)} · ${move.role === "signature" ? "PROPIA" : "TÉCNICA"}`;
+      button.addEventListener("click", () => playerAttack(true, index));
+      grid.append(button);
+    });
+  } else {
+    const empty = document.createElement("p");
+    empty.className = "technique-empty";
+    empty.textContent = "Este sprite no tiene técnicas vinculadas en el catálogo. Usa Ataque básico, Defender o Huir.";
+    grid.append(empty);
+  }
+  const techniques = $("partnerTechniques");
+  if (techniques) techniques.textContent = species?.attacks?.map((attack) => attack.name).join(" · ") || "Técnicas aún no identificadas para este sprite";
+  document.documentElement.style.setProperty("--skill-color", ELEMENT_COLORS[element] || ELEMENT_COLORS.Nulo);
+}
+
+function techniqueCost(move, index) {
+  if (move?.role === "signature") return 2;
+  return index <= 1 ? 1 : index === 2 ? 2 : 3;
+}
+
+function techniquePower(move, index) {
+  const attack = state.partnerStats?.atk || 40;
+  return 17 + Math.round(attack * .12) + index * 2 + (move?.role === "signature" ? 6 : 0);
+}
+
+function enemyTechniquePower(move, index, species) {
+  return 14 + Math.round((species?.stats?.atk || 40) * .1) + index * 2 + (move?.role === "signature" ? 5 : 0);
+}
+
+function hasCombatClips(sprite) {
+  const names = Object.keys(sprite?.animations || {});
+  const isBattleEffect = (sprite?.id.startsWith("digimon_world_dawn_battle_")
+    || sprite?.id.startsWith("digimon_world_dusk_battle_")) && sprite.sourceIndex === 0
+    || sprite?.id.startsWith("digimon_world_ds_battle_") && sprite.sourceIndex >= 256;
+  if (isBattleEffect) return false;
+  const cellTracks = names.reduce((tracks, name) => {
+    const match = name.match(/^CellAnime0?(\d+)$/i);
+    if (match) tracks[Number(match[1])] = true;
+    return tracks;
+  }, {});
+  const hasCellTracks = [0, 1, 2].every((index) => cellTracks[index])
+    || [1, 2, 3].every((index) => cellTracks[index]);
+  return sprite?.sourceBank === "battle"
+    && (hasCellTracks || (names.some((name) => /atck|attack|atk|skill|shot/i.test(name))
+      && names.some((name) => /dmge|hurt|damage|hit/i.test(name))));
+}
+
+function findDefaultSprite(game, index) {
+  return sprites.find((sprite) => hasCombatClips(sprite) && sprite.id.startsWith(`${game}_battle_`) && sprite.sourceIndex === index)?.id
+    || sprites.find(hasCombatClips)?.id
+    || sprites.find((sprite) => sprite.sourceBank === "battle")?.id
+    || "";
+}
+
+function initCatalog(catalog) {
+  sprites = Object.entries(catalog)
+    .map(([id, data]) => ({ id, ...data }))
+    .sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+  spriteById = new Map(sprites.map((sprite) => [sprite.id, sprite]));
+  if (!sprites.length) {
+    $("partnerOrigin").textContent = "No se encontraron hojas compatibles";
+    return;
+  }
+  $("spriteSearch").previousElementSibling.textContent = `BUSCAR ENTRE ${sprites.filter(hasCombatClips).length.toLocaleString("es-UY")} DIGIMON CON ATAQUE`;
+
+  const select = $("partnerSelector");
+  let storedId = "";
+  try { storedId = localStorage.getItem("dso-partner-sprite") || ""; } catch (_) {}
+  const storedSpecies = digimonRecord(spriteById.get(storedId));
+  state.partnerId = hasCombatClips(spriteById.get(storedId))
+    && (!storedSpecies || window.dsoIsSpeciesOwned?.(storedSpecies.id))
+    ? storedId
+    : findDefaultSprite("digimon_world_dawn", 1);
+  if (!state.partnerId) state.partnerId = sprites[0].id;
+  const starter = digimonRecord(spriteById.get(findDefaultSprite("digimon_world_dawn", 1)));
+  if (starter) window.dsoEnsureStarterSpecies?.(starter.id);
+  const search = $("spriteSearch");
+  const fillSelector = () => {
+    const query = search.value.trim().toLowerCase();
+    const battleRoster = sprites.filter((sprite) => {
+      if (!hasCombatClips(sprite)) return false;
+      const species = digimonRecord(sprite);
+      return !species || window.dsoIsSpeciesOwned?.(species.id);
+    });
+    const matches = query ? battleRoster.filter((sprite) => (
+      sprite.id.toLowerCase().includes(query)
+      || gameLabel(sprite.id).toLowerCase().includes(query)
+      || String(sprite.sourceIndex).includes(query)
+      || digimonDisplayName(sprite).toLowerCase().includes(query)
+      || (digimonRecord(sprite)?.element || "").toLowerCase().includes(query)
+      || sprite.sourceBank.toLowerCase().includes(query)
+    )) : battleRoster;
+    const groups = new Map();
+    for (const sprite of matches) {
+      const bankLabel = sprite.sourceBank === "battle" ? "Combate" : `Campo · ${sprite.sourceBank}`;
+      const groupName = `${gameLabel(sprite.id)} · ${bankLabel}`;
+      if (!groups.has(groupName)) groups.set(groupName, []);
+      groups.get(groupName).push(sprite);
+    }
+    select.replaceChildren();
+    if (!matches.length) {
+      const option = document.createElement("option");
+      option.textContent = "Sin resultados";
+      option.disabled = true;
+      select.append(option);
+      return;
+    }
+    for (const [groupName, groupSprites] of groups) {
+      const group = document.createElement("optgroup");
+      group.label = `${groupName} · ${groupSprites.length}`;
+      for (const sprite of groupSprites) {
+        const option = document.createElement("option");
+        option.value = sprite.id;
+        const species = digimonRecord(sprite);
+        option.textContent = species ? `${species.name} · ${species.element}`
+          : `#${String(sprite.sourceIndex).padStart(3, "0")} · ${sprite.sourceBank}`;
+        group.append(option);
+      }
+      select.append(group);
+    }
+    select.value = matches.some((sprite) => sprite.id === state.partnerId) ? state.partnerId : matches[0].id;
+  };
+  fillSelector();
+  select.disabled = false;
+  setPartner(state.partnerId);
+  search.addEventListener("input", fillSelector);
+  select.addEventListener("change", () => setPartner(select.value));
+  window.addEventListener("dso-species-hatched", fillSelector);
+  updateRegionUI();
+  drawWorld(performance.now());
+}
+
+document.addEventListener("sprite-catalog-ready", (event) => initCatalog(event.detail));
+
+function spriteData(id) {
+  return window.spriteCatalog?.[id];
+}
+
+function semanticAnimation(id, kind) {
+  const data = spriteData(id);
+  return window.spriteAnimationName?.(data, kind) || Object.keys(data?.animations || {})[0] || "idle";
+}
+
+function setPartner(id) {
+  const sprite = sprites.find((item) => item.id === id);
+  if (!hasCombatClips(sprite)) return;
+  state.partnerId = id;
+  try { localStorage.setItem("dso-partner-sprite", id); } catch (_) {}
+  const label = spriteLabel(sprite);
+  $("partnerName").textContent = digimonDisplayName(sprite);
+  $("partnerBattleName").textContent = $("partnerName").textContent;
+  $("partnerOrigin").textContent = label;
+  const species = digimonRecord(sprite);
+  state.partnerWeakElement = species?.weakElement || regions[state.regionIndex].partnerWeakElement;
+  state.partnerResistElement = species?.resistElement || regions[state.regionIndex].partnerResistElement;
+  state.partnerAttackElement = species?.element || state.skillElement;
+  state.partnerStats = species?.stats || null;
+  state.skillMoveIndex = 0;
+  if (species) {
+    $("atkStat").textContent = species.stats.atk;
+    $("defStat").textContent = species.stats.def;
+    $("spdStat").textContent = species.stats.spd;
+  } else {
+    $("atkStat").textContent = "42";
+    $("defStat").textContent = "38";
+    $("spdStat").textContent = "46";
+  }
+  updateSkillPresentation();
+  window.activateSprite?.($("partnerPreview"), id, semanticAnimation(id, "idle"));
+  window.activateSprite?.($("battlePartnerSprite"), id, semanticAnimation(id, "idle"));
+}
+
+function chooseRegionEnemy() {
+  // Kept as a compatibility hook: the active enemy now comes from a visible
+  // world entity, never from an independent random roll.
+  const entity = state.worldDigimon.find((item) => item.uid === state.activeWorldDigimonUid);
+  if (entity) state.enemyId = entity.spriteId;
+}
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("dso-prototype-v2"));
+    const old = JSON.parse(localStorage.getItem("dso-prototype"));
+    const data = saved || old;
+    if (data) {
+      state.player.name = data.name || "Akira";
+      state.player.lookId = data.lookId || "dwds-hero-male";
+      if (ATTRIBUTES.includes(data.partnerAttribute)) state.partnerAttribute = data.partnerAttribute;
+      if (ELEMENTS.includes(data.skillElement)) state.skillElement = data.skillElement;
+      state.objective = data.objective || 0;
+      state.player.level = Math.max(1, Number(data.level) || 1);
+      state.player.xp = Math.max(0, Number(data.xp) || 0);
+      state.partnerLevel = Math.max(1, Number(data.partnerLevel) || 1);
+      state.bond = Math.max(0, Math.min(100, Number(data.bond) || 0));
+      state.partnerHp = Math.max(1, Math.min(100, Number(data.partnerHp) || 100));
+      state.regionIndex = Math.min(regions.length - 1, Math.max(0, data.regionIndex || 0));
+      state.defeated = data.defeated || state.defeated;
+      if (Array.isArray(data.worldDigimon)) state.worldDigimon = data.worldDigimon.map((item) => ({
+        ...item, respawnAt: 0, interactionUntil: 0,
+        behavior: ["walking", "curioso", "tímido", "social"].includes(item.behavior) ? "idle" : item.behavior,
+      }));
+      if (Array.isArray(data.storyClues)) state.storyClues = [0, 1, 2, 3].map((index) => Boolean(data.storyClues[index]));
+      if (saved) {
+        if (Number.isFinite(data.x)) state.player.x = data.x;
+        if (Number.isFinite(data.y)) state.player.y = data.y;
+      }
+    }
+  } catch (_) {}
+  state.player.x = Math.max(TILE, Math.min(MAP_WIDTH - TILE, state.player.x));
+  state.player.y = Math.max(TILE * 4, Math.min(MAP_HEIGHT - TILE, state.player.y));
+  applyPlayer();
+  $("partnerAttribute").value = state.partnerAttribute;
+  $("skillElement").value = state.skillElement;
+  updateSkillPresentation();
+  updateRegionUI();
+  updateProgressUI();
+}
+
+function applyPlayer() {
+  $("playerName").value = state.player.name;
+  const avatar = $("avatarPreview");
+  if (!avatar.querySelector(".profile-look-canvas")) avatar.textContent = state.player.name.charAt(0).toUpperCase();
+}
+
+function saveProgress(showToast = true) {
+  try { localStorage.setItem("dso-prototype-v2", JSON.stringify({
+    name: state.player.name,
+    lookId: state.player.lookId,
+    partnerAttribute: state.partnerAttribute,
+    skillElement: state.skillElement,
+    objective: state.objective,
+    level: state.player.level,
+    xp: state.player.xp,
+    partnerLevel: state.partnerLevel,
+    bond: state.bond,
+    partnerHp: state.partnerHp,
+    regionIndex: state.regionIndex,
+    defeated: state.defeated,
+    x: state.player.x,
+    y: state.player.y,
+    worldDigimon: state.worldDigimon,
+    storyClues: state.storyClues,
+  })); } catch (_) {
+    if (showToast) showToastMessage("No se pudo guardar en este navegador");
+    return;
+  }
+  if (showToast) showToastMessage("Progreso guardado");
+}
+window.dsoSaveProgress = () => saveProgress(false);
+
+window.dsoUseItem = (itemId) => {
+  if (itemId !== "medpatch" || state.inCombat || state.partnerHp >= 100) return false;
+  state.partnerHp = Math.min(100, state.partnerHp + 30);
+  updateProgressUI();
+  saveProgress(false);
+  showToastMessage("Parche aplicado · +30 HP");
+  return true;
+};
+
+function updateProgressUI() {
+  $("objectiveCount").textContent = Math.min(4, state.objective);
+  $("tamerLevel").textContent = state.player.level;
+  $("partnerLevel").textContent = `LV. ${state.partnerLevel}`;
+  const xpNeeded = state.player.level * 50;
+  $("expBar").style.width = `${Math.min(100, state.player.xp / xpNeeded * 100)}%`;
+  $("hpBar").style.width = `${state.partnerHp}%`;
+  $("partnerHpText").textContent = `${state.partnerHp} / 100`;
+  window.dispatchEvent(new CustomEvent("dso-progress-updated", { detail: window.dsoProgressSnapshot() }));
+}
+
+window.dsoProgressSnapshot = () => ({
+  objective: state.objective,
+  level: state.player.level,
+  partnerLevel: state.partnerLevel,
+  bond: state.bond,
+  defeated: [...state.defeated],
+  storyClues: [...state.storyClues],
+  partner: $("partnerName")?.textContent || "Digimon compañero",
+  tamer: state.player.name,
+});
+
+function updateCombatUI() {
+  $("enemyHpBar").style.width = `${state.enemyHp / state.enemyMaxHp * 100}%`;
+  $("combatHpBar").style.width = `${state.partnerHp}%`;
+  $("enemyHpText").textContent = `${state.enemyHp} / ${state.enemyMaxHp} HP`;
+  $("combatHpText").textContent = `${state.partnerHp} / 100 HP`;
+  $("energyBar").style.width = `${state.energy / 3 * 100}%`;
+  $("energyValue").textContent = `${String(state.energy).padStart(2, "0")} / 03`;
+  if (state.inCombat && !state.combatBusy) setCombatActions(false);
+}
+
+function showToastMessage(text) {
+  clearTimeout(saveToastTimer);
+  const toast = $("toast");
+  toast.textContent = text;
+  toast.classList.add("visible");
+  saveToastTimer = setTimeout(() => toast.classList.remove("visible"), 2600);
+}
+
+function seeded(value) {
+  let t = Math.imul(value ^ 0x4f1bbcdc, 0x45d9f3b);
+  t = Math.imul(t ^ (t >>> 16), 0x45d9f3b);
+  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
+}
+
+function createDecoration() {
+  deco = [];
+  const seedOffset = state.regionIndex * 7919;
+  for (let i = 0; i < 220; i += 1) {
+    const x = 3 + seeded(i * 41 + seedOffset) * (MAP_COLS - 6);
+    const y = 3 + seeded(i * 73 + seedOffset + 7) * (MAP_ROWS - 6);
+    if (Math.hypot(x - 40, y - 23) < 8 || Math.hypot(x - 40, y - 8) < 5
+      || Math.hypot(x - 32, y - 16) < 4.5 || Math.hypot(x - 47, y - 18) < 4.5) continue;
+    const roll = seeded(i * 29 + seedOffset);
+    const type = regions[state.regionIndex].kind === "ruins" ? (roll > .72 ? "rock" : "ruin")
+      : regions[state.regionIndex].kind === "corrupt" ? (roll > .75 ? "crystal" : roll > .32 ? "spore" : "tree")
+        : regions[state.regionIndex].kind === "harbor" ? (roll > .68 ? "rock" : roll > .3 ? "dock" : "beacon")
+          : roll > .18 ? "tree" : "rock";
+    deco.push({ x: x * TILE + 16, y: y * TILE + 16, scale: .7 + seeded(i * 19 + seedOffset) * .65, type });
+  }
+}
+
+function pointSegmentDistance(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const length = dx * dx + dy * dy;
+  const t = length ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function onPath(x, y) {
+  const zone = regions[state.regionIndex].kind;
+  const segments = zone === "ruins"
+    ? [[40, 7, 40, 45], [17, 25, 63, 25], [27, 12, 40, 25], [53, 25, 64, 39]]
+    : zone === "corrupt"
+      ? [[40, 8, 42, 19], [42, 19, 31, 28], [31, 28, 38, 38], [38, 38, 53, 44], [42, 19, 55, 14]]
+      : zone === "harbor"
+        ? [[40, 7, 40, 46], [26, 16, 54, 16], [22, 32, 40, 32], [40, 39, 58, 39]]
+        : [[40, 8, 40, 22], [40, 22, 50, 30], [40, 22, 30, 27], [40, 22, 28, 15], [40, 22, 49, 17]];
+  const radius = zone === "ruins" || zone === "harbor" ? 1.9 : 1.45;
+  return segments.some(([ax, ay, bx, by]) => pointSegmentDistance(x / TILE, y / TILE, ax, ay, bx, by) < radius);
+}
+
+function isClearing(x, y) {
+  return Math.hypot(x / TILE - 40, y / TILE - 22) < 7.8;
+}
+
+function drawTerrain(cameraX, cameraY, width, height, now) {
+  const palette = regions[state.regionIndex];
+  const minX = Math.max(0, Math.floor(cameraX / TILE) - 1);
+  const minY = Math.max(0, Math.floor(cameraY / TILE) - 1);
+  const maxX = Math.min(MAP_COLS, Math.ceil((cameraX + width) / TILE) + 1);
+  const maxY = Math.min(MAP_ROWS, Math.ceil((cameraY + height) / TILE) + 1);
+  ctx.fillStyle = palette.dark;
+  ctx.fillRect(0, 0, width, height);
+  for (let y = minY; y < maxY; y += 1) {
+    for (let x = minX; x < maxX; x += 1) {
+      const wx = x * TILE;
+      const wy = y * TILE;
+      const path = onPath(wx + TILE / 2, wy + TILE / 2);
+      const clearing = isClearing(wx + TILE / 2, wy + TILE / 2);
+      const variation = seeded(x * 117 + y * 919 + state.regionIndex * 337);
+      const harborWater = palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4);
+      ctx.fillStyle = harborWater ? "#244b53" : path ? palette.path : variation > .68 ? palette.light : palette.base;
+      ctx.fillRect(wx - cameraX, wy - cameraY, TILE, TILE);
+
+      if (harborWater) {
+        ctx.fillStyle = "rgba(118,211,205,.22)";
+        ctx.fillRect(wx - cameraX + 5 + variation * 14, wy - cameraY + 8, 7, 2);
+        ctx.fillRect(wx - cameraX + 18, wy - cameraY + 22 + variation * 5, 9, 1);
+      } else if (path) {
+        ctx.fillStyle = variation > .54 ? "rgba(238,224,180,.12)" : "rgba(23,33,29,.12)";
+        ctx.fillRect(wx - cameraX + 5 + variation * 10, wy - cameraY + 6, 3, 3);
+        ctx.fillRect(wx - cameraX + 20, wy - cameraY + 19 + variation * 5, 4, 2);
+        if (palette.kind === "ruins" && variation > .65) {
+          ctx.fillStyle = "rgba(26,42,44,.32)";
+          ctx.fillRect(wx - cameraX + 3, wy - cameraY + 3, 1, 25);
+          ctx.fillRect(wx - cameraX + 3, wy - cameraY + 27, 25, 1);
+        }
+      } else if (!clearing) {
+        ctx.fillStyle = variation > .5 ? "rgba(177,219,109,.22)" : "rgba(12,34,27,.19)";
+        ctx.fillRect(wx - cameraX + 6 + variation * 12, wy - cameraY + 8 + (variation * 7), 2, 5);
+        ctx.fillRect(wx - cameraX + 23, wy - cameraY + 22, 3, 2);
+      } else {
+        ctx.fillStyle = "rgba(205,224,175,.10)";
+        ctx.fillRect(wx - cameraX + 7, wy - cameraY + 7, 2, 2);
+      }
+    }
+  }
+
+  const wave = Math.floor(now / 280) % TILE;
+  if (palette.kind === "meadow") {
+    const riverY = 2.7 * TILE;
+    ctx.fillStyle = "rgba(39,176,185,.45)"; ctx.fillRect(-cameraX, riverY - cameraY, MAP_WIDTH, 11);
+    ctx.fillStyle = "rgba(123,235,222,.35)";
+    for (let x = -TILE + wave; x < MAP_WIDTH; x += TILE * 2) ctx.fillRect(x - cameraX, riverY - cameraY + 3, TILE, 2);
+  } else if (palette.kind === "corrupt") {
+    for (const [px, py, rx, ry] of [[18, 16, 4.5, 2.7], [63, 19, 5.2, 3.3], [23, 43, 4, 2.8], [67, 40, 3.5, 2.2]]) {
+      const sx = px * TILE - cameraX, sy = py * TILE - cameraY;
+      ctx.fillStyle = "rgba(13,31,32,.74)"; ctx.beginPath(); ctx.ellipse(sx, sy, rx * TILE, ry * TILE, -.12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(129,198,118,.34)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx, sy, rx * TILE, ry * TILE, -.12, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(177,226,115,.28)";
+      for (let n = 0; n < 4; n += 1) ctx.fillRect(sx - 45 + ((wave * 2 + n * 47) % 90), sy - 2 + n % 2 * 8, 8, 2);
+    }
+  } else if (palette.kind === "harbor") {
+    ctx.fillStyle = "rgba(90,184,190,.28)";
+    for (let x = -TILE + wave; x < MAP_WIDTH; x += TILE * 2) {
+      ctx.fillRect(x - cameraX, 2 * TILE - cameraY, TILE, 2);
+      ctx.fillRect(x - cameraX + 8, 3 * TILE - cameraY, TILE / 2, 2);
+    }
+  }
+
+  ctx.strokeStyle = "rgba(204,232,190,.11)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-cameraX + 1, -cameraY + 1, MAP_WIDTH - 2, MAP_HEIGHT - 2);
+}
+
+function drawTree(item, cameraX, cameraY) {
+  const x = item.x - cameraX;
+  const y = item.y - cameraY;
+  const scale = item.scale;
+  const zone = regions[state.regionIndex];
+  if (item.type === "ruin") {
+    ctx.fillStyle = "rgba(9,16,20,.38)";
+    ctx.fillRect(x - 18 * scale, y + 8 * scale, 37 * scale, 9 * scale);
+    ctx.fillStyle = zone.dark;
+    ctx.fillRect(x - 15 * scale, y - 10 * scale, 30 * scale, 20 * scale);
+    ctx.fillStyle = zone.stone;
+    ctx.fillRect(x - 13 * scale, y - 14 * scale, 26 * scale, 19 * scale);
+    ctx.fillRect(x - 18 * scale, y - 17 * scale, 36 * scale, 5 * scale);
+    ctx.fillStyle = "rgba(209,232,211,.24)";
+    ctx.fillRect(x - 10 * scale, y - 11 * scale, 8 * scale, 3 * scale);
+    ctx.fillRect(x + 5 * scale, y - 1 * scale, 2 * scale, 6 * scale);
+    return;
+  }
+  if (item.type === "crystal" || item.type === "beacon") {
+    ctx.fillStyle = "rgba(5,17,17,.4)";
+    ctx.beginPath(); ctx.ellipse(x, y + 13 * scale, 16 * scale, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = item.type === "beacon" ? "#927b4d" : "#315c51";
+    ctx.fillRect(x - 5 * scale, y + 2 * scale, 10 * scale, 12 * scale);
+    ctx.beginPath(); ctx.moveTo(x, y - 24 * scale); ctx.lineTo(x + 10 * scale, y - 6 * scale); ctx.lineTo(x + 4 * scale, y + 6 * scale); ctx.lineTo(x - 5 * scale, y + 6 * scale); ctx.lineTo(x - 10 * scale, y - 7 * scale); ctx.closePath();
+    ctx.fillStyle = item.type === "beacon" ? "#e7c16f" : zone.accent; ctx.fill();
+    ctx.strokeStyle = "rgba(232,255,211,.72)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "rgba(231,255,205,.28)"; ctx.fillRect(x - 2 * scale, y - 16 * scale, 3 * scale, 17 * scale);
+    return;
+  }
+  if (item.type === "spore") {
+    ctx.fillStyle = "rgba(9,19,15,.4)";
+    ctx.beginPath(); ctx.ellipse(x, y + 12 * scale, 13 * scale, 5 * scale, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#c3b78b"; ctx.fillRect(x - 3 * scale, y - 1 * scale, 6 * scale, 13 * scale);
+    ctx.fillStyle = "#a58b6a"; ctx.beginPath(); ctx.ellipse(x, y - 2 * scale, 13 * scale, 8 * scale, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = zone.accent; ctx.beginPath(); ctx.ellipse(x, y - 4 * scale, 10 * scale, 5 * scale, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(238,244,176,.85)"; ctx.fillRect(x - 5 * scale, y - 7 * scale, 2 * scale, 2 * scale); ctx.fillRect(x + 3 * scale, y - 6 * scale, 2 * scale, 2 * scale);
+    return;
+  }
+  if (item.type === "dock") {
+    ctx.fillStyle = "rgba(8,19,19,.38)"; ctx.fillRect(x - 17 * scale, y + 7 * scale, 35 * scale, 7 * scale);
+    ctx.fillStyle = "#53675e"; ctx.fillRect(x - 15 * scale, y - 9 * scale, 30 * scale, 20 * scale);
+    ctx.fillStyle = zone.path; ctx.fillRect(x - 17 * scale, y - 12 * scale, 34 * scale, 5 * scale);
+    ctx.fillStyle = "rgba(40,54,47,.56)"; for (let plank = -10; plank <= 10; plank += 7) ctx.fillRect(x + plank * scale, y - 11 * scale, 1 * scale, 18 * scale);
+    ctx.fillStyle = "#687769"; ctx.fillRect(x - 19 * scale, y - 16 * scale, 3 * scale, 25 * scale); ctx.fillRect(x + 16 * scale, y - 16 * scale, 3 * scale, 25 * scale);
+    return;
+  }
+  if (item.type === "rock") {
+    ctx.fillStyle = "rgba(12,28,23,.28)";
+    ctx.fillRect(x - 12 * scale, y + 7 * scale, 26 * scale, 7 * scale);
+    ctx.fillStyle = zone.stone;
+    ctx.fillRect(x - 10 * scale, y - 7 * scale, 21 * scale, 17 * scale);
+    ctx.fillStyle = "rgba(233,240,203,.22)";
+    ctx.fillRect(x - 7 * scale, y - 6 * scale, 8 * scale, 3 * scale);
+    return;
+  }
+  ctx.fillStyle = "rgba(13,27,22,.32)";
+  ctx.fillRect(x - 16 * scale, y + 16 * scale, 33 * scale, 7 * scale);
+  ctx.fillStyle = "#574a34";
+  ctx.fillRect(x - 4 * scale, y + 2 * scale, 8 * scale, 18 * scale);
+  ctx.fillStyle = zone.dark;
+  ctx.fillRect(x - 18 * scale, y - 15 * scale, 36 * scale, 29 * scale);
+  ctx.fillStyle = zone.light;
+  ctx.fillRect(x - 15 * scale, y - 19 * scale, 29 * scale, 24 * scale);
+  ctx.fillStyle = "rgba(178,224,113,.34)";
+  ctx.fillRect(x - 9 * scale, y - 15 * scale, 8 * scale, 3 * scale);
+  ctx.fillRect(x + 5 * scale, y - 5 * scale, 5 * scale, 3 * scale);
+}
+
+function drawBuilding(x, y, label, cameraX, cameraY, accent) {
+  x -= cameraX;
+  y -= cameraY;
+  const zone = regions[state.regionIndex];
+  if (zone.kind === "ruins") {
+    ctx.fillStyle = "rgba(7,18,21,.42)"; ctx.fillRect(x - 48, y + 20, 100, 15);
+    ctx.fillStyle = "#26353a"; ctx.fillRect(x - 44, y - 13, 88, 38);
+    ctx.fillStyle = zone.stone; ctx.fillRect(x - 40, y - 18, 22, 41); ctx.fillRect(x + 18, y - 18, 22, 41);
+    ctx.fillRect(x - 48, y - 24, 38, 10); ctx.fillRect(x + 11, y - 24, 38, 10);
+    ctx.fillStyle = "#53676a"; ctx.fillRect(x - 27, y - 7, 54, 8);
+    ctx.fillStyle = accent; ctx.fillRect(x - 4, y - 1, 8, 10); ctx.fillRect(x - 1, y - 25, 2, 24);
+    ctx.fillStyle = "rgba(8,17,14,.8)"; ctx.fillRect(x - 38, y + 29, 76, 14);
+    ctx.fillStyle = "#d6e5c1"; ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillText(label, x, y + 39); return;
+  }
+  if (zone.kind === "corrupt") {
+    ctx.fillStyle = "rgba(7,18,14,.42)"; ctx.beginPath(); ctx.ellipse(x, y + 23, 48, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#3b4935"; ctx.fillRect(x - 17, y - 20, 34, 46);
+    ctx.fillStyle = "#586445"; ctx.fillRect(x - 30, y - 10, 18, 32); ctx.fillRect(x + 12, y - 13, 18, 35);
+    ctx.fillStyle = zone.dark; ctx.fillRect(x - 22, y - 32, 44, 25);
+    ctx.fillStyle = zone.light; ctx.fillRect(x - 29, y - 42, 25, 18); ctx.fillRect(x + 3, y - 38, 29, 19);
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y - 24, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(8,17,14,.8)"; ctx.fillRect(x - 39, y + 29, 78, 14);
+    ctx.fillStyle = "#d6e5c1"; ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillText(label, x, y + 39); return;
+  }
+  if (zone.kind === "harbor") {
+    ctx.fillStyle = "rgba(7,18,19,.4)"; ctx.fillRect(x - 50, y + 20, 102, 13);
+    ctx.fillStyle = "#5c5540"; ctx.fillRect(x - 46, y - 22, 92, 42);
+    ctx.fillStyle = "#967d53"; ctx.fillRect(x - 43, y - 27, 86, 9);
+    ctx.fillStyle = "#37494a"; ctx.fillRect(x - 31, y - 15, 62, 32);
+    ctx.fillStyle = accent; ctx.fillRect(x - 7, y - 14, 14, 28);
+    ctx.fillStyle = "#d6c58b"; ctx.fillRect(x - 54, y - 31, 4, 47); ctx.fillRect(x + 50, y - 31, 4, 47);
+    ctx.fillStyle = "rgba(8,17,14,.8)"; ctx.fillRect(x - 39, y + 29, 78, 14);
+    ctx.fillStyle = "#d6e5c1"; ctx.font = "8px monospace"; ctx.textAlign = "center"; ctx.fillText(label, x, y + 39); return;
+  }
+  ctx.fillStyle = "rgba(9,21,17,.36)";
+  ctx.fillRect(x - 46, y + 29, 100, 12);
+  ctx.fillStyle = "#293c37";
+  ctx.fillRect(x - 42, y - 28, 84, 60);
+  ctx.fillStyle = "#8a9980";
+  ctx.fillRect(x - 36, y - 25, 72, 49);
+  ctx.fillStyle = "#c2c7a1";
+  ctx.fillRect(x - 46, y - 37, 92, 16);
+  ctx.fillStyle = "#566f61";
+  ctx.fillRect(x - 40, y - 19, 80, 5);
+  ctx.fillStyle = "#39524b";
+  ctx.fillRect(x - 8, y - 2, 16, 26);
+  ctx.fillStyle = accent;
+  ctx.fillRect(x - 27, y - 12, 12, 11);
+  ctx.fillRect(x + 15, y - 12, 12, 11);
+  ctx.fillStyle = "rgba(8,17,14,.78)";
+  ctx.fillRect(x - 36, y + 31, 72, 14);
+  ctx.fillStyle = "#d6e5c1";
+  ctx.font = "8px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(label, x, y + 41);
+}
+
+function drawPortal(x, y, cameraX, cameraY, now) {
+  x -= cameraX;
+  y -= cameraY;
+  const pulse = .7 + .3 * Math.sin(now / 280);
+  ctx.fillStyle = `rgba(82,226,215,${.12 * pulse})`;
+  ctx.fillRect(x - 38, y - 44, 76, 72);
+  ctx.fillStyle = "#223e3c";
+  ctx.fillRect(x - 25, y - 38, 50, 51);
+  ctx.fillStyle = "#65d8d1";
+  ctx.fillRect(x - 18, y - 33, 36, 40);
+  ctx.fillStyle = `rgba(18,46,50,${.72 + .18 * pulse})`;
+  ctx.fillRect(x - 11, y - 27, 22, 31);
+  ctx.fillStyle = "#b4e89a";
+  ctx.fillRect(x - 31, y - 43, 7, 9);
+  ctx.fillRect(x + 24, y - 43, 7, 9);
+  ctx.fillStyle = "#e7f3dd";
+  ctx.font = "8px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("PORTAL", x, y + 25);
+  ctx.fillText("E", x, y + 37);
+}
+
+function spriteFrame(sprite, animationName, elapsed, kind) {
+  let image = spriteImages.get(sprite.id);
+  if (!image) {
+    const entry = spriteData(sprite.id);
+    if (!entry) return null;
+    image = new Image();
+    image.src = `./assets/${entry.src}`;
+    spriteImages.set(sprite.id, image);
+    return null;
+  }
+  if (!image.complete || !image.naturalWidth) return null;
+  const entry = spriteData(sprite.id);
+  if (!image || !entry) return null;
+  const frame = window.spriteFrameAt?.(entry, animationName, elapsed, { kind });
+  if (!frame) return null;
+  const columns = entry.columns || Math.max(1, Math.floor(image.naturalWidth / entry.frameWidth));
+  return {
+    image,
+    sx: (frame.cellIndex % columns) * entry.frameWidth,
+    sy: Math.floor(frame.cellIndex / columns) * entry.frameHeight,
+    sw: entry.frameWidth,
+    sh: entry.frameHeight,
+  };
+}
+
+function drawDigimon(id, x, y, size, now, kind = "idle", actor = "partner") {
+  const data = spriteData(id);
+  const sprite = spriteById.get(id) || (data ? { id, ...data } : null);
+  if (!sprite) return false;
+  const animation = semanticAnimation(id, kind);
+  let clock = actorClocks.get(actor);
+  if (!clock || clock.id !== id || clock.animation !== animation || clock.kind !== kind) {
+    clock = { id, animation, kind, startedAt: now };
+    actorClocks.set(actor, clock);
+  }
+  const frame = spriteFrame(sprite, animation, now - clock.startedAt, kind);
+  if (!frame) return false;
+  const proceduralWalk = kind === "walk" && animation === semanticAnimation(id, "idle");
+  const bob = proceduralWalk ? Math.sin((now - clock.startedAt) * Math.PI * 2 / 540) * 2 : 0;
+  const scale = size / Math.max(frame.sw, frame.sh) * (proceduralWalk ? 1 + Math.sin((now - clock.startedAt) * Math.PI * 2 / 540) * .018 : 1);
+  const width = frame.sw * scale;
+  const height = frame.sh * scale;
+  const left = x - width / 2;
+  const top = y - height / 2 + bob;
+  ctx.drawImage(frame.image, frame.sx, frame.sy, frame.sw, frame.sh, left, top, width, height);
+  if (showSpriteDebug) {
+    ctx.strokeStyle = "#ff5c78";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(left + .5, top + .5, width - 1, height - 1);
+    ctx.strokeStyle = "#ffe36b";
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y);
+    ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5);
+    ctx.stroke();
+  }
+  return true;
+}
+
+function drawFallbackDigimon(role, x, y, size) {
+  const src = role === "enemy"
+    ? "./assets/sheets_rebuilt/showcase/enemy_idle.png"
+    : "./assets/sheets_rebuilt/showcase/partner_idle.png";
+  let image = fallbackImages.get(role);
+  if (!image) {
+    image = new Image();
+    image.src = src;
+    fallbackImages.set(role, image);
+    return false;
+  }
+  if (!image.complete || !image.naturalWidth) return false;
+  const scale = size / Math.max(image.naturalWidth, image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  ctx.drawImage(image, x - width / 2, y - height / 2, width, height);
+  return true;
+}
+
+function updateCamera(viewWidth, viewHeight, dt) {
+  const axis = (position, current, viewSize, mapSize) => {
+    const margin = viewSize * .34;
+    let target = current;
+    if (position < current + margin) target = position - margin;
+    else if (position > current + viewSize - margin) target = position - viewSize + margin;
+    target = Math.max(0, Math.min(Math.max(0, mapSize - viewSize), target));
+    const next = current + (target - current) * (1 - Math.exp(-8 * dt));
+    return Math.round(Math.abs(target - next) < .08 ? target : next);
+  };
+  if (!camera.initialized) {
+    camera.x = Math.max(0, Math.min(MAP_WIDTH - viewWidth, state.player.x - viewWidth / 2));
+    camera.y = Math.max(0, Math.min(MAP_HEIGHT - viewHeight, state.player.y - viewHeight / 2));
+    camera.initialized = true;
+  } else {
+    camera.x = axis(state.player.x, camera.x, viewWidth, MAP_WIDTH);
+    camera.y = axis(state.player.y, camera.y, viewHeight, MAP_HEIGHT);
+  }
+  return { x: camera.x, y: camera.y };
+}
+
+function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0) {
+  x -= cameraX;
+  y -= cameraY;
+  const look = window.dsoTamerLooks?.[state.player.lookId] || {};
+  const walk = look.walkImage;
+  if (walk?.complete && walk.naturalWidth) {
+    const directionRow = { down: 0, up: 1, left: 2, right: 3 }[state.player.direction] ?? 0;
+    const frame = state.player.moving ? Math.floor(performance.now() / 135) % 3 : 1;
+    const cell = 34;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(walk, frame * cell, directionRow * cell, cell, cell, x - 21, y - 20, 42, 42);
+    ctx.fillStyle = "#edf1df";
+    ctx.font = "9px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(name.toUpperCase(), x, y - 27);
+    return;
+  }
+  const clock = performance.now();
+  const step = state.player.moving ? Math.sin(clock / 110) * 3 : Math.sin(clock / 480) * .45;
+  const coat = look.coat || tint;
+  ctx.fillStyle = "rgba(8,18,15,.42)";
+  ctx.fillRect(x - 13, y + 14, 26, 5);
+  const capeSwing = state.player.moving ? Math.sin(clock / 110) * 2 : 0;
+  ctx.fillStyle = look.trim || "#d5c782";
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y - 10); ctx.lineTo(x - 13 - capeSwing, y + 4);
+  ctx.lineTo(x - 7, y + 8); ctx.lineTo(x, y + 3);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = look.pants || "#28382e";
+  ctx.fillRect(x - 8, y + 2 + step, 6, 11);
+  ctx.fillRect(x + 2, y + 2 - step, 6, 11);
+  ctx.fillStyle = look.boots || "#d8c9a0";
+  ctx.fillRect(x - 9, y + 12 + step, 8, 3);
+  ctx.fillRect(x + 1, y + 12 - step, 8, 3);
+  ctx.fillStyle = coat;
+  ctx.fillRect(x - 10, y - 12, 20, 17);
+  ctx.fillRect(x - 13, y - 10 + step, 4, 12);
+  ctx.fillRect(x + 9, y - 10 - step, 4, 12);
+  ctx.fillStyle = look.trim || "#e6d69e";
+  ctx.fillRect(x - 2, y - 11, 4, 15);
+  ctx.fillRect(x - 8, y + 1, 16, 2);
+  ctx.fillStyle = look.accent || "#70c5b2";
+  ctx.fillRect(x + 6, y - 5, 3, 5);
+  ctx.fillStyle = look.skin || "#d8bc88";
+  ctx.fillRect(x - 7, y - 26, 14, 14);
+  ctx.fillStyle = look.hair || "#443b2e";
+  if (look.hairStyle === 1) {
+    ctx.fillRect(x - 8, y - 28, 16, 5); ctx.fillRect(x - 8, y - 23, 4, 9);
+    ctx.fillRect(x + 4, y - 25, 4, 8); ctx.fillRect(x - 12, y - 18, 5, 3);
+  } else if (look.hairStyle === 2) {
+    ctx.fillRect(x - 8, y - 28, 16, 6); ctx.fillRect(x - 7, y - 23, 5, 5);
+    ctx.fillRect(x + 3, y - 23, 5, 6); ctx.fillRect(x + 8, y - 22, 4, 5);
+  } else if (look.hairStyle === 3) {
+    ctx.fillRect(x - 8, y - 28, 16, 5); ctx.fillRect(x - 7, y - 24, 4, 8);
+    ctx.fillRect(x + 3, y - 24, 5, 8); ctx.fillRect(x + 7, y - 27, 5, 6);
+  } else {
+    ctx.fillRect(x - 8, y - 28, 16, 6); ctx.fillRect(x - 7, y - 23, 4, 6);
+    ctx.fillRect(x + 3, y - 23, 5, 4);
+  }
+  if (look.faceImage?.complete && look.faceImage.naturalWidth) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(look.faceImage, x - 7, y - 27, 14, 16);
+    ctx.imageSmoothingEnabled = true;
+  } else {
+    ctx.fillStyle = "#f3f0d9"; ctx.fillRect(x - 3, y - 20, 2, 2);
+  }
+  if (look.accessory === "goggles") {
+    ctx.fillStyle = "#e8d785"; ctx.fillRect(x - 8, y - 23, 16, 3);
+    ctx.fillStyle = "#5b8492"; ctx.fillRect(x - 6, y - 22, 4, 2); ctx.fillRect(x + 2, y - 22, 4, 2);
+  } else if (look.accessory === "band") {
+    ctx.fillStyle = look.trim || "#d5c782"; ctx.fillRect(x - 8, y - 23, 16, 2);
+  }
+  ctx.fillStyle = "#ebf1df";
+  ctx.font = "9px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(name.toUpperCase(), x, y - 38);
+}
+
+function drawWorld(now, dt = 1 / 60) {
+  if (!canvas || !ctx) return;
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+  ctx.setTransform(dpr * worldZoom, 0, 0, dpr * worldZoom, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  const width = rect.width / worldZoom;
+  const height = rect.height / worldZoom;
+  const { x: cameraX, y: cameraY } = updateCamera(width, height, dt);
+  drawTerrain(cameraX, cameraY, width, height, now);
+
+  const palette = regions[state.regionIndex];
+  const landmarks = [
+    ["REFUGIO", "ARCHIVO"], ["NÚCLEO ROTO", "OBELISCO"],
+    ["RAÍZ MADRE", "NIDO DIGITAL"], ["TORRE DE CARGA", "MUELLE 02"],
+  ][state.regionIndex];
+  drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
+  drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
+  drawPortal(40 * TILE, 8 * TILE, cameraX, cameraY, now);
+  for (const item of deco) drawTree(item, cameraX, cameraY);
+
+  for (const wild of state.worldDigimon) {
+    if (wild.regionIndex !== state.regionIndex || now < (wild.respawnAt || 0)) continue;
+    const sx = wild.x - cameraX;
+    const sy = wild.y - cameraY;
+    if (sx < -60 || sy < -60 || sx > width + 60 || sy > height + 60) continue;
+    const moving = wild.behavior === "walking" || wild.behavior === "curioso" || wild.behavior === "tímido" || wild.behavior === "social";
+    const shown = drawDigimon(wild.spriteId, sx, sy - 4, 56, now, moving ? "walk" : "idle", `wild-${wild.uid}`);
+    if (!shown) drawFallbackDigimon("enemy", sx, sy - 4, 56);
+    ctx.textAlign = "center";
+    ctx.font = "8px monospace";
+    ctx.fillStyle = "rgba(6,16,13,.72)";
+    ctx.fillRect(sx - 47, sy - 37, 94, 13);
+    ctx.fillStyle = wild.behavior === "alert" ? "#ffb17e" : "#edf3dc";
+    ctx.fillText(`${digimonDisplayName(spriteById.get(wild.spriteId))} · ${wild.personality.toUpperCase()}`,
+      sx, sy - 27, 92);
+    if (wild.speechUntil > now && wild.speechText) {
+      ctx.font = "8px monospace";
+      const bubbleWidth = Math.min(150, Math.max(72, ctx.measureText(wild.speechText).width + 16));
+      ctx.fillStyle = "#e8e5cfee";
+      ctx.fillRect(sx - bubbleWidth / 2, sy - 61, bubbleWidth, 17);
+      ctx.fillStyle = "#25342b";
+      ctx.fillText(wild.speechText, sx, sy - 49, bubbleWidth - 8);
+    }
+    if (distanceTo(wild.x, wild.y) < 100) {
+      ctx.fillStyle = wild.behavior === "alert" ? "#ffb17e" : "#f5de83";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText(wild.behavior === "alert" ? "!" : wild.personality === "sociable" ? "♥" : "…", sx, sy - 43);
+    }
+  }
+
+  const partnerX = state.player.x - cameraX + 25;
+  const partnerY = state.player.y - cameraY + 15;
+  if (!drawDigimon(state.partnerId, partnerX, partnerY, 48, now, state.player.moving ? "walk" : "idle", "partner")) {
+    drawFallbackDigimon("partner", partnerX, partnerY, 48);
+  }
+  drawTamer(state.player.x, state.player.y, state.player.name, window.dsoTamerLooks?.[state.player.lookId]?.coat || "#e3bc76", cameraX, cameraY);
+  const mapMarker = document.querySelector(".map-you");
+  if (mapMarker) {
+    mapMarker.style.left = `${12 + state.player.x / MAP_WIDTH * 76}%`;
+    mapMarker.style.top = `${20 + state.player.y / MAP_HEIGHT * 68}%`;
+  }
+
+  if (showSpriteDebug) {
+    ctx.fillStyle = "rgba(5,12,9,.88)";
+    ctx.fillRect(12, height - 58, 420, 46);
+    ctx.fillStyle = "#dbe9d8";
+    ctx.font = "10px monospace";
+    ctx.textAlign = "left";
+    const partnerClock = actorClocks.get("partner");
+    const wildClock = [...actorClocks.entries()].find(([key]) => key.startsWith("wild-"))?.[1];
+    ctx.fillText(`CAM ${camera.x},${camera.y} · TAMER ${Math.round(state.player.x)},${Math.round(state.player.y)}`, 20, height - 40);
+    ctx.fillText(`PARTNER ${partnerClock?.animation || "—"} ${state.player.moving ? "WALK" : "IDLE"} @${window.spritePlaybackRate?.(state.player.moving ? "walk" : "idle") || 1}× · WILD ${wildClock?.animation || "—"}`, 20, height - 23);
+  }
+}
+
+function updateRegionUI() {
+  const region = regions[state.regionIndex];
+  state.enemyAttribute = region.enemyAttribute;
+  state.enemyWeakElement = region.weakElement;
+  state.enemyResistElement = region.resistElement;
+  state.enemyAttackElement = region.enemyAttackElement;
+  state.partnerWeakElement = region.partnerWeakElement;
+  state.partnerResistElement = region.partnerResistElement;
+  $("zoneLabel").textContent = region.name;
+  $("regionIndex").textContent = String(state.regionIndex + 1).padStart(2, "0");
+  $("zoneName").textContent = region.name;
+  document.documentElement.style.setProperty("--arena-accent", region.accent);
+  document.documentElement.style.setProperty("--battle-scene", `url("./assets/battle-stages/${BATTLE_STAGES[state.regionIndex]}")`);
+  $("worldStatus").textContent = state.defeated[state.regionIndex] ? "SEÑAL ESTABILIZADA" : "SEÑAL SALVAJE ACTIVA";
+  const chapterNames = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar"];
+  $("missionTitle").textContent = chapterNames[state.regionIndex];
+  $("missionText").textContent = state.storyClues[state.regionIndex]
+    ? "Pista registrada. Investiga la brecha y conversa con el grupo antes de estabilizar la señal."
+    : "Habla con los Digimon de la zona y pregunta qué servicio humano empezó a fallar.";
+  createDecoration();
+  if (sprites.length) ensureWorldDigimon();
+}
+
+function ensureWorldDigimon() {
+  const regionIndex = state.regionIndex;
+  const regionElements = [
+    ["Fuego", "Planta", "Tierra", "Luz", "Oscuridad"],
+    ["Acero", "Eléctrico", "Tierra", "Agua", "Nulo"],
+    ["Planta", "Oscuridad", "Luz", "Viento", "Tierra"],
+    ["Agua", "Hielo", "Viento", "Acero", "Eléctrico"],
+  ][regionIndex];
+  let group = state.worldDigimon.filter((item) => item.regionIndex === regionIndex);
+  group = group.filter((item) => sprites.some((sprite) => sprite.id === item.spriteId));
+  if (group.length >= 7) {
+    state.worldDigimon = state.worldDigimon.filter((item) => item.regionIndex !== regionIndex).concat(group);
+    return;
+  }
+  const pool = sprites.filter((sprite) => hasCombatClips(sprite)
+    && sprite.id.startsWith("digimon_world_dawn_battle_")
+    && regionElements.includes(digimonRecord(sprite)?.element)
+    && sprite.id !== state.partnerId);
+  const used = new Set(group.map((item) => item.spriteId));
+  const candidates = pool.filter((item) => !used.has(item.id));
+  const picks = candidates.length ? candidates : pool;
+  const personalities = ["curioso", "tímido", "errante", "sociable", "territorial", "errante", "curioso"];
+  const anchors = [[35,27],[44,26],[48,33],[34,35],[54,28],[57,36],[41,39]];
+  while (group.length < 7 && picks.length) {
+    const i = group.length;
+    const sprite = picks[(i * 7 + regionIndex * 13) % picks.length];
+    const [tx, ty] = anchors[i];
+    const uid = `r${regionIndex}-${i}-${sprite.sourceIndex}`;
+    group.push({ uid, regionIndex, spriteId: sprite.id, speciesId: digimonRecord(sprite)?.id || null,
+      x: tx * TILE, y: ty * TILE, homeX: tx * TILE, homeY: ty * TILE, targetX: tx * TILE, targetY: ty * TILE,
+      direction: "down", personality: personalities[i], behavior: "idle", wait: 1 + i * .3,
+      interactionUntil: 0, respawnAt: 0 });
+  }
+  state.worldDigimon = state.worldDigimon.filter((item) => item.regionIndex !== regionIndex).concat(group);
+  if (!state.activeWorldDigimonUid && group[0]) state.enemyId = group[0].spriteId;
+}
+
+function blocked(x, y) {
+  if (x < TILE || y < TILE * 4 || x > MAP_WIDTH - TILE || y > MAP_HEIGHT - TILE) return true;
+  if (regions[state.regionIndex].kind === "harbor"
+    && (x < TILE * 4 || x > MAP_WIDTH - TILE * 4 || y < TILE * 4)) return true;
+  const near = (px, py, radius) => Math.hypot(x - px, y - py) < radius;
+  if (near(32 * TILE, 16 * TILE, 65) || near(47 * TILE, 18 * TILE, 60)) return true;
+  for (const item of deco) {
+    if (["tree", "rock", "ruin", "crystal", "beacon", "dock"].includes(item.type)
+      && Math.hypot(x - item.x, y - item.y) < 19 * item.scale) return true;
+  }
+  return false;
+}
+
+function distanceTo(x, y) {
+  return Math.hypot(state.player.x - x, state.player.y - y);
+}
+
+function nearestWorldDigimon(maxDistance = Infinity) {
+  return state.worldDigimon.filter((item) => item.regionIndex === state.regionIndex && !item.respawnAt)
+    .map((item) => ({ item, distance: distanceTo(item.x, item.y) }))
+    .filter((entry) => entry.distance <= maxDistance)
+    .sort((a, b) => a.distance - b.distance)[0]?.item || null;
+}
+
+function showDialogueLine() {
+  const line = state.dialogueLines[state.dialogueLineIndex];
+  if (!line) { showDialogueChoices(); return; }
+  $("dialogueText").textContent = line;
+  $("dialogueFooterHint").textContent = "ENTER / E PARA CONTINUAR";
+  $("dialogueChoices").replaceChildren();
+  $("dialogueContinue").hidden = false;
+  $("dialogueContinue").textContent = state.dialogueLineIndex < state.dialogueLines.length - 1 ? "SIGUIENTE ↵" : "RESPONDER ↵";
+}
+
+function showDialogueChoices() {
+  const wild = state.worldDigimon.find((item) => item.uid === state.dialogueEntityUid);
+  if (!wild) return closeDialogue();
+  $("dialogueText").textContent = "¿Qué quieres preguntarle?";
+  $("dialogueFooterHint").textContent = "ELIGE UNA PREGUNTA";
+  $("dialogueContinue").hidden = true;
+  const choices = [
+    ["name", "¿Quién eres?"],
+    ["human", "¿Qué está pasando en el mundo humano?"],
+    ["friends", "¿Qué hacen los otros Digimon?"],
+    ["battle", "Proponer combate"],
+    ["bye", "Despedirse"],
+  ];
+  $("dialogueChoices").replaceChildren(...choices.map(([topic, label]) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.className = topic === "battle" ? "dialogue-choice battle-choice" : "dialogue-choice";
+    button.textContent = label; button.addEventListener("click", () => chooseDialogueTopic(topic, wild));
+    return button;
+  }));
+}
+
+function chooseDialogueTopic(topic, wild) {
+  if (topic === "bye") return closeDialogue();
+  if (topic === "battle") { closeDialogue(); openCombat(wild); return; }
+  const name = digimonDisplayName(spriteById.get(wild.spriteId));
+  const regionLines = [
+    [`Un celular humano empezó a recibir avisos de una ciudad que no aparece en ningún mapa.`, `Después, las pantallas de los ómnibus repitieron esta pradera. El ruido viene de la red de telecomunicaciones.`, `La señal cruza de este lado al mundo humano. Si no cerramos las brechas, ambos mundos van a mezclarse.`],
+    [`Un centro de datos del mundo humano está respondiendo a consultas que nadie envió.`, `Cada respuesta trae coordenadas de estas ruinas. Los técnicos creen que es una falla; nosotros sentimos que alguien busca una salida.`, `Hay que seguir los fragmentos de Kernel antes de que el error alcance servicios esenciales.`],
+    [`Los sensores de energía humana registran pulsos con ritmo de corazón.`, `La corrupción se está colando por sistemas conectados: alarmas, redes eléctricas y señales de tránsito.`, `No es una invasión todavía. Es una puerta que se abre desde los dos lados.`],
+    [`Un cable submarino empezó a transmitir datos aunque estaba desconectado.`, `El pulso se extiende por la costa y apunta a una terminal humana. Hay una Jogress antigua intentando contenerlo.`, `Si la señal llega a la red global, el mundo real verá lo que vive aquí… y también quedará expuesto.`],
+  ][state.regionIndex];
+  const friend = state.worldDigimon.find((other) => other !== wild && other.regionIndex === state.regionIndex
+    && !other.respawnAt && Math.hypot(other.x - wild.x, other.y - wild.y) < 145);
+  const scripts = {
+    name: [`${name} inclina la cabeza. «Soy ${name}. No todos los humanos se detienen a escuchar.»`, wild.personality === "sociable" ? `«Me gusta conversar. Cuando el grupo se asusta, intento mantenerlo unido.»` : `«Cada Digimon siente la grieta de una manera distinta. La mía me hace ${wild.personality === "tímido" ? "mantener distancia" : "seguir las señales"}.»`],
+    human: regionLines,
+    friends: friend ? [`${name} mira a ${digimonDisplayName(spriteById.get(friend.spriteId))}. «Nos encontramos siguiendo el mismo pulso.»`, `«Si nos movemos juntos, podemos avisarnos cuando cambie la señal. La grieta afecta a todos, no solo a los humanos.»`]
+      : [`${name} baja la voz. «Los otros están dispersos, pero algunos se acercan cuando sienten que alguien los escucha.»`, `«Fíjate en quienes se reúnen cerca. Están intercambiando fragmentos de memoria para entender qué pasó.»`],
+  };
+  if (topic === "human" && !state.storyClues[state.regionIndex]) {
+    state.storyClues[state.regionIndex] = true;
+    $("missionText").textContent = "Pista humana registrada. Conversa con el grupo y luego decide si vas a desafiar a un Digimon.";
+    $("dialogueFooterHint").textContent = "PISTA AGREGADA A LA CRÓNICA";
+    saveProgress(false);
+    window.dispatchEvent(new Event("dso-progress-updated"));
+  }
+  if (!Array.isArray(wild.talkedTopics)) wild.talkedTopics = [];
+  if (!wild.talkedTopics.includes(topic)) {
+    wild.talkedTopics.push(topic);
+    wild.trust = (wild.trust || 0) + 1;
+    state.bond = Math.min(100, state.bond + 1);
+    saveProgress(false);
+    updateProgressUI();
+  }
+  state.dialogueLines = scripts[topic] || [];
+  state.dialogueLineIndex = 0;
+  showDialogueLine();
+}
+
+function openWildDialogue(wild) {
+  if (!wild) return;
+  state.dialogueEntityUid = wild.uid;
+  state.dialogueOpen = true;
+  $("dialogueName").textContent = digimonDisplayName(spriteById.get(wild.spriteId));
+  $("dialogueMood").textContent = `${wild.personality.toUpperCase()} · VÍNCULO ${wild.trust || 0}`;
+  const portrait = $("dialoguePortrait");
+  portrait.dataset.sprite = wild.spriteId;
+  window.activateSprite?.(portrait, wild.spriteId, semanticAnimation(wild.spriteId, "idle"));
+  const intro = wild.personality === "tímido" ? `«No te acerques de golpe… ¿querías hablar, ${state.player.name}?»`
+    : wild.personality === "territorial" ? `«Te vi seguir la señal. Dime qué buscas, ${state.player.name}.»`
+      : `«Hola, ${state.player.name}. Esa grieta también está haciendo ruido en tu mundo, ¿verdad?»`;
+  state.dialogueLines = [intro]; state.dialogueLineIndex = 0;
+  showDialogueLine();
+  $("dialogueModal").classList.add("open");
+  $("dialogueModal").setAttribute("aria-hidden", "false");
+}
+
+function advanceDialogue() {
+  if (!state.dialogueOpen) return;
+  if (state.dialogueLineIndex < state.dialogueLines.length - 1) {
+    state.dialogueLineIndex += 1; showDialogueLine();
+  } else showDialogueChoices();
+}
+
+function closeDialogue() {
+  state.dialogueOpen = false; state.dialogueEntityUid = null; state.dialogueLines = [];
+  $("dialogueModal").classList.remove("open");
+  $("dialogueModal").setAttribute("aria-hidden", "true");
+}
+
+function moveWorldDigimon(dt, now) {
+  for (const wild of state.worldDigimon) {
+    if (wild.regionIndex !== state.regionIndex) continue;
+    if (wild.respawnAt && now >= wild.respawnAt) { wild.respawnAt = 0; wild.behavior = "idle"; wild.wait = 2; }
+    if (wild.respawnAt) continue;
+    if (wild.behavior === "alert" && wild.interactionUntil <= now) wild.behavior = "idle";
+    if (["curioso", "tímido", "social"].includes(wild.behavior)) {
+      wild.behavior = "idle";
+      wild.targetX = wild.x; wild.targetY = wild.y;
+    }
+    const playerDistance = distanceTo(wild.x, wild.y);
+    let desiredX = wild.targetX;
+    let desiredY = wild.targetY;
+    if (wild.personality === "curioso" && playerDistance < 150 && playerDistance > 62 && !state.inCombat) {
+      desiredX = state.player.x; desiredY = state.player.y; wild.behavior = "curioso";
+    } else if (wild.personality === "tímido" && playerDistance < 125 && !state.inCombat) {
+      const angle = Math.atan2(wild.y - state.player.y, wild.x - state.player.x);
+      desiredX = wild.x + Math.cos(angle) * 100; desiredY = wild.y + Math.sin(angle) * 100; wild.behavior = "tímido";
+    } else if (wild.interactionUntil > now) {
+      wild.behavior = "alert";
+    } else {
+      const friend = state.worldDigimon.find((other) => other !== wild && other.regionIndex === state.regionIndex
+        && !other.respawnAt && Math.hypot(other.x - wild.x, other.y - wild.y) < 115);
+      if (friend && (wild.personality === "sociable" || friend.personality === "sociable")) {
+        const dist = Math.hypot(friend.x - wild.x, friend.y - wild.y);
+        if (dist > 48) { desiredX = friend.x; desiredY = friend.y; wild.behavior = "social"; }
+        else {
+          wild.behavior = "idle"; wild.wait = Math.max(wild.wait, .5);
+          wild.targetX = wild.x; wild.targetY = wild.y;
+          if (now >= (wild.socialCooldown || 0)) {
+            const chatter = [
+              "¿Oíste esa señal?", "Viene del mundo humano…", "No estás solo.",
+              "La brecha vuelve a latir.", "Compartamos los datos.",
+            ];
+            wild.speechText = chatter[Math.floor(seeded(wild.uid.length * 31 + Math.floor(now / 7000) + state.regionIndex) * chatter.length)];
+            wild.speechUntil = now + 3200;
+            wild.socialCooldown = now + 8500;
+          }
+        }
+      }
+    }
+    const dx = desiredX - wild.x, dy = desiredY - wild.y;
+    const dist = Math.hypot(dx, dy);
+    const activelyMoving = dist > 5 && (!['idle','alert'].includes(wild.behavior) || dist > 20);
+    if (activelyMoving) {
+      const step = Math.min(dist, 34 * dt);
+      const nx = wild.x + dx / dist * step, ny = wild.y + dy / dist * step;
+      if (!blocked(nx, ny) && !state.worldDigimon.some((other) => other !== wild && other.regionIndex === state.regionIndex
+        && !other.respawnAt && Math.hypot(other.x - nx, other.y - ny) < 24)) {
+        wild.x = nx; wild.y = ny;
+      } else if (wild.behavior === "walking") wild.wait = 0;
+      if (Math.abs(dx) > Math.abs(dy)) wild.direction = dx < 0 ? "left" : "right";
+      else wild.direction = dy < 0 ? "up" : "down";
+      if (wild.behavior === "idle") wild.behavior = "walking";
+    } else if (wild.behavior === "walking" || wild.behavior === "social") wild.behavior = "idle";
+    wild.wait -= dt;
+    if (wild.wait <= 0 && !["curioso", "tímido", "social", "alert"].includes(wild.behavior)) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 45 + Math.random() * 120;
+      let tx = Math.max(TILE * 2, Math.min(MAP_WIDTH - TILE * 2, wild.homeX + Math.cos(angle) * radius));
+      let ty = Math.max(TILE * 5, Math.min(MAP_HEIGHT - TILE * 2, wild.homeY + Math.sin(angle) * radius));
+      if (blocked(tx, ty)) { tx = wild.homeX; ty = wild.homeY; }
+      wild.targetX = tx; wild.targetY = ty;
+      wild.behavior = "walking"; wild.wait = 2 + Math.random() * 3;
+    }
+  }
+}
+
+function interact() {
+  if (state.dialogueOpen) { advanceDialogue(); return; }
+  if (state.inCombat) return;
+  if (distanceTo(40 * TILE, 8 * TILE) < 82) {
+    state.regionIndex = (state.regionIndex + 1) % regions.length;
+    state.player.x = 40 * TILE;
+    state.player.y = 14 * TILE;
+    camera.initialized = false;
+    updateRegionUI();
+    showToastMessage(`Entraste a ${regions[state.regionIndex].name}`);
+    saveProgress(false);
+    return;
+  }
+  const wild = nearestWorldDigimon(108);
+  if (wild) {
+    openWildDialogue(wild);
+    return;
+  }
+  showToastMessage("No hay nada que interactuar cerca.");
+}
+
+function update(now) {
+  const dt = Math.min(.05, Math.max(0, (now - lastTick) / 1000));
+  lastTick = now;
+  state.player.moving = false;
+  if (!state.inCombat) moveWorldDigimon(dt, now);
+  if (!state.inCombat && !state.dialogueOpen && pressed.size) {
+    let dx = 0;
+    let dy = 0;
+    if (pressed.has("w") || pressed.has("arrowup")) dy -= 1;
+    if (pressed.has("s") || pressed.has("arrowdown")) dy += 1;
+    if (pressed.has("a") || pressed.has("arrowleft")) dx -= 1;
+    if (pressed.has("d") || pressed.has("arrowright")) dx += 1;
+    const magnitude = Math.hypot(dx, dy) || 1;
+    dx = dx / magnitude * 96 * dt;
+    dy = dy / magnitude * 96 * dt;
+    const oldX = state.player.x;
+    const oldY = state.player.y;
+    if (Math.abs(dx) > Math.abs(dy) && dx) state.player.direction = dx < 0 ? "left" : "right";
+    else if (dy) state.player.direction = dy < 0 ? "up" : "down";
+    if (!blocked(state.player.x + dx, state.player.y)) state.player.x += dx;
+    if (!blocked(state.player.x, state.player.y + dy)) state.player.y += dy;
+    state.player.moving = Math.hypot(state.player.x - oldX, state.player.y - oldY) > .01;
+    const nearby = nearestWorldDigimon(44);
+    if (nearby?.personality === "territorial") openCombat(nearby);
+  }
+  if (now - lastAutoSave > 3000) {
+    saveProgress(false);
+    lastAutoSave = now;
+  }
+  drawWorld(now, dt);
+  requestAnimationFrame(update);
+}
+
+function animateOnce(element, className) {
+  element._animationCleanupTimers ||= {};
+  clearTimeout(element._animationCleanupTimers[className]);
+  const onAnimationEnd = (event) => {
+    if (event.target !== element) return;
+    element.classList.remove(className);
+    element.removeEventListener("animationend", onAnimationEnd);
+    clearTimeout(element._animationCleanupTimers[className]);
+  };
+  element.removeEventListener("animationend", onAnimationEnd);
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+  element.addEventListener("animationend", onAnimationEnd);
+  element._animationCleanupTimers[className] = setTimeout(() => {
+    element.classList.remove(className);
+    element.removeEventListener("animationend", onAnimationEnd);
+  }, 1200);
+}
+
+function popDamage(target, amount, critical = false) {
+  const arena = document.querySelector(".battlefield");
+  const number = document.createElement("span");
+  number.className = `damage-number${target === "ally" ? " ally-hit" : ""}`;
+  number.textContent = `${critical ? "¡CRÍTICO! " : "−"}${amount}`;
+  number.style.left = target === "ally" ? "70%" : "25%";
+  number.style.top = target === "ally" ? "32%" : "31%";
+  arena.append(number);
+  setTimeout(() => number.remove(), 900);
+}
+
+function showHitEffect(target, color) {
+  const effect = document.createElement("i");
+  effect.className = "battle-hit-fx";
+  effect.style.setProperty("--hit-color", color);
+  target.append(effect);
+  setTimeout(() => effect.remove(), 440);
+}
+
+function playCombatAnimation(id, element, semantic, duration = 600) {
+  const animation = semanticAnimation(id, semantic);
+  const data = spriteData(id)?.animations?.[animation];
+  clearTimeout(element.animationTimer);
+  const playback = (element._combatPlayback || 0) + 1;
+  element._combatPlayback = playback;
+  window.activateSprite?.(element, id, animation, { once: true, restart: true, kind: semantic });
+  const finishAt = Math.max(duration, window.spriteAnimationDuration?.(spriteData(id), animation, semantic) || 0,
+    (data?.durations || []).reduce((sum, value) => sum + value, 0));
+  element.animationTimer = setTimeout(() => {
+    if (element._combatPlayback !== playback || !state.inCombat) return;
+    window.activateSprite?.(element, id, semanticAnimation(id, "idle"));
+  }, finishAt);
+  return finishAt;
+}
+
+function clearCombatPlayback() {
+  for (const element of [$("battlePartnerSprite"), $("enemyVisual")]) {
+    clearTimeout(element.animationTimer);
+    element._combatPlayback = (element._combatPlayback || 0) + 1;
+  }
+}
+
+function setCombatActions(disabled) {
+  document.querySelectorAll(".combat-actions button").forEach((button) => { button.disabled = disabled; });
+  $("skillButton").disabled = disabled || state.energy < 2;
+  document.querySelectorAll("[data-technique]").forEach((button) => {
+    const index = Number(button.dataset.technique);
+    const move = digimonRecord(sprites.find((item) => item.id === state.partnerId))?.attacks?.[index];
+    button.disabled = disabled || !move || state.energy < techniqueCost(move, index);
+  });
+  $("skillElement").disabled = disabled;
+}
+
+function openCombat(worldEntity = nearestWorldDigimon()) {
+  if (state.inCombat) return;
+  if (!worldEntity) return;
+  clearCombatPlayback();
+  state.inCombat = true;
+  state.activeWorldDigimonUid = worldEntity.uid;
+  state.enemyId = worldEntity.spriteId;
+  worldEntity.behavior = "alert";
+  worldEntity.interactionUntil = performance.now() + 6000;
+  state.partnerHp = 100;
+  state.enemyMaxHp = 120 + state.regionIndex * 15;
+  state.enemyHp = state.enemyMaxHp;
+  state.energy = 2;
+  state.guarding = false;
+  state.combatBusy = false;
+  $("partnerAttribute").disabled = true;
+  const enemy = sprites.find((item) => item.id === state.enemyId);
+  const enemyLabel = enemy ? digimonDisplayName(enemy) : "Digimon salvaje";
+  const enemySpecies = digimonRecord(enemy);
+  state.enemyAttackName = "Ataque digital";
+  state.enemyAttackElement = regions[state.regionIndex].enemyAttackElement;
+  state.enemyAttackPower = enemyTechniquePower(null, 0, null);
+  state.enemyMoveIndex = 0;
+  $("enemyTechniqueList").replaceChildren(...(enemySpecies?.attacks || []).map((move) => {
+    const chip = document.createElement("span");
+    chip.className = "enemy-technique-chip";
+    chip.textContent = `${move.name} · ${move.element}`;
+    chip.title = `${move.name} · ${move.element}`;
+    return chip;
+  }));
+  if (enemySpecies) {
+    state.enemyWeakElement = enemySpecies.weakElement;
+    state.enemyResistElement = enemySpecies.resistElement;
+    const openingMove = enemySpecies.attacks?.[0];
+    state.enemyAttackName = openingMove?.name || "Ataque elemental";
+    state.enemyAttackElement = openingMove?.element || enemySpecies.element;
+    state.enemyAttackPower = enemyTechniquePower(openingMove, 0, enemySpecies);
+    state.enemyMoveIndex = 0;
+    state.enemyMaxHp = Math.max(70, Math.round(enemySpecies.stats.hp * 1.15));
+    state.enemyHp = state.enemyMaxHp;
+  }
+  $("enemyBattleName").textContent = enemyLabel;
+  $("enemyTypeLabel").textContent = `SEÑAL · ${(enemySpecies?.element || state.enemyAttribute).toUpperCase()}`;
+  $("partnerTypeLabel").textContent = `COMPAÑERO · ${(digimonRecord(sprites.find((item) => item.id === state.partnerId))?.element || state.partnerAttribute).toUpperCase()}`;
+  $("weaknessLabel").textContent = `DÉBIL A ${state.enemyWeakElement.toUpperCase()} · RESISTE ${state.enemyResistElement.toUpperCase()}`;
+  $("enemyMoveReadout").textContent = `Técnica: ${state.enemyAttackName} · ${state.enemyAttackElement} · P ${state.enemyAttackPower || 18}`;
+  $("partnerAffinityLabel").textContent = `DÉBIL A ${state.partnerWeakElement.toUpperCase()} · RESISTE ${state.partnerResistElement.toUpperCase()}`;
+  const elementMatch = elementalMultiplier(state.skillElement, state.enemyWeakElement, state.enemyResistElement);
+  $("attributeReadout").textContent = elementMatch > 1
+    ? `${state.skillElement.toUpperCase()} · VENTAJA ×${elementMatch}`
+    : elementMatch < 1 ? `${state.skillElement.toUpperCase()} · RESISTIDO ×${elementMatch}`
+      : `${state.skillElement.toUpperCase()} · DAÑO NORMAL`;
+  updateCombatUI();
+  updateProgressUI();
+  $("turnLabel").textContent = "TU TURNO";
+  $("combatLog").textContent = `${enemyLabel} apareció en la zona.`;
+  if (enemy) window.activateSprite?.($("enemyVisual"), enemy.id, semanticAnimation(enemy.id, "idle"));
+  if (state.partnerId) window.activateSprite?.($("battlePartnerSprite"), state.partnerId, semanticAnimation(state.partnerId, "idle"));
+  combatModal.classList.add("open");
+  combatModal.setAttribute("aria-hidden", "false");
+  setCombatActions(false);
+}
+
+function closeCombat(victory) {
+  const worldEntity = state.worldDigimon.find((item) => item.uid === state.activeWorldDigimonUid);
+  combatModal.classList.remove("open");
+  combatModal.setAttribute("aria-hidden", "true");
+  state.inCombat = false;
+  state.combatBusy = false;
+  $("partnerAttribute").disabled = false;
+  if (worldEntity) {
+    if (victory) {
+      worldEntity.respawnAt = performance.now() + 15000;
+      worldEntity.behavior = "idle";
+    } else {
+      worldEntity.interactionUntil = performance.now() + 5000;
+      worldEntity.behavior = "alert";
+    }
+  }
+  state.activeWorldDigimonUid = null;
+  if (victory) {
+    state.defeated[state.regionIndex] = true;
+    state.objective = Math.min(4, state.objective + 1);
+    state.bond = Math.min(100, state.bond + 12);
+    state.player.xp += 35;
+    state.partnerLevel = Math.max(state.partnerLevel, state.partnerLevel + 1);
+    while (state.player.xp >= state.player.level * 50) {
+      state.player.xp -= state.player.level * 50;
+      state.player.level += 1;
+    }
+    updateProgressUI();
+    $("missionTitle").textContent = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar"][state.regionIndex];
+    $("missionText").textContent = state.storyClues[state.regionIndex]
+      ? "Brecha estabilizada con una pista humana registrada. Explora la zona y contrasta lo que cuentan los Digimon."
+      : "Brecha estabilizada. Habla con el grupo para averiguar qué cambió en la red humana.";
+    $("worldStatus").textContent = "SEÑAL ESTABILIZADA";
+    const wildSpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
+    const scanMessage = wildSpecies ? window.dsoAwardDigimonScan?.(wildSpecies) : "";
+    showToastMessage(scanMessage ? `${scanMessage} · +35 EXP` : "Señal estabilizada · +35 EXP");
+    saveProgress(false);
+  }
+}
+
+function enemyTurn(text) {
+  const enemySpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
+  const enemyMoves = enemySpecies?.attacks || [];
+  if (enemyMoves.length) {
+    const moveIndex = (state.enemyMoveIndex || 0) % enemyMoves.length;
+    const move = enemyMoves[moveIndex];
+    state.enemyMoveIndex = (moveIndex + 1) % enemyMoves.length;
+    state.enemyAttackName = move.name;
+    state.enemyAttackElement = move.element || enemySpecies.element;
+    state.enemyAttackPower = enemyTechniquePower(move, moveIndex, enemySpecies);
+    $("enemyMoveReadout").textContent = `Técnica: ${move.name} · ${state.enemyAttackElement} · P ${state.enemyAttackPower}`;
+  }
+  state.combatBusy = true;
+  setCombatActions(true);
+  $("turnLabel").textContent = "TURNO ENEMIGO";
+  $("combatLog").textContent = text;
+  animateOnce($("enemyVisual"), "action");
+  const attackDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "attack", 450);
+  setTimeout(() => {
+    if (!state.inCombat) return;
+    const enemySpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
+    const partnerDefense = state.partnerStats?.def || 38;
+    const defenseScale = 100 / (100 + partnerDefense * .15);
+    const baseDamage = ((state.enemyAttackPower || 10 + Math.round((enemySpecies?.stats.atk || 40) * .1))
+      + Math.min(6, state.regionIndex * 2)) * defenseScale;
+    const attackMatchup = calculateDamage(baseDamage, state.enemyAttribute, state.partnerAttribute,
+      state.enemyAttackElement, state.partnerWeakElement, state.partnerResistElement);
+    const guarded = state.guarding;
+    const damage = guarded ? Math.max(1, Math.round(attackMatchup.damage * .5)) : attackMatchup.damage;
+    let partnerHurtDuration = 0;
+    if (!guarded) {
+      animateOnce(document.querySelector(".battle-avatar"), "damaged");
+      showHitEffect(document.querySelector(".battle-avatar"), "#f29c78");
+      partnerHurtDuration = playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "hurt", 350);
+    }
+    state.partnerHp = Math.max(0, state.partnerHp - damage);
+    updateCombatUI();
+    $("hpBar").style.width = `${state.partnerHp}%`;
+    $("partnerHpText").textContent = `${state.partnerHp} / 100`;
+    popDamage("ally", damage);
+    if (state.partnerHp <= 0) {
+      $("combatLog").textContent = `${$("partnerName").textContent} perdió el combate.`;
+      setTimeout(() => closeCombat(false), 700);
+      return;
+    }
+    state.guarding = false;
+    const modifier = attackMatchup.attribute > 1 ? " · ventaja de atributo" : attackMatchup.attribute < 1 ? " · desventaja de atributo" : "";
+    const elementEffect = attackMatchup.elemental > 1 ? ` · debilidad a ${state.enemyAttackElement}` : attackMatchup.elemental < 1 ? ` · resistencia a ${state.enemyAttackElement}` : "";
+    $("combatLog").textContent = `${$("enemyBattleName").textContent} usa ${state.enemyAttackName || state.enemyAttackElement}: ${damage} de daño${modifier}${elementEffect}${guarded ? " · defensa redujo el golpe" : ""}.`;
+    $("turnLabel").textContent = "TU TURNO";
+    setTimeout(() => {
+      if (!state.inCombat) return;
+      state.combatBusy = false;
+      setCombatActions(false);
+    }, Math.max(120, partnerHurtDuration));
+  }, Math.round(attackDuration * .68));
+}
+
+function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
+  if (!state.inCombat || state.combatBusy) return;
+  const partnerSpecies = digimonRecord(sprites.find((item) => item.id === state.partnerId));
+  const chosenMove = skill ? partnerSpecies?.attacks?.[techniqueIndex] : null;
+  if (skill && !chosenMove) {
+    $("combatLog").textContent = "Este Digimon no tiene técnicas registradas en el catálogo.";
+    return;
+  }
+  const cost = skill ? techniqueCost(chosenMove, techniqueIndex) : 0;
+  if (skill && state.energy < cost) {
+    $("combatLog").textContent = `Falta carga: ${chosenMove.name} necesita ${cost} punto${cost === 1 ? "" : "s"}. Ataca o defiende para recuperarla.`;
+    return;
+  }
+  state.combatBusy = true;
+  setCombatActions(true);
+  state.energy = skill ? state.energy - cost : Math.min(3, state.energy + 1);
+  const critical = Math.random() < (0.08 + Math.min(0.08, state.partnerLevel * .01));
+  const attackPower = state.partnerStats?.atk || 40;
+  const moveElement = chosenMove?.element || null;
+  const moveName = chosenMove?.name || "Ataque básico";
+  if (chosenMove) {
+    state.skillMoveIndex = techniqueIndex;
+    state.skillElement = moveElement;
+    $("skillActionName").textContent = moveName;
+  }
+  const basePower = skill
+    ? techniquePower(chosenMove, techniqueIndex)
+    : 10 + Math.round(attackPower * .1);
+  const matchup = calculateDamage(basePower, state.partnerAttribute, state.enemyAttribute,
+    moveElement, state.enemyWeakElement, state.enemyResistElement, critical);
+  const damage = matchup.damage;
+  animateOnce(document.querySelector(".battle-avatar"), skill ? "skill" : "action");
+  const partnerAttackDuration = playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "attack", 500);
+  const impactDelay = Math.max(160, Math.round(partnerAttackDuration * .48));
+  setTimeout(() => {
+    if (!state.inCombat) return;
+    animateOnce($("enemyVisual"), "damaged");
+    showHitEffect($("enemyVisual"), skill ? ELEMENT_COLORS[moveElement] : "#dce9c5");
+    const enemyHurtDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
+    state.enemyHp = Math.max(0, state.enemyHp - damage);
+    updateCombatUI();
+    popDamage("enemy", damage, critical);
+    const effects = [];
+    if (matchup.attribute > 1) effects.push("ventaja de atributo");
+    if (matchup.attribute < 1) effects.push("desventaja de atributo");
+    if (skill && matchup.elemental > 1) effects.push(`debilidad a ${moveElement}`);
+    if (skill && matchup.elemental < 1) effects.push(`resistencia a ${moveElement}`);
+    if (critical) effects.push("crítico");
+    const multiplierText = matchup.combined !== 1 ? ` · ×${matchup.combined.toFixed(2).replace(/0$/, "")}` : "";
+    $("combatLog").textContent = `${$("partnerName").textContent} ${skill ? `usa ${moveName}` : "ataca"}: ${damage} de daño${multiplierText}${effects.length ? ` · ${effects.join(" · ")}` : ""}.`;
+    if (state.enemyHp <= 0) {
+      $("turnLabel").textContent = "VICTORIA";
+      setTimeout(() => closeCombat(true), Math.max(500, enemyHurtDuration));
+    } else {
+      setTimeout(() => enemyTurn(`${$("enemyBattleName").textContent} contraataca.`), Math.max(280, enemyHurtDuration));
+    }
+  }, impactDelay);
+}
+
+function performGuard() {
+  if (!state.inCombat || state.combatBusy) return;
+  state.guarding = true;
+  state.energy = Math.min(3, state.energy + 1);
+  animateOnce(document.querySelector(".battle-avatar"), "guard");
+  updateCombatUI();
+  enemyTurn(`${$("partnerName").textContent} toma posición defensiva.`);
+}
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  const editingText = event.target instanceof HTMLElement && event.target.matches("input, textarea, select, [contenteditable='true']");
+  if (state.dialogueOpen && !editingText) {
+    if (key === "escape") { event.preventDefault(); closeDialogue(); }
+    else if (key === "enter" || key === "e") { event.preventDefault(); advanceDialogue(); }
+    return;
+  }
+  if (state.inCombat && !event.repeat && ["1", "2", "3", "4"].includes(key)) {
+    event.preventDefault();
+    if (key === "1") playerAttack(false);
+    if (key === "2") playerAttack(true);
+    if (key === "3") performGuard();
+    if (key === "4") closeCombat(false);
+    return;
+  }
+  if (!state.inCombat && !editingText && ["+", "=", "add"].includes(key)) { event.preventDefault(); setWorldZoom(worldZoom + .25); return; }
+  if (!state.inCombat && !editingText && ["-", "_", "subtract"].includes(key)) { event.preventDefault(); setWorldZoom(worldZoom - .25); return; }
+  if (!state.inCombat && !editingText && key === "0") { setWorldZoom(1); return; }
+  if (key === "f2") {
+    event.preventDefault();
+    showSpriteDebug = !showSpriteDebug;
+    showToastMessage(showSpriteDebug ? "Diagnóstico activo: caja roja, ancla amarilla y coordenadas de cámara." : "Diagnóstico oculto.");
+    return;
+  }
+  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+    event.preventDefault();
+    pressed.add(key);
+  }
+  if (key === "e" && !event.repeat) interact();
+  if (key === "escape" && state.inCombat) closeCombat(false);
+});
+window.addEventListener("keyup", (event) => pressed.delete(event.key.toLowerCase()));
+window.addEventListener("blur", () => pressed.clear());
+document.querySelectorAll("[data-move]").forEach((button) => {
+  const key = button.dataset.move;
+  button.addEventListener("pointerdown", (event) => { event.preventDefault(); button.setPointerCapture(event.pointerId); pressed.add(key); });
+  const release = () => pressed.delete(key);
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+});
+document.querySelector("[data-interact]").addEventListener("pointerdown", (event) => { event.preventDefault(); interact(); });
+$("zoomOut").addEventListener("click", () => setWorldZoom(worldZoom - .25));
+$("zoomIn").addEventListener("click", () => setWorldZoom(worldZoom + .25));
+$("zoomReset").addEventListener("click", () => setWorldZoom(1));
+$("world").addEventListener("wheel", (event) => {
+  if (state.inCombat) return;
+  event.preventDefault();
+  setWorldZoom(worldZoom + (event.deltaY < 0 ? .25 : -.25));
+}, { passive: false });
+
+$("playerName").addEventListener("input", (event) => {
+  state.player.name = event.target.value.trim() || "Akira";
+  applyPlayer();
+});
+$("partnerAttribute").addEventListener("change", (event) => {
+  state.partnerAttribute = event.target.value;
+  saveProgress(false);
+  if (state.inCombat) $("partnerTypeLabel").textContent = `COMPAÑERO · ${(digimonRecord(sprites.find((item) => item.id === state.partnerId))?.element || state.partnerAttribute).toUpperCase()}`;
+});
+$("skillElement").addEventListener("change", (event) => {
+  if (Number.isInteger(Number(event.target.value))) state.skillMoveIndex = Number(event.target.value);
+  updateSkillPresentation(); saveProgress(false);
+});
+$("saveButton").addEventListener("click", () => saveProgress(true));
+$("resetLocalButton").addEventListener("click", () => {
+  for (const key of ["dso-prototype-v2", "dso-prototype", "dso-partner-sprite", "dso-inventory-v1"]) {
+    try { localStorage.removeItem(key); } catch (_) {}
+  }
+  window.location.reload();
+});
+$("attackButton").addEventListener("click", () => playerAttack(false));
+$("skillButton").addEventListener("click", () => playerAttack(true));
+$("guardButton").addEventListener("click", performGuard);
+$("runButton").addEventListener("click", () => closeCombat(false));
+$("dialogueClose").addEventListener("click", closeDialogue);
+$("dialogueContinue").addEventListener("click", advanceDialogue);
+$("dialogueModal").addEventListener("click", (event) => { if (event.target === $("dialogueModal")) closeDialogue(); });
+
+loadProgress();
+createDecoration();
+resizeObserver = new ResizeObserver(() => drawWorld(performance.now()));
+resizeObserver.observe($("world"));
+requestAnimationFrame(update);
+if (window.spriteCatalog) initCatalog(window.spriteCatalog);

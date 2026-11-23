@@ -1,0 +1,322 @@
+Data for moves seems to start at offset 000F9578
+
+
+
+- (2 bytes) Move ID
+- (2 bytes) MP Cost
+- (1 byte) Type (Darkness/Light/Fire/Thunder/etc)
+- (1 byte) Special Identifier (dmg dealing (00), buff/debuff/status (01), heal/recovery (02))
+- (2 bytes) Main Effect (see table below; standard is 01 00 which corresponds to dmg)
+- (2 bytes) Base Power
+- (2 bytes) Secondary Effect (see table below; standard is 00 00)
+- (2 bytes) "Power" of Secondary Effect (this can be a debuff stat, pseudo-accuracy, or raw power)
+- (2 bytes) [00 00] Empty bytes
+- (2 bytes) Is consumable item? (only appears as [01 00] for moves that are "items")
+- (1 byte) Number of strikes/times the move is used/prompted
+- (1 byte) Move range (bit conversion to determine the range)
+- (2 bytes) [?? ??]
+- (2 bytes) [?? ??]
+- (2 bytes) Level learned
+- (2 bytes) [00 00] End-of-sequence bytes
+
+
+7B 00 - move id
+BB 00 - mp cost
+01    - type (darkness)
+00    - dmg dealing (00), buff/debuff/status (01), heal/recovery (02)
+01 00 - main effect
+5C 00 - power
+0D 00 - secondary effect
+F4 01 - secondary effect debuff/power/"accuracy"
+00 00 - empty bytes (this is 00 00 for all moves)
+00 00 - is consumable item? (the only moves that have this as 01 00 are Scan/HP Disk/MP Disk/Healing Disk/Full Heal Disk)
+03    - number of times the move is prompted for targets
+04    - move range (bit conversion to determine the range)
+03 6E 
+05 06 
+37 00 - level gained
+00 00 - end-of-sequence bytes
+
+
+
+
+
+
+
+
+
+B4 01 2F 00 03 00 01 00 28 00 00 00 00 00 00 00 00 00 02 04 00 73 0F 03 01 00 00 00 
+B5 01 26 00 03 00 01 00 43 00 00 00 00 00 00 00 00 00 01 06 00 69 0F 00 01 00 00 00 
+B6 01 08 00 01 00 01 00 0B 00 19 00 CE FF 00 00 00 00 01 04 02 64 05 00 01 00 00 00
+7B 00 BB 00 01 00 01 00 5C 00 0D 00 F4 01 00 00 00 00 03 04 03 6E 05 06 37 00 00 00 
+7C 00 63 00 01 00 01 00 65 00 00 00 00 00 00 00 00 00 01 0E 00 6E 0A 00 2D 00 00 00 
+7D 00 A6 00 01 00 01 00 91 00 00 00 00 00 00 00 00 00 01 8E 00 8C 0F 00 46 00 00 00 
+7E 00 0C 00 01 00 01 00 1B 00 0C 00 C8 00 00 00 00 00 01 04 05 64 05 00 0C 00 00 00
+
+
+
+
+b4 01 = Freeze fang
+7b 00 = 01 Crusher
+7c 00 = Death Cannon
+7d 00 = DestroyCannon
+7e 00 = Shadow Claw
+
+
+
+B4 01 2F 00 03 00 01 00 28 00 00 00 00 00 00 00 00 00 02 04 00 73 0F 03 01 00 00 00 
+7B 00 BB 00 01 00 01 00 5C 00 0D 00 F4 01 00 00 00 00 03 04 03 6E 05 06 37 00 00 00 
+7C 00 63 00 01 00 01 00 65 00 00 00 00 00 00 00 00 00 01 0E 00 6E 0A 00 2D 00 00 00 
+7D 00 A6 00 01 00 01 00 91 00 00 00 00 00 00 00 00 00 01 8E 00 8C 0F 00 46 00 00 00 
+7E 00 0C 00 01 00 01 00 1B 00 0C 00 C8 00 00 00 00 00 01 04 05 64 05 00 0C 00 00 00
+
+
+B4 01                         00 00     00 00       02 04   00 73   0F 03
+7B 00                         0D 00     F4 01       03 04   03 6E   05 06
+7C 00                         00 00     00 00       01 0E   00 6E   0A 00
+7D 00                         00 00     00 00       01 8E   00 8C   0F 00
+7E 00                         0C 00     C8 00       01 04   05 64   05 00
+
+
+7B 00 - move id
+BB 00 - mp cost
+01    - type (darkness)
+00    - dmg dealing (00), buff/debuff/status (01), heal/recovery (02)
+01 00 - main effect
+5C 00 - power
+0D 00 - secondary effect
+F4 01 - secondary effect debuff/power/"accuracy"
+00 00 - empty bytes (this is 00 00 for all moves)
+00 00 - is consumable item? (the only moves that have this as 01 00 are Scan/HP Disk/MP Disk/Healing Disk/Full Heal Disk)
+03    - number of times the move is prompted for targets
+04    - move range (bit conversion to determine the range)
+03 6E 
+05 06 
+37 00 - level gained
+00 00 - end-of-sequence bytes
+
+
+
+
+Freeze Fang
+Effect & Range: 40, (XXOXX) Selectable
+MP Cost: 47
+Attribute: Earth
+Description: Slash 1 zone with a claw of freezing cold
+Gained By: Garurumon
+
+
+
+01 Crusher
+Effect & Range: 92, (XXOXX) Selectable
+MP Cost: 187
+Description: Destroy 1 zone with arrow of darkness (Paralyze)
+Level Gained: 55
+Gained By: Digitamamon, EXTyrannomon, Piedmon, VenomMyotismon, Ghoulmon, Devitamamon, Diaboromon, Parasimon, Apocalymon, ZeedMillenniummon, Skull Mammothmon, Dianamon, Ravemon Burst Mode 
+
+
+Death Cannon
+Effect & Range: 101, (XOOOX) Selectable
+MP Cost: 99
+Description: Burn 3 zones with a cannon attack of darkness
+Level Gained: 45
+Gained By: Kuramon, Devimon, SkullGreymon, BlackRapidmon, Kimeramon, Garbagemon, Diaboromon, Cannondramon, Dark Dramon, Millenniummon
+
+
+Destroy Cannon
+Effect & Range: 145, (XOOOX) Fixed
+MP Cost: 166
+Description: Destroy space-time with a dark cannon in 3 zones
+Level Gained: 70
+Gained By: Devitamamon, Armageddemon, Ebemon, Gulfmon, ZeedMillenniummon, Ghoulmon (Black), Millenniummon, Moon=Millenniummon, Shine Greymon Ruin Mode
+
+
+
+Shadow Claw
+Effect & Range: 27, (XXOXX) Selectable
+MP Cost: 12
+Description: Slash 1 zone with a claw of darkness (Poison)
+Level Gained: 12
+Gained By: DemiDevimon, Keramon, Aruraumon, Dracmon, Lunamon, Bakemon, Vilemon, DKLizardmon, Sangloupmon, Aurumon
+
+
+
+
+
+
+
+
+Main Effect (7th/8th byte):
+01 00      No additional effect (just dmg)
+02 00      HP Drain
+03 00      MP Drain
+04 00      
+05 00      Raise/Reduce Attack (does the 10th byte need to be FF to reduce instead of boost?)
+06 00      Raise/Reduce Defense
+07 00      Raise/Reduce Spirit
+08 00      Raise/Reduce Speed
+09 00      Counter Status Effect
+0A 00
+0B 00      Confusion Status Effect (this only applies to Flash Ray, that confuses and does not deal dmg; dmg moves that have confusion chance are still 01 00)
+0C 00
+0D 00      Paralyze Status Effect
+0E 00      Sleep Status Effect
+0F 00      Raise/Reduce Resistance
+10 00      Restore HP (mp disk is also here for some reason)
+11 00      Restore MP
+12 00      Revive Ally
+13 00      Restore HP + Cure Poison
+14 00      Restore HP + Cure any status
+15 00      Raise Light Resistance
+16 00      Raise Fire Resistance
+17 00      Raise Water Resistance
+18 00      Raise Wind Resistance
+19 00      Raise Dark Resistance
+1A 00      Raise Earth Resistance
+1B 00      Raise Steel Resistance
+1C 00      Raise Thunder Resistance
+01 01      Attack + reduce defense? (Acid Rain/Nano Break are like this)
+
+
+
+
+11th/12th byte (secondary effect)
+05 00      Reduce Attack
+06 00      Reduce Defense
+07 00      Reduce Spirit
+08 00      Reduce Speed
+0A 00      Doom Status Effect
+0B 00      Confusion Status Effect
+0C 00      Poison Status Effect 
+0D 00      Paralyze Status Effect
+0E 00      Sleep Status Effect
+0F 00      Reduce Resistance
+10 00      Status restore? (the values for this are kinda weird, only Cure Poison/Healing Air/Purification/Nanomech Heal have this, no other healing moves have it)
+10 01      Revive Ally
+15 00      Reduce Light Resistance
+16 00      Reduce Fire Resistance
+17 00      Reduce Water Resistance
+18 00      Reduce Wind Resistance
+19 00      Reduce Dark Resistance
+1A 00      Reduce Earth Resistance
+1B 00      Reduce Steel Resistance
+1C 00      Reduce Thunder Resistance
+
+
+
+20th byte (Move Range):
+04      (XXOXX) Selectable Enemy
+06      (XXOOX) Selectable Enemy
+0A      (XOXOX) Selectable Enemy
+0C      (XOOXX) Selectable Enemy      sidenote: difference between 06 and 0C?
+0E      (XOOOX) Selectable Enemy
+0F      (XOOOO) Selectable Enemy
+44      (XXOXX) Selectable Ally
+46      (XXOOX) Selectable Ally
+4E      (XOOOX) Selectable Ally
+4F      (XOOOO) Selectable Ally
+8E      (XOOOX) Fixed Enemy
+95      (OXOXO) Fixed Enemy
+9B      (OOXOO) Fixed Enemy
+9F      (OOOOO) Fixed Enemy
+CE                                      this corresponds to Moon Tears
+DF      (OOOOO) Fixed Ally
+
+
+7th/8th byte is typically 01 00 for most moves
+
+exceptions:
+
+02      Drain Whipping, Necro Mist, Illusion M, Demi Dart, Drain Slash, Branch Drain
+03      EL Bind, Midnight Raid, Brain RP
+04
+05      Blazing Power, Battle Stamp, Light Wave, Rain of Pollen    
+06      Hard Shell, Great Wall, Light Protect
+07      Lore of Light, DarkKnowledge, WarningofLight, Dark Whisper      
+08      Mind Reader, Boost On
+09      Sonic Counter, Dark Counter, Burst Counter     
+0A
+0B      Flash Ray     
+0C
+0D      Pollen Spray      
+0E      Lullaby Bubble, Lullaby           
+0F      Light Mandala, Pyramid Power, DMag.Square  
+10      Healing Spring, Saint Heal, AbsoluteHealing, MedicalSystem, Gaia Healing, Moon Tears, Dark Healing, Scan, HP Disk, MP Disk, Healing Disk, Full Heal Disk
+11      Mental Cure, MentalEssence     
+12      PowerofLove, Water of Life, Dark Savior, Electric Shock    
+13      Healing Air, Cure Poison
+14      Purification, Nanomech Heal, KurumonPrayer     
+15      Light Coat   
+16      Fire Coat    
+17      Water Coat   
+18      Wind Coat    
+19      Black Coat   
+1A      Beast Coat   
+1B      Machine Coat 
+1C      Electric Coat
+
+01 01   Acid Rain, Nano Break
+
+
+
+
+6th byte is typically 00; exceptions:
+
+Light Mandala       01
+Pyramid Power		01
+DMag.Square		    01
+Light Coat		    01
+Fire Coat		    01
+Water Coat		    01
+Wind Coat		    01
+Black Coat		    01
+Beast Coat		    01
+Machine Coat		01
+Electric Coat		01
+Blazing Power       01
+Battle Stamp        01
+Light Wave          01
+Rain of Pollen      01
+Hard Shell          01
+Great Wall          01
+Lore of Light       01
+DarkKnowledge       01
+WarningofLight      01
+Dark Whisper        01
+Mind Reader         01
+Boost On            01
+Sonic Counter       01
+Dark Counter        01
+Burst Counter       01
+Flash Ray           01
+Pollen Spray        01
+Lullaby Bubble      01
+Lullaby             01
+Light Protect       01
+
+Healing Spring      02
+Saint Heal          02
+AbsoluteHealing     02
+MedicalSystem       02
+Gaia Healing        02
+Mental Cure         02
+MentalEssence       02
+PowerofLove         02
+Water of Life       02
+Dark Savior         02
+Electric Shock      02
+Healing Air         02
+Cure Poison         02
+Purification        02
+Nanomech Heal       02
+Moon Tears          02
+Dark Healing        02
+Scan                02
+HP Disk             02
+MP Disk             02
+Healing Disk        02
+Full Heal Disk      02
+
+
+
+

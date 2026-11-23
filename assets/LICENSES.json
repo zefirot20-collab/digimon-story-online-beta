@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "path": "sheets/**",
+      "source": "Local ROM files in the project root; exported with tools/extract_sprites.py",
+      "licenseStatus": "Local prototype use only; redistribution rights not established",
+      "redistribution": false
+    },
+    {
+      "path": "sheets_rebuilt/**",
+      "source": "Local ROM files in the project root; rebuilt with tools/extract_sprites.py",
+      "licenseStatus": "Local prototype use only; redistribution rights not established",
+      "redistribution": false
+    }
+  ],
+  "policy": "Extracted game resources stay in this local development workspace until redistribution rights are established."
+}

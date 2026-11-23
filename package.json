@@ -1,0 +1,14 @@
+{
+  "name": "digimon-story-online-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "inventory": "node inventory.js",
+    "extract:sprites": "uv run --python 3.15 --with ndspy --with pillow python tools/extract_sprites.py",
+    "extract:battle-stages": "uv run --with ndspy --with pillow python tools/extract_battle_stages.py",
+    "extract:tamers": "uv run --with pillow python tools/extract_user_npc_sheet.py",
+    "build:digimon-catalog": "uv run python tools/build_digimon_catalog.py",
+    "extract:digieggs": "uv run --with pillow python tools/extract_digiegg_icons.py"
+  }
+}

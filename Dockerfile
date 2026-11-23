@@ -1,0 +1,17 @@
+FROM node:22-alpine
+
+ENV NODE_ENV=production
+WORKDIR /app
+
+COPY package.json server.js ./
+COPY index.html styles.css game.js sprite-animator.js systems-ui.js story-ui.js character-ui.js ./
+COPY assets/battle-stages ./assets/battle-stages
+COPY assets/characters ./assets/characters
+COPY assets/digieggs ./assets/digieggs
+COPY assets/sheets_rebuilt ./assets/sheets_rebuilt
+COPY assets/sprite-manifest.json assets/LICENSES.json ./assets/
+COPY database/digimon_catalog.json ./database/digimon_catalog.json
+
+USER node
+EXPOSE 3000
+CMD ["npm", "start"]

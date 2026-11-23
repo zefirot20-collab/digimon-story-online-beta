@@ -1,0 +1,9 @@
+.git
+node_modules
+_out_test
+assets/sheets
+tools
+*.nds
+**/*.nds
+database/*
+!database/digimon_catalog.json

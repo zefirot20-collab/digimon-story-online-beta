@@ -1,0 +1,32 @@
+# ROMs and copyrighted source images: keep out of Git history.
+*.nds
+*.NDS
+
+# Generated local previews and caches.
+_out_test/
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+coverage/
+dist/
+
+# The original extracted sheets are unused; the runtime uses sheets_rebuilt.
+assets/sheets/
+assets/sheets_rebuilt/preview_dawn_001.gif
+assets/characters/user-npc-reference.png
+
+# Temporary reverse-engineering probes and machine-specific ROM reports.
+tools/_probe*.py
+tools/_render*.py
+tools/_test*.py
+tools/_reference/
+database/format_report.json
+database/rom_profile.json
+database/nds_inventory.json
+
+# Editor and operating-system noise.
+.DS_Store
+Thumbs.db
+Desktop.ini

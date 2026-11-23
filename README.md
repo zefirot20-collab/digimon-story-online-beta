@@ -1,0 +1,41 @@
+# Digimon Story Online - Prototipo
+
+Prototipo jugable para navegador. El cliente funciona sin dependencias de ejecución; las herramientas de extracción usan Python, ndspy y Pillow mediante uv.
+
+El inventario lee las cabeceras NDS y `extract:sprites` extrae hojas y animaciones localmente. Los recursos extraídos de ROM quedan para el prototipo local; consulta `ASSET_PIPELINE.md` antes de redistribuirlos.
+
+## Ejecutar
+
+```powershell
+npm start
+```
+
+Abrir `http://localhost:3000`.
+
+La escena incluye movimiento continuo, cámara, cuatro regiones enlazadas por portales y encuentros por proximidad. Para volver a generar las hojas de los cinco juegos y las secuencias reales de animación:
+
+```powershell
+npm run extract:sprites
+```
+
+La última exportación produjo 4.838 hojas desde las cinco ROM. La reconstrucción limpia del pipeline escribe en `assets/sheets_rebuilt/` y actualiza `assets/sprite-manifest.json`.
+
+Inventario técnico de las ROM locales (sin extracción de recursos):
+
+```powershell
+npm run inventory
+```
+
+## Controles
+
+- `WASD` o flechas: mover al Tamer.
+- `E`: hablar con el Digimon cercano; el diálogo permite preguntar, conseguir pistas y proponer combate.
+- `F2`: mostrar cajas de sprite, anclas de dibujo y coordenadas de cámara.
+- Los Digimon conversan entre sí y tienen conductas propias por zona.
+- Técnicas, pistas de historia, inventario y progreso se guardan localmente en este prototipo.
+
+## Preview de beta y multiplayer
+
+El servidor admite `PORT`/`HOST`, expone `/healthz` y restringe los archivos públicos. `Dockerfile` y `render.yaml` preparan un preview de staging. El juego aún es de un jugador: no tiene cuentas, WebSocket ni guardado compartido.
+
+La preparación y los pasos pendientes están en [BETA_MULTIPLAYER.md](BETA_MULTIPLAYER.md). No desplegar recursos extraídos de ROM en un sitio público hasta aclarar los derechos de distribución.
