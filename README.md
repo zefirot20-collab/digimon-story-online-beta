@@ -40,4 +40,4 @@ El servidor admite `PORT`/`HOST`, expone `/healthz` y restringe los archivos pú
 
 La preparación y los pasos pendientes están en [BETA_MULTIPLAYER.md](BETA_MULTIPLAYER.md). No desplegar recursos extraídos de ROM en un sitio público hasta aclarar los derechos de distribución.
 
-El servicio Render fuerza `BETA_MODE=true`, que esconde las herramientas locales de propietario y limita el selector al roster registrado. Para desarrollo local con controles de propietario: `$env:BETA_MODE='false'; npm start`.
+El servicio Render fuerza `BETA_MODE=true` y genera un código de invitación guardado como secreto del servicio. El preview no responde al juego si la clave no está configurada. En beta, el selector solo muestra especies registradas y las herramientas de propietario quedan ocultas. Para desarrollo local con controles de propietario: `$env:BETA_MODE='false'; npm start`.

@@ -10,3 +10,5 @@ services:
     envVars:
       - key: BETA_MODE
         value: "true"
+      - key: BETA_ACCESS_CODE
+        generateValue: true

@@ -5,7 +5,8 @@
 - `server.js` sirve solo la aplicación y `assets/`; no publica las ROM, herramientas ni tablas fuente. `/healthz` informa si el proceso está vivo.
 - El puerto y la interfaz de escucha se configuran con `PORT` y `HOST`, como esperan los hosts de contenedores.
 - `Dockerfile`, `.dockerignore` y `render.yaml` dejan configurado un preview de staging en Render. `autoDeploy: false` evita publicar cambios por cada push.
-- Render arranca con `BETA_MODE=true`: oculta reinicio y diagnóstico de propietario, y restringe el selector a especies Dawn/Dusk registradas en el roster del tester. El modo propietario local se activa con `$env:BETA_MODE='false'; npm start`.
+- Render arranca con `BETA_MODE=true` y genera `BETA_ACCESS_CODE`: el servidor exige ese código para entrar y entrega una cookie HttpOnly por 24 horas. Si la clave no está configurada, el health check falla y el juego no se publica abierto. Oculta reinicio/diagnóstico de propietario y restringe el selector a especies Dawn/Dusk registradas en el roster del tester. El modo propietario local se activa con `$env:BETA_MODE='false'; npm start`.
+- El código beta es compartido por testers, no una cuenta individual; no hay perfiles remotos ni permisos de cuenta hasta implementar autenticación real.
 - El preview actual sigue siendo **un jugador**: la partida y el inventario se guardan en `localStorage`; no existen sala, cuentas, WebSocket ni guardado compartido.
 
 La restricción del roster es una regla de interfaz del prototipo; no es control anti-trampas. Al implementar multiplayer, permisos, roster y recompensas deben validarse en el servidor, nunca confiar en el cliente.
