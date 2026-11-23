@@ -43,3 +43,5 @@ La preparación y los pasos pendientes están en [BETA_MULTIPLAYER.md](BETA_MULT
 El servicio Render fuerza `BETA_MODE=true` y genera un código de invitación guardado como secreto del servicio. El preview no responde al juego si la clave no está configurada. En beta, el selector solo muestra especies registradas y las herramientas de propietario quedan ocultas. Para desarrollo local con controles de propietario: `$env:BETA_MODE='false'; npm start`.
 
 El botón **Novedades** lee `beta-updates.json` a través de `/api/beta/updates` y consulta cambios cada dos minutos. Para enviar una nota a todos los testers, agrega una entrada arriba de `items`, cambia `publishedAt` y aumenta `version` en `beta-updates.json`; si también cambió el cliente, actualiza el `dso-version` del `index.html`. Al desplegar la rama conectada, los testers ven la nota en el juego y un aviso para recargar cuando hay una build nueva.
+
+El botón **Duelo** permite un PvP 1v1 por código de invitación, con turnos simultáneos y técnicas del catálogo validadas en el servidor. Es un modo de prueba sin ranking: las salas viven en memoria y no forman parte del guardado local.

@@ -67,6 +67,8 @@ let lastAutoSave = performance.now();
 let saveToastTimer;
 let showSpriteDebug = false;
 const camera = { x: 0, y: 0, initialized: false };
+const partnerWorld = { x: 0, y: 0, direction: "down", moving: false };
+let partnerTrail = [];
 let worldZoom = 1;
 
 function setWorldZoom(value) {
@@ -330,6 +332,7 @@ function setPartner(id) {
   updateSkillPresentation();
   window.activateSprite?.($("partnerPreview"), id, semanticAnimation(id, "idle"));
   window.activateSprite?.($("battlePartnerSprite"), id, semanticAnimation(id, "idle"));
+  resetPartnerTrail();
 }
 
 function chooseRegionEnemy() {
@@ -376,12 +379,69 @@ function loadProgress() {
   updateSkillPresentation();
   updateRegionUI();
   updateProgressUI();
+  resetPartnerTrail();
 }
 
 function applyPlayer() {
   $("playerName").value = state.player.name;
   const avatar = $("avatarPreview");
   if (!avatar.querySelector(".profile-look-canvas")) avatar.textContent = state.player.name.charAt(0).toUpperCase();
+}
+
+function resetPartnerTrail() {
+  const facing = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[state.player.direction] || [0, 1];
+  partnerWorld.x = state.player.x - facing[0] * 46 + facing[1] * 10;
+  partnerWorld.y = state.player.y - facing[1] * 46 - facing[0] * 10;
+  partnerWorld.direction = state.player.direction;
+  partnerWorld.moving = false;
+  const steps = 10;
+  partnerTrail = Array.from({ length: steps + 1 }, (_, index) => {
+    const t = index / steps;
+    return { x: partnerWorld.x + (state.player.x - partnerWorld.x) * t, y: partnerWorld.y + (state.player.y - partnerWorld.y) * t };
+  });
+}
+
+function appendPartnerTrail() {
+  const latest = partnerTrail.at(-1);
+  if (!latest || Math.hypot(state.player.x - latest.x, state.player.y - latest.y) >= 7) {
+    partnerTrail.push({ x: state.player.x, y: state.player.y });
+    if (partnerTrail.length > 180) partnerTrail.splice(0, partnerTrail.length - 180);
+  }
+}
+
+function partnerTrailTarget(lag = 58) {
+  let remaining = lag;
+  for (let index = partnerTrail.length - 1; index > 0; index -= 1) {
+    const newer = partnerTrail[index], older = partnerTrail[index - 1];
+    const length = Math.hypot(newer.x - older.x, newer.y - older.y);
+    if (length >= remaining && length > 0) {
+      const t = remaining / length;
+      return { x: newer.x + (older.x - newer.x) * t, y: newer.y + (older.y - newer.y) * t };
+    }
+    remaining -= length;
+  }
+  return partnerTrail[0] || { x: state.player.x, y: state.player.y };
+}
+
+function updatePartnerFollow(dt) {
+  if (state.inCombat || state.dialogueOpen) { partnerWorld.moving = false; return; }
+  if (state.player.moving) appendPartnerTrail();
+  const target = partnerTrailTarget();
+  const dx = target.x - partnerWorld.x, dy = target.y - partnerWorld.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance <= 2) { partnerWorld.moving = false; return; }
+  const step = Math.min(distance, 150 * dt);
+  const vx = dx / distance * step, vy = dy / distance * step;
+  let nextX = partnerWorld.x, nextY = partnerWorld.y;
+  if (!blocked(partnerWorld.x + vx, partnerWorld.y + vy)) { nextX += vx; nextY += vy; }
+  else if (!blocked(partnerWorld.x + vx, partnerWorld.y)) nextX += vx;
+  else if (!blocked(partnerWorld.x, partnerWorld.y + vy)) nextY += vy;
+  partnerWorld.moving = Math.hypot(nextX - partnerWorld.x, nextY - partnerWorld.y) > .01;
+  if (partnerWorld.moving) {
+    partnerWorld.x = nextX; partnerWorld.y = nextY;
+    if (Math.abs(dx) > Math.abs(dy)) partnerWorld.direction = dx < 0 ? "left" : "right";
+    else partnerWorld.direction = dy < 0 ? "up" : "down";
+  }
 }
 
 function saveProgress(showToast = true) {
@@ -955,9 +1015,9 @@ function drawWorld(now, dt = 1 / 60) {
     }
   }
 
-  const partnerX = state.player.x - cameraX + 25;
-  const partnerY = state.player.y - cameraY + 15;
-  if (!drawDigimon(state.partnerId, partnerX, partnerY, 48, now, state.player.moving ? "walk" : "idle", "partner")) {
+  const partnerX = partnerWorld.x - cameraX;
+  const partnerY = partnerWorld.y - cameraY;
+  if (!drawDigimon(state.partnerId, partnerX, partnerY, 48, now, partnerWorld.moving ? "walk" : "idle", "partner")) {
     drawFallbackDigimon("partner", partnerX, partnerY, 48);
   }
   drawTamer(state.player.x, state.player.y, state.player.name, window.dsoTamerLooks?.[state.player.lookId]?.coat || "#e3bc76", cameraX, cameraY);
@@ -1240,6 +1300,7 @@ function interact() {
     state.player.x = 40 * TILE;
     state.player.y = 14 * TILE;
     camera.initialized = false;
+    resetPartnerTrail();
     updateRegionUI();
     showToastMessage(`Entraste a ${regions[state.regionIndex].name}`);
     saveProgress(false);
@@ -1278,6 +1339,7 @@ function update(now) {
     const nearby = nearestWorldDigimon(44);
     if (nearby?.personality === "territorial") openCombat(nearby);
   }
+  updatePartnerFollow(dt);
   if (now - lastAutoSave > 3000) {
     saveProgress(false);
     lastAutoSave = now;
@@ -1364,6 +1426,7 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   if (!worldEntity) return;
   clearCombatPlayback();
   state.inCombat = true;
+  partnerWorld.moving = false;
   state.activeWorldDigimonUid = worldEntity.uid;
   state.enemyId = worldEntity.spriteId;
   worldEntity.behavior = "alert";

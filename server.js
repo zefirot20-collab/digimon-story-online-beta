@@ -2,6 +2,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const pvp = require("./pvp");
 
 const root = __dirname;
 const betaMode = process.env.BETA_MODE !== "false";
@@ -10,6 +11,7 @@ const failedAttempts = new Map();
 const publicFiles = new Set([
   "/index.html", "/styles.css", "/game.js", "/sprite-animator.js",
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
+  "/pvp-ui.js",
   "/database/digimon_catalog.json", "/runtime-config.js",
 ]);
 const mimeTypes = {
@@ -39,9 +41,10 @@ function hasBetaCookie(req) {
   return crypto.timingSafeEqual(providedHash, expectedHash);
 }
 
-function gatePage({ invalid = false, missingCode = false } = {}) {
+function gatePage({ invalid = false, missingCode = false, next = "/" } = {}) {
   const message = missingCode ? "El acceso beta todavía no está configurado." : invalid ? "Código incorrecto. Revisá el dato y volvé a intentar." : "La prueba está limitada a personas invitadas.";
-  return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso beta · Digimon Story</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#101815;color:#edf0df;font:15px system-ui"><main style="width:min(420px,calc(100% - 32px));padding:28px;border:1px solid #53634a;background:#18221e"><p style="color:#c6d995;font:11px monospace;letter-spacing:1px">DIGIMON STORY · BETA PRIVADA</p><h1 style="font-size:24px">Acceso de tester</h1><p>${message}</p>${missingCode ? "" : `<form method="post" action="/beta-access"><label for="access_code">Código de invitación</label><input id="access_code" name="access_code" type="password" required autocomplete="current-password" style="display:block;box-sizing:border-box;width:100%;height:44px;margin:8px 0 14px;padding:0 10px;background:#101815;color:#edf0df;border:1px solid #52634b"><button style="height:42px;padding:0 14px;background:#34432c;color:#edf0df;border:1px solid #97ad6c;cursor:pointer">ENTRAR A LA BETA</button></form>`}</main></body></html>`;
+  const safeNext = String(next).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso beta · Digimon Story</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#101815;color:#edf0df;font:15px system-ui"><main style="width:min(420px,calc(100% - 32px));padding:28px;border:1px solid #53634a;background:#18221e"><p style="color:#c6d995;font:11px monospace;letter-spacing:1px">DIGIMON STORY · BETA PRIVADA</p><h1 style="font-size:24px">Acceso de tester</h1><p>${message}</p>${missingCode ? "" : `<form method="post" action="/beta-access"><input type="hidden" name="next" value="${safeNext}"><label for="access_code">Código de invitación</label><input id="access_code" name="access_code" type="password" required autocomplete="current-password" style="display:block;box-sizing:border-box;width:100%;height:44px;margin:8px 0 14px;padding:0 10px;background:#101815;color:#edf0df;border:1px solid #52634b"><button style="height:42px;padding:0 14px;background:#34432c;color:#edf0df;border:1px solid #97ad6c;cursor:pointer">ENTRAR A LA BETA</button></form>`}</main></body></html>`;
 }
 
 async function acceptBetaCode(req, res, headers) {
@@ -58,17 +61,21 @@ async function acceptBetaCode(req, res, headers) {
   const contentType = String(req.headers["content-type"] || "");
   const supplied = contentType.includes("application/x-www-form-urlencoded")
     ? new URLSearchParams(body).get("access_code") || "" : "";
+  const next = contentType.includes("application/x-www-form-urlencoded")
+    ? new URLSearchParams(body).get("next") || "/" : "/";
   const suppliedHash = crypto.createHash("sha256").update(supplied).digest();
   const expectedHash = crypto.createHash("sha256").update(betaAccessCode).digest();
   if (!crypto.timingSafeEqual(suppliedHash, expectedHash)) {
     attempts.push(now); failedAttempts.set(ip, attempts);
-    res.writeHead(303, { ...headers, Location: "/beta-login?invalid=1", "Cache-Control": "no-store" }).end();
+    res.writeHead(303, { ...headers, Location: `/beta-login?invalid=1&next=${encodeURIComponent(next)}`, "Cache-Control": "no-store" }).end();
     return;
   }
   failedAttempts.delete(ip);
   const secure = req.headers["x-forwarded-proto"] === "https" || process.env.NODE_ENV === "production";
   const cookie = `dso_beta=${accessCookieValue()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${secure ? "; Secure" : ""}`;
-  res.writeHead(303, { ...headers, Location: "/", "Set-Cookie": cookie, "Cache-Control": "no-store" }).end();
+  let location = "/";
+  try { const parsed = new URL(next, "http://localhost"); if (parsed.origin === "http://localhost") location = `${parsed.pathname}${parsed.search}${parsed.hash}`; } catch (_) {}
+  res.writeHead(303, { ...headers, Location: location, "Set-Cookie": cookie, "Cache-Control": "no-store" }).end();
 }
 
 const server = http.createServer(async (req, res) => {
@@ -93,7 +100,7 @@ const server = http.createServer(async (req, res) => {
     const accessConfigured = !betaMode || Boolean(betaAccessCode);
     const status = accessConfigured ? 200 : 503;
     res.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured ? "ok" : "beta_access_unconfigured", mode: betaMode ? "beta" : "owner", accessConfigured, multiplayer: false }));
+    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured ? "ok" : "beta_access_unconfigured", mode: betaMode ? "beta" : "owner", accessConfigured, multiplayer: true, sharedWorld: false, pvp: "unranked-invite" }));
     return;
   }
 
@@ -104,7 +111,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/beta-login" && (req.method === "GET" || req.method === "HEAD")) {
     const missingCode = !betaAccessCode;
     res.writeHead(missingCode ? 503 : 200, { ...headers, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(req.method === "HEAD" ? undefined : gatePage({ invalid: url.searchParams.get("invalid") === "1", missingCode }));
+    res.end(req.method === "HEAD" ? undefined : gatePage({ invalid: url.searchParams.get("invalid") === "1", missingCode, next: url.searchParams.get("next") || "/" }));
     return;
   }
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -112,7 +119,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (betaMode && !hasBetaCookie(req)) {
-    res.writeHead(303, { ...headers, Location: "/beta-login", "Cache-Control": "no-store" }).end();
+    const next = `${url.pathname}${url.search}`.slice(0, 500);
+    res.writeHead(303, { ...headers, Location: `/beta-login?next=${encodeURIComponent(next)}`, "Cache-Control": "no-store" }).end();
     return;
   }
 
@@ -128,6 +136,15 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       res.end(req.method === "HEAD" ? undefined : data);
     });
+    return;
+  }
+
+  if (pathname.startsWith("/api/pvp/")) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.writeHead(405, { ...headers, "Content-Type": "application/json; charset=utf-8", Allow: "GET, POST" }).end(JSON.stringify({ error: "Método no permitido." }));
+      return;
+    }
+    await pvp.handle(req, res, pathname);
     return;
   }
 

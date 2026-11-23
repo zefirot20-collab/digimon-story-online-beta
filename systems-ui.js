@@ -23,6 +23,7 @@
     if (speciesId && !save.ownedSpecies.includes(speciesId)) { save.ownedSpecies.push(speciesId); persist(); }
   };
   window.dsoIsSpeciesOwned = (speciesId) => save.ownedSpecies.includes(speciesId);
+  window.dsoGetOwnedSpecies = () => [...save.ownedSpecies];
   window.dsoAwardDigimonScan = (species) => {
     if (!species?.id || !species?.name) return "";
     if (save.ownedSpecies.includes(species.id)) return `${species.name} ya está en tu equipo.`;
