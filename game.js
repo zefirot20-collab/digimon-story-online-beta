@@ -30,6 +30,7 @@ const state = {
   partnerHp: 100,
   enemyHp: 100,
   enemyMaxHp: 120,
+  enemyIsBoss: false,
   partnerId: "digimon_world_dawn_battle_0001",
   skillMoveIndex: 0,
   partnerAttribute: "Vaccine",
@@ -1061,6 +1062,7 @@ function updateRegionUI() {
     : "Habla con los Digimon de la zona y pregunta qué servicio humano empezó a fallar.";
   createDecoration();
   if (sprites.length) ensureWorldDigimon();
+  if (!state.inCombat) window.dsoMusic?.setScene("explore");
 }
 
 function ensureWorldDigimon() {
@@ -1093,7 +1095,7 @@ function ensureWorldDigimon() {
     const uid = `r${regionIndex}-${i}-${sprite.sourceIndex}`;
     group.push({ uid, regionIndex, spriteId: sprite.id, speciesId: digimonRecord(sprite)?.id || null,
       x: tx * TILE, y: ty * TILE, homeX: tx * TILE, homeY: ty * TILE, targetX: tx * TILE, targetY: ty * TILE,
-      direction: "down", personality: personalities[i], behavior: "idle", wait: 1 + i * .3,
+      direction: "down", personality: personalities[i], isBoss: personalities[i] === "territorial", behavior: "idle", wait: 1 + i * .3,
       interactionUntil: 0, respawnAt: 0 });
   }
   state.worldDigimon = state.worldDigimon.filter((item) => item.regionIndex !== regionIndex).concat(group);
@@ -1426,6 +1428,7 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   if (!worldEntity) return;
   clearCombatPlayback();
   state.inCombat = true;
+  state.enemyIsBoss = Boolean(worldEntity.isBoss || worldEntity.personality === "territorial");
   partnerWorld.moving = false;
   state.activeWorldDigimonUid = worldEntity.uid;
   state.enemyId = worldEntity.spriteId;
@@ -1464,7 +1467,7 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
     state.enemyHp = state.enemyMaxHp;
   }
   $("enemyBattleName").textContent = enemyLabel;
-  $("enemyTypeLabel").textContent = `SEÑAL · ${(enemySpecies?.element || state.enemyAttribute).toUpperCase()}`;
+  $("enemyTypeLabel").textContent = `${state.enemyIsBoss ? "GUARDIÁN" : "SEÑAL"} · ${(enemySpecies?.element || state.enemyAttribute).toUpperCase()}`;
   $("partnerTypeLabel").textContent = `COMPAÑERO · ${(digimonRecord(sprites.find((item) => item.id === state.partnerId))?.element || state.partnerAttribute).toUpperCase()}`;
   $("weaknessLabel").textContent = `DÉBIL A ${state.enemyWeakElement.toUpperCase()} · RESISTE ${state.enemyResistElement.toUpperCase()}`;
   $("enemyMoveReadout").textContent = `Técnica: ${state.enemyAttackName} · ${state.enemyAttackElement} · P ${state.enemyAttackPower || 18}`;
@@ -1480,6 +1483,7 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   $("combatLog").textContent = `${enemyLabel} apareció en la zona.`;
   if (enemy) window.activateSprite?.($("enemyVisual"), enemy.id, semanticAnimation(enemy.id, "idle"));
   if (state.partnerId) window.activateSprite?.($("battlePartnerSprite"), state.partnerId, semanticAnimation(state.partnerId, "idle"));
+  window.dsoMusic?.setScene(state.enemyIsBoss ? "boss" : "battle");
   combatModal.classList.add("open");
   combatModal.setAttribute("aria-hidden", "false");
   setCombatActions(false);
@@ -1490,6 +1494,8 @@ function closeCombat(victory) {
   combatModal.classList.remove("open");
   combatModal.setAttribute("aria-hidden", "true");
   state.inCombat = false;
+  state.enemyIsBoss = false;
+  window.dsoMusic?.setScene("explore");
   state.combatBusy = false;
   $("partnerAttribute").disabled = false;
   if (worldEntity) {

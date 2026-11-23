@@ -4,11 +4,12 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 COPY package.json server.js pvp.js ./
-COPY index.html styles.css game.js sprite-animator.js systems-ui.js story-ui.js character-ui.js pvp-ui.js ./
+COPY index.html styles.css game.js sprite-animator.js music-manager.js systems-ui.js story-ui.js character-ui.js pvp-ui.js ./
 COPY beta-updates.json ./
 COPY assets/battle-stages ./assets/battle-stages
 COPY assets/characters ./assets/characters
 COPY assets/digieggs ./assets/digieggs
+COPY assets/music ./assets/music
 COPY assets/sheets_rebuilt ./assets/sheets_rebuilt
 COPY assets/sprite-manifest.json assets/LICENSES.json ./assets/
 COPY database/digimon_catalog.json ./database/digimon_catalog.json

@@ -9,7 +9,7 @@ const betaMode = process.env.BETA_MODE !== "false";
 const betaAccessCode = process.env.BETA_ACCESS_CODE || "";
 const failedAttempts = new Map();
 const publicFiles = new Set([
-  "/index.html", "/styles.css", "/game.js", "/sprite-animator.js",
+  "/index.html", "/styles.css", "/game.js", "/sprite-animator.js", "/music-manager.js",
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
   "/pvp-ui.js",
   "/database/digimon_catalog.json", "/runtime-config.js",

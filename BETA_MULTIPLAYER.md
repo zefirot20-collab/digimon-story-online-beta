@@ -10,6 +10,7 @@
 - El botón **Novedades** consulta `/api/beta/updates` cada dos minutos con la sesión beta autenticada. El feed vive en `beta-updates.json`; cada push puede anunciar la build y pedir recarga si cambia el cliente.
 - La historia, el mundo y el inventario siguen siendo **locales a cada navegador**. Hay un duelo PvP 1v1 por código, pero todavía no hay mundo compartido, cuentas, ranking, WebSocket ni progreso remoto.
 - `pvp.js` mantiene salas de duelo temporales en memoria, valida especies, técnicas, energía, atributos y daño contra el catálogo del servidor; los clientes consultan el resultado por HTTP cada 1,4 segundos. No es matchmaking competitivo ni persiste salas tras reiniciar el servicio.
+- `assets/music/` contiene tres pistas MP3 del proyecto. El botón `♪` cambia entre exploración, combate y los encuentros de Digimon territoriales, funde las transiciones y recuerda el estado de silencio en el navegador. El audio empieza tras interacción del tester para cumplir las políticas de autoplay.
 
 La restricción del roster es una regla de interfaz del prototipo; no es control anti-trampas. Al implementar multiplayer, permisos, roster y recompensas deben validarse en el servidor, nunca confiar en el cliente.
 
@@ -24,7 +25,7 @@ La restricción del roster es una regla de interfaz del prototipo; no es control
 
 ## Alcance y derechos de assets
 
-El paquete de contenedor pesa aproximadamente 79 MB en recursos de `assets`. El pipeline local indica que sprites y retratos derivados de ROM no tienen permiso de redistribución verificado. La beta requiere código de invitación, pero el servicio entrega los recursos a quienes entren; aclarar esos derechos antes de ampliar su distribución.
+El pipeline local indica que sprites y retratos derivados de ROM no tienen permiso de redistribución verificado. La beta requiere código de invitación, pero el servicio entrega los recursos a quienes entren; aclarar esos derechos antes de ampliar su distribución.
 
 ## Recursos de hosting consultados
 
