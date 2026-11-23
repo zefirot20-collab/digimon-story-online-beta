@@ -5,6 +5,7 @@ WORKDIR /app
 
 COPY package.json server.js ./
 COPY index.html styles.css game.js sprite-animator.js systems-ui.js story-ui.js character-ui.js ./
+COPY beta-updates.json ./
 COPY assets/battle-stages ./assets/battle-stages
 COPY assets/characters ./assets/characters
 COPY assets/digieggs ./assets/digieggs

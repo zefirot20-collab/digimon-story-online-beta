@@ -122,6 +122,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === "/api/beta/updates") {
+    fs.readFile(path.join(root, "beta-updates.json"), "utf8", (error, data) => {
+      if (error) { res.writeHead(503, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }).end(JSON.stringify({ error: "updates_unavailable" })); return; }
+      res.writeHead(200, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(req.method === "HEAD" ? undefined : data);
+    });
+    return;
+  }
+
   const allowed = publicPath(pathname);
   if (!allowed) { res.writeHead(404, headers).end("Not found"); return; }
   const filePath = path.resolve(root, `.${allowed}`);

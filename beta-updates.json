@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0-beta.2",
+  "publishedAt": "2026-11-23",
+  "items": [
+    {
+      "id": "0.1.0-beta.2-live-news",
+      "date": "2026-11-23",
+      "type": "actualización",
+      "title": "Novedades directas dentro del juego",
+      "body": "El menú NOVEDADES consulta el canal beta en vivo y te avisa cuando hay una build nueva. La partida local se conserva al recargar."
+    },
+    {
+      "id": "0.1.0-beta.1-launch",
+      "date": "2026-11-23",
+      "type": "build",
+      "title": "Primera beta jugable",
+      "body": "Ya está disponible el recorrido inicial, la selección de compañero, la exploración, los encuentros y el combate por turnos."
+    },
+    {
+      "id": "0.1.0-beta.1-feedback",
+      "date": "2026-11-23",
+      "type": "tester",
+      "title": "Qué revisar durante la prueba",
+      "body": "Buscá sprites cortados o invisibles, animaciones fuera de cuadro, habilidades que no correspondan al Digimon y errores al huir o volver al mapa."
+    }
+  ]
+}

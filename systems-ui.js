@@ -1,6 +1,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const KEY = "dso-inventory-v1";
+  const NEWS_KEY = "dso-beta-updates-seen-v1";
+  const BUILD_VERSION = document.querySelector('meta[name="dso-version"]')?.content || "";
   const CAPACITY = 24;
   const items = [
     { id: "medpatch", name: "Parche de recuperación", category: "consumable", icon: "✚", rarity: "común", qty: 3, desc: "Restaura 30 HP al compañero fuera de combate.", action: "USAR" },
@@ -42,6 +44,50 @@
     ? `<img src="./${escape(item.iconSrc)}" alt=""/>` : escape(item.icon);
   const modalOpen = (modal) => { modal.classList.add("open"); modal.setAttribute("aria-hidden", "false"); };
   const modalClose = (modal) => { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); };
+  let latestNews = null;
+  function renderUpdates(feed) {
+    const container = $("updatesFeed");
+    const items = Array.isArray(feed.items) ? feed.items : [];
+    container.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement("p"); empty.className = "updates-empty"; empty.textContent = "Todavía no hay novedades publicadas."; container.append(empty);
+    }
+    for (const item of items) {
+      const article = document.createElement("article"); article.className = "update-card";
+      const meta = document.createElement("div"); meta.className = "update-meta";
+      const type = document.createElement("span"); type.textContent = String(item.type || "ACTUALIZACIÓN").toUpperCase();
+      const date = document.createElement("time"); date.dateTime = item.date || ""; date.textContent = item.date || "";
+      meta.append(type, date);
+      const title = document.createElement("h3"); title.textContent = item.title || "Novedad";
+      const body = document.createElement("p"); body.textContent = item.body || "";
+      article.append(meta, title, body); container.append(article);
+    }
+    latestNews = feed;
+    $("updatesVersion").textContent = `Build ${feed.version || "beta"} · Publicada ${feed.publishedAt || ""}`;
+    $("newBuildBanner").hidden = !feed.version || feed.version === BUILD_VERSION;
+    const newestId = items[0]?.id || feed.version || "";
+    $("updateDot").hidden = !newestId || localStorage.getItem(NEWS_KEY) === newestId;
+    $("updatesOpen").setAttribute("aria-label", $("updateDot").hidden ? "Abrir novedades beta" : "Abrir novedades beta, hay cambios sin leer");
+  }
+  async function loadUpdates() {
+    try {
+      const response = await fetch("/api/beta/updates", { cache: "no-store", credentials: "same-origin" });
+      if (!response.ok) throw new Error("updates unavailable");
+      renderUpdates(await response.json());
+    } catch (_) {
+      if (!latestNews) $("updatesFeed").innerHTML = '<p class="updates-empty">No se pudo conectar al canal. Vamos a reintentar automáticamente.</p>';
+    }
+  }
+  function openUpdates() {
+    modalOpen($("updatesModal"));
+    if (latestNews) {
+      const newestId = latestNews.items?.[0]?.id || latestNews.version || "";
+      if (newestId) localStorage.setItem(NEWS_KEY, newestId);
+      $("updateDot").hidden = true;
+      $("updatesOpen").setAttribute("aria-label", "Abrir novedades beta");
+    }
+    loadUpdates();
+  }
   function renderInventory() {
     const source = category === "storage" ? save.storage : save.items;
     const shown = source.filter((item) => (category === "all" || category === "storage" || item.category === category) && `${item.name} ${item.desc}`.toLowerCase().includes(query));
@@ -61,6 +107,8 @@
   }
   $("inventoryOpen").addEventListener("click", () => { renderInventory(); modalOpen($("inventoryModal")); });
   $("jogressOpen").addEventListener("click", () => { modalOpen($("jogressModal")); });
+  $("updatesOpen").addEventListener("click", openUpdates);
+  $("reloadBuildButton").addEventListener("click", () => window.location.reload());
   document.querySelectorAll("[data-close-system]").forEach((b) => b.addEventListener("click", () => modalClose(b.closest(".system-modal"))));
   document.querySelectorAll(".system-modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) modalClose(m); }));
   document.querySelectorAll(".inventory-tab").forEach((b) => b.addEventListener("click", () => { category = b.dataset.category; document.querySelectorAll(".inventory-tab").forEach((t) => t.classList.toggle("active", t === b)); renderInventory(); }));
@@ -111,6 +159,8 @@
   });
   $("jogressA").addEventListener("change", updateRecipe);
   $("jogressB").addEventListener("change", updateRecipe);
+  loadUpdates();
+  window.setInterval(loadUpdates, 120000);
   function updateRecipe() {
     const a = $("jogressA").value, b = $("jogressB").value;
     const state = $("recipeState");
