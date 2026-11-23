@@ -345,7 +345,11 @@ def draw_cell(
         is_8bpp = bool(obj.color_depth)
         base = obj.palette * colors_per_palette if not is_8bpp else 0
         index_scale = tile_index_scale if tile_index_scale is not None else ncgr.tile_index_scale
-        first_tile = obj.tile_index * (index_scale if is_8bpp else 1)
+        # In 8bpp OAM mapping, tile_index is measured in 32-byte units while
+        # NCGR exposes 64-byte tiles. Convert the OAM offset back to the
+        # NCGR tile index; multiplying makes later animation cels run past
+        # the end of the graphics bank and silently renders them transparent.
+        first_tile = obj.tile_index // (index_scale if is_8bpp else 1)
         # Matriz completa del objeto (obj_w x obj_h) con índices de paleta.
         matrix_rows: List[List[int]] = [[0] * obj_w for _ in range(obj_h)]
         for ty in range(tiles_h):

@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.4-sheets-8bpp",
+      "date": "2026-11-23",
+      "type": "reparación de sprites",
+      "title": "Hojas de 8bpp completas",
+      "body": "Corregimos el índice de tiles al reconstruir las hojas 8bpp. Kunemon y DoKunemon ya muestran sus poses de espera, ataque y daño sin cortes; regeneramos también el resto de las hojas que usaban este formato."
+    },
     {
       "id": "0.1.0-beta.3-follow",
       "date": "2026-11-23",
