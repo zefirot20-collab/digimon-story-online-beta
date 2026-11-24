@@ -1,0 +1,24 @@
+{
+  "format": "dso-map-update/1",
+  "mapId": "casa",
+  "mapName": "Nexo · casa comunal",
+  "name": "Nexo · casa comunal",
+  "width": 768,
+  "height": 384,
+  "tileSize": 16,
+  "gameScale": 1.5,
+  "base": {
+    "src": "/assets/world-maps/interior-casa.png",
+    "name": "Nexo · casa comunal"
+  },
+  "files": {
+    "ground": "assets/world-maps/interior-casa.png",
+    "foreground": "assets/world-maps/interior-casa-foreground.png",
+    "preview": "assets/world-maps/map-previews/casa-preview.png",
+    "walkmask": "assets/world-maps/interior-casa-walkmask.png"
+  },
+  "spawn": null,
+  "markers": [],
+  "objects": [],
+  "notes": "Las coordenadas son píxeles del lienzo. La máscara blanca marca suelo transitable; negro, bloqueo. La capa front se dibuja por encima de personajes."
+}
