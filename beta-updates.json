@@ -5,16 +5,16 @@
     {
       "id": "0.1.0-beta.11-owner-refresh",
       "date": "2026-11-23",
-      "type": "identidad del propietario",
-      "title": "Rango OWNER visible en el Tamer correcto",
-      "body": "La identidad del rango se toma de la cuenta conectada (LOLOKPOO12), no del nombre de personaje. Esta versión actualiza las rutas de los archivos del juego para que el navegador descargue el código nuevo."
+      "type": "novedad del juego",
+      "title": "El rango OWNER se reconoce en el mundo",
+      "body": "Al iniciar sesión con la cuenta propietaria, los demás jugadores pueden reconocer al creador por su distintivo y efecto OWNER en el mapa y en los duelos."
     },
     {
       "id": "0.1.0-beta.10-shared-world-owner",
       "date": "2026-11-23",
-      "type": "mundo compartido · identidad de Tamer",
-      "title": "Otros Tamers ya aparecen en tu zona",
-      "body": "La exploración comparte presencia entre cuentas: vas a ver a los jugadores conectados en la misma región. La cuenta lolokpoo12 lleva el distintivo OWNER · FUNDADOR, visible en el mapa y en los duelos PvP."
+      "type": "mundo compartido",
+      "title": "Puedes encontrarte con otros Tamers",
+      "body": "Los jugadores conectados aparecen en el mapa cuando exploran la misma región que vos."
     },
     {
       "id": "0.1.0-beta.9-tamer-accounts",
