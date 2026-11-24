@@ -15,7 +15,7 @@ const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light:
 function loadHubMapImage(filename) {
   const image = new Image();
   image.onerror = () => console.error(`[Nexo Central] No se pudo cargar /assets/world-maps/${filename}`);
-  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.38`;
+  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.39`;
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");
@@ -552,9 +552,10 @@ function updatePartnerFollow(dt) {
   const step = Math.min(distance, 150 * dt);
   const vx = dx / distance * step, vy = dy / distance * step;
   let nextX = partnerWorld.x, nextY = partnerWorld.y;
-  const hubStep = state.inHub ? hubBridgeMovement(partnerWorld.x, partnerWorld.y, vx, vy) : null;
-  if (hubStep && !blocked(hubStep.x, hubStep.y)) { nextX = hubStep.x; nextY = hubStep.y; }
-  else if (!blocked(partnerWorld.x + vx, partnerWorld.y + vy)) { nextX += vx; nextY += vy; }
+  if (state.inHub) {
+    const hubStep = hubBridgeMovement(partnerWorld.x, partnerWorld.y, vx, vy);
+    if (hubStep && !blocked(hubStep.x, hubStep.y)) { nextX = hubStep.x; nextY = hubStep.y; }
+  } else if (!blocked(partnerWorld.x + vx, partnerWorld.y + vy)) { nextX += vx; nextY += vy; }
   else if (!blocked(partnerWorld.x + vx, partnerWorld.y)) nextX += vx;
   else if (!blocked(partnerWorld.x, partnerWorld.y + vy)) nextY += vy;
   const moved = Math.hypot(nextX - partnerWorld.x, nextY - partnerWorld.y) > .01;
@@ -754,6 +755,16 @@ function hubWalkable(x, y) {
   });
 }
 
+function hubWalkPathClear(x, y, dx, dy) {
+  const distance = Math.hypot(dx, dy);
+  const samples = Math.max(1, Math.ceil(distance / 1.25));
+  for (let index = 1; index <= samples; index += 1) {
+    const fraction = index / samples;
+    if (!hubWalkable(x + dx * fraction, y + dy * fraction)) return false;
+  }
+  return true;
+}
+
 function hubBridgeMovement(x, y, dx, dy) {
   const distance = Math.hypot(dx, dy);
   if (!distance) return null;
@@ -764,7 +775,7 @@ function hubBridgeMovement(x, y, dx, dy) {
     for (const offset of offsets) {
       const vx = Math.cos(angle + offset), vy = Math.sin(angle + offset);
       const nextX = x + vx * distance * fraction, nextY = y + vy * distance * fraction;
-      if (!hubWalkable(nextX, nextY)) continue;
+      if (!hubWalkPathClear(x, y, vx * distance * fraction, vy * distance * fraction)) continue;
       return {
         x: nextX, y: nextY,
         direction: Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : (vy < 0 ? "up" : "down"),
@@ -845,9 +856,9 @@ function drawHubBuildings(cameraX, cameraY, now) {
   drawNameplate(HUB_HOUSES[0].x, HUB_HOUSES[0].y - 21, "ARCHIVO · ENTRADA", "#d3f3e6");
   drawNameplate(HUB_HOUSES[1].x, HUB_HOUSES[1].y - 21, "TALLER · ENTRADA", "#bff8ec");
   const town = [
-    { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 211, y: 278 },
-    { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 145, y: 295 },
-    { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 584, y: 217 },
+    { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 170, y: 278 },
+    { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 130, y: 287 },
+    { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 552, y: 218 },
   ];
   for (let i = 0; i < town.length; i += 1) {
     const npc = town[i], bob = Math.sin(now / 720 + i * 2) * 3;
@@ -855,7 +866,7 @@ function drawHubBuildings(cameraX, cameraY, now) {
     drawTamer(x, y, npc.name, "#8fe0d5", cameraX, cameraY,
       { lookId: npc.lookId, direction: i % 2 ? "left" : "down", moving: Math.sin(now / 880 + i) > .75 });
   }
-  const conductorX = HUB_TOWN.x + 655 * HUB_SCALE, conductorY = HUB_TOWN.y + 166 * HUB_SCALE;
+  const conductorX = HUB_TOWN.x + 625 * HUB_SCALE, conductorY = HUB_TOWN.y + 180 * HUB_SCALE;
   drawTamer(conductorX, conductorY, "VEE · CONDUCTORA", "#f0d68e", cameraX, cameraY,
     { lookId: "npc-fila-b-12", direction: "right", moving: Math.sin(now / 650) > .7 });
   drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 184 * HUB_SCALE, "CENTRO DE TAMERS", "#fff0c2");
@@ -2080,10 +2091,10 @@ function interact() {
       .filter((entry) => entry.distance < 50).sort((a, b) => a.distance - b.distance)[0]?.item;
     if (house) { enterHubInterior(house.interior); return; }
     const npc = [
-      { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 211 * HUB_SCALE, y: HUB_TOWN.y + 278 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
-      { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 145 * HUB_SCALE, y: HUB_TOWN.y + 295 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
-      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 655 * HUB_SCALE, y: HUB_TOWN.y + 166 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los cinco sectores de exploración." },
-      { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 584 * HUB_SCALE, y: HUB_TOWN.y + 217 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
+      { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 170 * HUB_SCALE, y: HUB_TOWN.y + 278 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
+      { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 130 * HUB_SCALE, y: HUB_TOWN.y + 287 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
+      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 625 * HUB_SCALE, y: HUB_TOWN.y + 180 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los cinco sectores de exploración." },
+      { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 552 * HUB_SCALE, y: HUB_TOWN.y + 218 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
     ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
       .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];
     if (npc) { openHubDialogue(npc.name, npc.lookId, [npc.text, "Los muelles conectan a pie el centro, el taller y el andén."]); return; }
