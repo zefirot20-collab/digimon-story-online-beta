@@ -2,14 +2,14 @@
   "format": "dso-map-update/1",
   "mapId": "nexo",
   "mapName": "Nexo Central · muelles y pasarelas",
-  "name": "Nuevo escenario",
+  "name": "Nexo Central · muelles y pasarelas",
   "width": 768,
   "height": 384,
   "tileSize": 16,
   "gameScale": 1.5,
   "base": {
-    "src": "/assets/world-maps/nexo-central.png",
-    "name": "nexo central"
+    "src": "/assets/world-maps/nexo-central-ground.png",
+    "name": "Nexo Central · muelles y pasarelas"
   },
   "files": {
     "ground": "assets/world-maps/nexo-central-ground.png",
@@ -19,6 +19,18 @@
   },
   "spawn": null,
   "markers": [],
-  "objects": [],
+  "objects": [
+    {
+      "name": "Techos y frente",
+      "src": "/assets/world-maps/nexo-central-foreground.png",
+      "x": 0,
+      "y": 0,
+      "w": 768,
+      "h": 384,
+      "layer": "front",
+      "opacity": 1,
+      "locked": true
+    }
+  ],
   "notes": "Las coordenadas son píxeles del lienzo. La máscara blanca marca suelo transitable; negro, bloqueo. La capa front se dibuja por encima de personajes."
 }
