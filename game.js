@@ -2152,3 +2152,4 @@ resizeObserver = new ResizeObserver(() => drawWorld(performance.now()));
 resizeObserver.observe($("world"));
 requestAnimationFrame(update);
 if (window.spriteCatalog) initCatalog(window.spriteCatalog);
+window.dsoGameReady = true;

@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.19",
+  "version": "0.1.0-beta.20",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.20-world-startup-recovery",
+      "date": "2026-11-23",
+      "type": "estabilidad",
+      "title": "El mapa ya no se queda vacío si falla un módulo",
+      "body": "El mundo y sus funciones principales se inician por separado. Si un módulo no carga, el juego lo informa y permite que los demás sigan funcionando."
+    },
     {
       "id": "0.1.0-beta.19-original-combat-sfx",
       "date": "2026-11-23",
