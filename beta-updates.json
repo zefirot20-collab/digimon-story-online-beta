@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.28",
+  "version": "0.1.0-beta.29",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.29-central-town",
+      "date": "2026-11-24",
+      "type": "mundo y convivencia",
+      "title": "Nexo Central: plaza, casas, taller y tren",
+      "body": "El inicio ahora es una plaza amplia construida con mapas extraídos de Digimon World Dawn. Camina entre el barrio y el andén; pulsa E para entrar a la casa comunal o al taller. La armería vende sable, armadura y botas con fragmentos de datos, y puedes equiparlos desde el inventario. El tren conecta el Nexo con cinco sectores salvajes. La plaza tiene chat compartido y música propia; el botón ♪ controla la música."
+    },
     {
       "id": "0.1.0-beta.28-audio-maps-data-absorption",
       "date": "2026-11-24",

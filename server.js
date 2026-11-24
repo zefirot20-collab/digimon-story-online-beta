@@ -140,7 +140,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (pathname.startsWith("/api/auth/") || pathname === "/api/player/save" || pathname === "/api/world/presence") {
+  if (pathname.startsWith("/api/auth/") || pathname === "/api/player/save" || pathname === "/api/world/presence" || pathname === "/api/world/chat") {
     if (pathname !== "/api/auth/register" && pathname !== "/api/auth/login" && req.method !== "GET" && req.method !== "POST" && req.method !== "PUT") {
       res.writeHead(405, { ...headers, "Content-Type": "application/json; charset=utf-8", Allow: "GET, POST, PUT" }).end(JSON.stringify({ error: "Método no permitido." }));
       return;

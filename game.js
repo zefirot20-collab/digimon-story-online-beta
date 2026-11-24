@@ -4,6 +4,23 @@ const MAP_COLS = 80;
 const MAP_ROWS = 56;
 const MAP_WIDTH = MAP_COLS * TILE;
 const MAP_HEIGHT = MAP_ROWS * TILE;
+const HUB_PRESENCE_REGION = 5;
+const HUB_INTERIOR_PRESENCE_START = 6;
+const HUB_SCALE = 1.5;
+const HUB_TOWN = { x: 80, y: 560, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
+const HUB_STATION = { x: 1280, y: 560, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
+const HUB_INTERIOR_MAP = { x: 680, y: 608, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
+const HUB_SPAWN = { x: HUB_TOWN.x + 382 * HUB_SCALE, y: HUB_TOWN.y + 220 * HUB_SCALE };
+const HUB_TRAIN = { x: HUB_STATION.x + 624 * HUB_SCALE, y: HUB_STATION.y + 239 * HUB_SCALE };
+const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light: "#245a61", dark: "#0c242d", path: "#4a6e6a", stone: "#71918a", accent: "#74e4db", sky: "#71c9fa" };
+const HUB_TOWN_IMAGE = new Image(); HUB_TOWN_IMAGE.src = "./assets/world-maps/plaza-de-tamers.png";
+const HUB_STATION_IMAGE = new Image(); HUB_STATION_IMAGE.src = "./assets/world-maps/nexo-central.png";
+const HUB_INTERIOR_IMAGES = ["./assets/world-maps/interior-casa.png", "./assets/world-maps/interior-taller.png"].map((src) => { const image = new Image(); image.src = src; return image; });
+const HUB_HOUSES = [
+  { id: "residence", name: "CASA DE TAMERS", role: "VIVIENDA", x: HUB_TOWN.x + 145 * HUB_SCALE, y: HUB_TOWN.y + 300 * HUB_SCALE, interior: 0 },
+  { id: "armory", name: "ARMERÍA Y TALLER", role: "EQUIPO", x: HUB_TOWN.x + 630 * HUB_SCALE, y: HUB_TOWN.y + 300 * HUB_SCALE, interior: 1 },
+  { id: "archive", name: "ARCHIVO DE TAMERS", role: "SERVICIOS", x: HUB_TOWN.x + 668 * HUB_SCALE, y: HUB_TOWN.y + 188 * HUB_SCALE, interior: 0 },
+];
 const canvas = $("worldCanvas");
 const ctx = canvas.getContext("2d");
 const combatModal = $("combatModal");
@@ -23,6 +40,9 @@ const BATTLE_STAGES = ["data_meadow.png", "kernel_ruins.png", "corrupt_forest.pn
 const state = {
   player: { x: 40 * TILE, y: 29 * TILE, name: "Akira", level: 1, xp: 0, lookId: "dwds-hero-male", direction: "down" },
   regionIndex: 0,
+  inHub: true,
+  interiorIndex: -1,
+  exteriorPosition: null,
   objective: 0,
   inCombat: false,
   guarding: false,
@@ -88,10 +108,10 @@ function worldConditions() {
   const minuteOfDay = epochSeconds % (24 * 60);
   const hour = Math.floor(minuteOfDay / 60);
   const minute = minuteOfDay % 60;
-  const palette = regions[state.regionIndex];
+  const palette = state.inHub ? HUB_PALETTE : regions[state.regionIndex];
   const weatherSet = WEATHER_SETS[palette.kind] || WEATHER_SETS.meadow;
   const weatherBlock = Math.floor(epochSeconds / 480);
-  const weather = weatherSet[Math.floor(seeded(weatherBlock + state.regionIndex * 947) * weatherSet.length)];
+  const weather = weatherSet[Math.floor(seeded(weatherBlock + (state.inHub ? HUB_PRESENCE_REGION : state.regionIndex) * 947) * weatherSet.length)];
   const timeOfDay = hour < 5 || hour >= 21 ? "NOCHE" : hour < 8 ? "AMANECER" : hour < 17 ? "DÍA" : hour < 20 ? "ATARDECER" : "NOCHE";
   return { epochSeconds, hour, minute, timeOfDay, weather, night: (1 + Math.cos(((hour + minute / 60 - 12) / 12) * Math.PI)) / 2 };
 }
@@ -379,22 +399,22 @@ function setPartner(id) {
   state.partnerResistElement = species?.resistElement || regions[state.regionIndex].partnerResistElement;
   state.partnerAttackElement = species?.element || ELEMENTS[Math.abs(Number(sprite.sourceIndex) || 0) % ELEMENTS.length];
   if (!species) state.skillElement = state.partnerAttackElement;
-  state.partnerStats = species?.stats || null;
+  const baseStats = species?.stats || { atk: 42, def: 38, spd: 46 };
+  const gear = window.dsoGetEquipmentBonuses?.() || {};
+  state.partnerStats = { atk: baseStats.atk + (gear.atk || 0), def: baseStats.def + (gear.def || 0), spd: baseStats.spd + (gear.spd || 0) };
   state.skillMoveIndex = 0;
   if (species) {
-    $("atkStat").textContent = species.stats.atk;
-    $("defStat").textContent = species.stats.def;
-    $("spdStat").textContent = species.stats.spd;
-  } else {
-    $("atkStat").textContent = "42";
-    $("defStat").textContent = "38";
-    $("spdStat").textContent = "46";
   }
+  $("atkStat").textContent = state.partnerStats.atk;
+  $("defStat").textContent = state.partnerStats.def;
+  $("spdStat").textContent = state.partnerStats.spd;
   updateSkillPresentation();
   window.activateSprite?.($("partnerPreview"), id, semanticAnimation(id, "idle"));
   window.activateSprite?.($("battlePartnerSprite"), id, semanticAnimation(id, "idle"));
   resetPartnerTrail();
 }
+
+window.addEventListener("dso-equipment-updated", () => setPartner(state.partnerId));
 
 function chooseRegionEnemy() {
   // Kept as a compatibility hook: the active enemy now comes from a visible
@@ -432,6 +452,11 @@ function loadProgress() {
       }
     }
   } catch (_) {}
+  // Every session enters through the shared station; regionIndex remembers the
+  // last train destination so the tamer can board back to it quickly.
+  state.inHub = true;
+  state.player.x = HUB_SPAWN.x;
+  state.player.y = HUB_SPAWN.y;
   state.player.x = Math.max(TILE, Math.min(MAP_WIDTH - TILE, state.player.x));
   state.player.y = Math.max(TILE * 4, Math.min(MAP_HEIGHT - TILE, state.player.y));
   applyPlayer();
@@ -634,6 +659,7 @@ function seeded(value) {
 
 function createDecoration() {
   deco = [];
+  if (state.inHub) return;
   const seedOffset = state.regionIndex * 7919;
   const portal = regions[state.regionIndex].portal;
   for (let i = 0; i < 220; i += 1) {
@@ -679,6 +705,175 @@ function isClearing(x, y) {
   return Math.hypot(x / TILE - 40, y / TILE - 22) < 7.8;
 }
 
+function hubLocalPoint(x, y, map = HUB_STATION) {
+  return { x: (x - map.x) / HUB_SCALE, y: (y - map.y) / HUB_SCALE };
+}
+
+function pointInPolygon(x, y, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
+    if (((yi > y) !== (yj > y)) && x < (xj - xi) * (y - yi) / ((yj - yi) || .00001) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function hubWalkable(x, y) {
+  if (state.interiorIndex >= 0) {
+    const room = hubLocalPoint(x, y, HUB_INTERIOR_MAP);
+    return room.x > 72 && room.x < 710 && room.y > 68 && room.y < 340;
+  }
+  const town = hubLocalPoint(x, y, HUB_TOWN);
+  const townWalkable = town.x > 14 && town.x < 752 && town.y > 25 && town.y < 359;
+  if (townWalkable) return !HUB_HOUSES.some((house) => Math.hypot(x - house.x, y - (house.y - 38 * HUB_SCALE)) < 58);
+  const p = hubLocalPoint(x, y, HUB_STATION);
+  const landings = [
+    [[279,192],[351,167],[421,194],[465,222],[381,267],[293,233]],
+    [[537,224],[600,199],[685,225],[690,258],[627,296],[552,276]],
+    [[68,279],[121,246],[204,260],[258,289],[186,337],[103,319]],
+    [[423,115],[481,88],[548,99],[611,134],[544,173],[460,161]],
+  ];
+  if (landings.some((polygon) => pointInPolygon(p.x, p.y, polygon))) return true;
+  const stationWalkable = landings.some((polygon) => pointInPolygon(p.x, p.y, polygon));
+  const bridge = pointSegmentDistance(x, y, 1182, 845, 1456, 966) < 28;
+  const stationBridge = [[421,221,552,250,12],[258,285,310,250,10],[350,191,398,155,10]]
+    .some(([ax, ay, bx, by, radius]) => pointSegmentDistance(p.x, p.y, ax, ay, bx, by) < radius);
+  return stationWalkable || stationBridge || bridge;
+}
+
+function drawHubGround(cameraX, cameraY, width, height, now) {
+  if (state.interiorIndex >= 0) {
+    ctx.fillStyle = "#07131c"; ctx.fillRect(0, 0, width, height);
+    const room = HUB_INTERIOR_IMAGES[state.interiorIndex];
+    if (room?.complete && room.naturalWidth) ctx.drawImage(room, HUB_INTERIOR_MAP.x - cameraX, HUB_INTERIOR_MAP.y - cameraY, HUB_INTERIOR_MAP.width, HUB_INTERIOR_MAP.height);
+    return;
+  }
+  const sky = ctx.createLinearGradient(0, 0, width, height);
+  sky.addColorStop(0, "#091b2a"); sky.addColorStop(.5, "#123743"); sky.addColorStop(1, "#071721");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, width, height);
+  const pulse = .5 + Math.sin(now / 1050) * .5;
+  for (let i = 0; i < 70; i += 1) {
+    const x = seeded(i * 47 + 5) * MAP_WIDTH;
+    const y = seeded(i * 79 + 13) * MAP_HEIGHT;
+    if (x < cameraX - 5 || y < cameraY - 5 || x > cameraX + width + 5 || y > cameraY + height + 5) continue;
+    ctx.fillStyle = `rgba(105,225,221,${.12 + pulse * .22})`;
+    ctx.fillRect(x - cameraX, y - cameraY, 2, 2);
+  }
+  for (const [image, map] of [[HUB_TOWN_IMAGE, HUB_TOWN], [HUB_STATION_IMAGE, HUB_STATION]]) {
+    if (image.complete && image.naturalWidth) ctx.drawImage(image, map.x - cameraX, map.y - cameraY, map.width, map.height);
+    else { ctx.fillStyle = "#0d2830"; ctx.fillRect(map.x - cameraX, map.y - cameraY, map.width, map.height); }
+  }
+  ctx.strokeStyle = "#172e31"; ctx.lineWidth = 34; ctx.lineCap = "square";
+  ctx.beginPath(); ctx.moveTo(1182 - cameraX, 845 - cameraY); ctx.lineTo(1456 - cameraX, 966 - cameraY); ctx.stroke();
+  ctx.strokeStyle = "#a38a56"; ctx.lineWidth = 27;
+  ctx.beginPath(); ctx.moveTo(1182 - cameraX, 845 - cameraY); ctx.lineTo(1456 - cameraX, 966 - cameraY); ctx.stroke();
+  ctx.strokeStyle = "rgba(54,54,40,.66)"; ctx.lineWidth = 2;
+  for (let n = 0; n <= 9; n += 1) {
+    const t = n / 9, x = 1182 + (1456 - 1182) * t - cameraX, y = 845 + (966 - 845) * t - cameraY;
+    ctx.beginPath(); ctx.moveTo(x - 10, y + 22); ctx.lineTo(x + 10, y - 22); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(134,232,222,.22)"; ctx.lineWidth = 2;
+  ctx.strokeRect(-cameraX + 1, -cameraY + 1, MAP_WIDTH - 2, MAP_HEIGHT - 2);
+}
+
+function drawHubTrain(now, cameraX, cameraY) {
+  const x = HUB_TRAIN.x - cameraX, y = HUB_TRAIN.y - cameraY;
+  const pulse = .5 + Math.sin(now / 360) * .5;
+  // The checkerboard dais in Dawn's map 10a is the original transfer pad.
+  ctx.fillStyle = "rgba(8,19,27,.65)";
+  ctx.beginPath(); ctx.moveTo(x - 77, y - 2); ctx.lineTo(x, y - 32); ctx.lineTo(x + 77, y - 2); ctx.lineTo(x, y + 32); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#273641"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x - 56, y + 13); ctx.lineTo(x + 51, y - 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 50, y + 23); ctx.lineTo(x + 57, y - 2); ctx.stroke();
+  for (let n = -2; n <= 2; n += 1) {
+    const tx = x + n * 20, ty = y + 18 - n * 5;
+    ctx.strokeStyle = "#687b78"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tx - 5, ty - 5); ctx.lineTo(tx + 5, ty + 5); ctx.stroke();
+  }
+  // Low, angular rail car, drawn in the same isometric direction as the DS platform.
+  ctx.fillStyle = "#13252b"; ctx.beginPath(); ctx.moveTo(x - 45, y - 10); ctx.lineTo(x + 4, y - 32); ctx.lineTo(x + 44, y - 14); ctx.lineTo(x - 4, y + 9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#d5e2d7"; ctx.beginPath(); ctx.moveTo(x - 42, y - 15); ctx.lineTo(x + 4, y - 36); ctx.lineTo(x + 40, y - 20); ctx.lineTo(x - 5, y + 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#58c7cb"; ctx.beginPath(); ctx.moveTo(x - 40, y - 15); ctx.lineTo(x + 3, y - 34); ctx.lineTo(x + 33, y - 21); ctx.lineTo(x - 8, y - 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#8ce8e1"; ctx.fillRect(x - 23, y - 15, 15, 3); ctx.fillRect(x + 3, y - 26, 14, 3);
+  ctx.fillStyle = `rgba(255,225,143,${.55 + pulse * .4})`; ctx.fillRect(x + 31, y - 20, 5, 4);
+  ctx.fillStyle = "#10242a"; ctx.fillRect(x - 7, y - 11, 8, 12);
+  ctx.fillStyle = "rgba(8,17,20,.86)"; ctx.fillRect(x - 84, y + 38, 168, 17);
+  ctx.fillStyle = "#c6efe5"; ctx.font = "bold 8px monospace"; ctx.textAlign = "center";
+  ctx.fillText("TREN DE DATOS · ANDÉN 1", x, y + 50);
+  ctx.fillStyle = `rgba(117,239,220,${.32 + pulse * .34})`;
+  ctx.beginPath(); ctx.ellipse(x, y + 2, 92, 38, 0, 0, Math.PI * 2); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1; ctx.stroke();
+}
+
+function drawHubBuildings(cameraX, cameraY, now) {
+  const drawNameplate = (x, y, text, color = "#efe5bf") => {
+    const sx = x - cameraX, sy = y - cameraY;
+    ctx.font = "bold 8px monospace"; ctx.textAlign = "center";
+    const width = Math.min(154, ctx.measureText(text).width + 18);
+    ctx.fillStyle = "rgba(7,17,18,.84)"; ctx.fillRect(sx - width / 2, sy - 11, width, 16);
+    ctx.fillStyle = color; ctx.fillText(text, sx, sy);
+  };
+  if (state.interiorIndex >= 0) {
+    const inside = state.interiorIndex === 1;
+    drawNameplate(HUB_INTERIOR_MAP.x + 382 * HUB_SCALE, HUB_INTERIOR_MAP.y + 82 * HUB_SCALE,
+      inside ? "TALLER · ARMAS Y ARMADURAS" : "CASA COMUNAL · SERVICIOS DE TAMER", "#d3f3e6");
+    const npc = inside
+      ? { name: "KAI · ARMERO", lookId: "npc-fila-b-04", x: 490, y: 150 }
+      : { name: "NARA · ENCARGADA", lookId: "npc-fila-a-08", x: 530, y: 155 };
+    drawTamer(HUB_INTERIOR_MAP.x + npc.x * HUB_SCALE, HUB_INTERIOR_MAP.y + npc.y * HUB_SCALE,
+      npc.name, "#91d6cc", cameraX, cameraY, { lookId: npc.lookId, direction: "down", moving: Math.sin(now / 700) > .6 });
+    drawNameplate(HUB_INTERIOR_MAP.x + 385 * HUB_SCALE, HUB_INTERIOR_MAP.y + 331 * HUB_SCALE, "E · VOLVER A LA PLAZA", "#c4ddd5");
+    return;
+  }
+  for (const house of HUB_HOUSES) {
+    const x = house.x - cameraX, y = house.y - cameraY - 38 * HUB_SCALE;
+    const pulse = .45 + Math.sin(now / 470 + x) * .18;
+    ctx.fillStyle = "rgba(4,14,16,.42)"; ctx.beginPath(); ctx.ellipse(x, y + 44, 61, 19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#42372c"; ctx.beginPath(); ctx.moveTo(x - 48, y + 6); ctx.lineTo(x, y - 17); ctx.lineTo(x + 48, y + 6); ctx.lineTo(x, y + 30); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = house.id === "armory" ? "#64877a" : house.id === "archive" ? "#687b78" : "#b89965";
+    ctx.beginPath(); ctx.moveTo(x - 43, y + 5); ctx.lineTo(x, y - 15); ctx.lineTo(x + 43, y + 5); ctx.lineTo(x, y + 25); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#293c39"; ctx.beginPath(); ctx.moveTo(x - 45, y + 7); ctx.lineTo(x, y - 18); ctx.lineTo(x + 46, y + 5); ctx.lineTo(x + 39, y + 10); ctx.lineTo(x, y - 10); ctx.lineTo(x - 38, y + 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#dfc98d"; ctx.fillRect(x - 7, y + 9, 14, 16);
+    ctx.fillStyle = house.id === "armory" ? "#70dcd0" : "#f0dc9d"; ctx.fillRect(x - 31, y + 6, 8, 7); ctx.fillRect(x + 23, y + 6, 8, 7);
+    ctx.fillStyle = `rgba(116,228,219,${pulse})`; ctx.fillRect(x - 3, y - 27, 6, 3);
+    ctx.fillStyle = "rgba(8,17,18,.78)"; ctx.fillRect(x - 56, y + 33, 112, 14);
+    ctx.fillStyle = "#e3e8d5"; ctx.font = "bold 7px monospace"; ctx.textAlign = "center"; ctx.fillText(house.name, x, y + 43);
+  }
+  const town = [
+    { name: "MIRA · GUÍA", role: "PLAZA", lookId: "npc-fila-a-01", x: 347, y: 238 },
+    { name: "TARO · HERRERO", role: "ARMERÍA", lookId: "npc-fila-b-04", x: 480, y: 187 },
+    { name: "NARA · VECINA", role: "CASAS", lookId: "npc-fila-a-08", x: 267, y: 236 },
+  ];
+  for (let i = 0; i < town.length; i += 1) {
+    const npc = town[i], bob = Math.sin(now / 720 + i * 2) * 3;
+    const x = HUB_TOWN.x + npc.x * HUB_SCALE, y = HUB_TOWN.y + (npc.y + bob) * HUB_SCALE;
+    drawTamer(x, y, npc.name, "#8fe0d5", cameraX, cameraY,
+      { lookId: npc.lookId, direction: i % 2 ? "left" : "down", moving: Math.sin(now / 880 + i) > .75 });
+    drawNameplate(x, y - 31, npc.name, "#d8f1e4");
+  }
+  const conductorX = HUB_TRAIN.x - 102, conductorY = HUB_TRAIN.y + 16;
+  drawTamer(conductorX, conductorY, "VEE · CONDUCTORA", "#f0d68e", cameraX, cameraY,
+    { lookId: "npc-fila-b-12", direction: "right", moving: Math.sin(now / 650) > .7 });
+  drawNameplate(conductorX, conductorY - 30, "VEE · CONDUCTORA", "#ffe3a2");
+  drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 54 * HUB_SCALE, "PLAZA DE TAMERS · NEXO CENTRAL", "#fff0c2");
+  drawNameplate(1312 + 455, 650, "PASARELA AL ANDÉN", "#bdebea");
+}
+
+function hubAreaName() {
+  if (state.interiorIndex === 0) return "Casa comunal de Tamers";
+  if (state.interiorIndex === 1) return "Taller de equipo";
+  if (state.player.x > HUB_STATION.x) return "Andén de Datos";
+  if (state.player.x > 1150) return "Pasarela Central";
+  return "Plaza de Tamers";
+}
+
+function updateHubLocationUI() {
+  const label = hubAreaName();
+  $("zoneLabel").textContent = label;
+  $("zoneName").textContent = label;
+  $("worldStatus").textContent = state.interiorIndex >= 0 ? "ZONA SEGURA · SIN COMBATE" : "NEXO CENTRAL · TAMERS CONECTADOS";
+  const button = $("trainBoardButton"); if (button) button.hidden = !state.inHub || state.interiorIndex >= 0;
+}
+
 function meadowRiverY(x) {
   return 36 * TILE + Math.sin(x / 185) * 17 + Math.sin(x / 73) * 6;
 }
@@ -718,6 +913,7 @@ function drawMeadowRiver(cameraX, cameraY, now) {
 }
 
 function drawTerrain(cameraX, cameraY, width, height, now) {
+  if (state.inHub) { drawHubGround(cameraX, cameraY, width, height, now); return; }
   const palette = regions[state.regionIndex];
   const minX = Math.max(0, Math.floor(cameraX / TILE) - 1);
   const minY = Math.max(0, Math.floor(cameraY / TILE) - 1);
@@ -1168,10 +1364,13 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
   const walk = look.walkImage;
   if (walk?.complete && walk.naturalWidth) {
     const directionRow = { down: 0, up: 1, left: 2, right: 3 }[identity.direction || state.player.direction] ?? 0;
-    const frame = identity.moving ? Math.floor(performance.now() / 135) % 3 : 1;
-    const cell = 34;
+    const cell = look.frameWidth || 34;
+    const columns = Math.max(1, Math.floor(walk.naturalWidth / cell));
+    const rows = Math.max(1, Math.floor(walk.naturalHeight / cell));
+    const frame = identity.moving ? Math.floor(performance.now() / 135) % Math.min(3, columns) : Math.min(1, columns - 1);
+    const row = Math.min(directionRow, rows - 1);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(walk, frame * cell, directionRow * cell, cell, cell, x - 21, y - 20, 42, 42);
+    ctx.drawImage(walk, frame * cell, row * cell, cell, cell, x - 21, y - 20, 42, 42);
     ctx.fillStyle = "#edf1df";
     ctx.font = "9px monospace";
     ctx.textAlign = "center";
@@ -1257,32 +1456,48 @@ function drawMinimap() {
   mapCtx.imageSmoothingEnabled = false;
   const width = rect.width, height = rect.height;
   const sx = width / MAP_WIDTH, sy = height / MAP_HEIGHT;
-  const palette = regions[state.regionIndex];
+  const palette = state.inHub ? HUB_PALETTE : regions[state.regionIndex];
   mapCtx.clearRect(0, 0, width, height);
   mapCtx.fillStyle = palette.dark;
   mapCtx.fillRect(0, 0, width, height);
-  for (let y = 0; y < MAP_ROWS; y += 1) for (let x = 0; x < MAP_COLS; x += 1) {
-    const wx = x * TILE + TILE / 2, wy = y * TILE + TILE / 2;
-    const variation = seeded(x * 117 + y * 919 + state.regionIndex * 337);
-    const water = (palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4))
-      || (palette.kind === "meadow" && Math.abs(wy - meadowRiverY(wx)) < 28);
-    mapCtx.fillStyle = water ? (palette.kind === "meadow" ? "#287b7a" : "#28616a") : onPath(wx, wy) ? palette.path : variation > .68 ? palette.light : palette.base;
-    mapCtx.fillRect(x * TILE * sx, y * TILE * sy, Math.ceil(TILE * sx), Math.ceil(TILE * sy));
+  if (state.inHub && state.interiorIndex >= 0) {
+    const image = HUB_INTERIOR_IMAGES[state.interiorIndex];
+    if (image?.complete && image.naturalWidth) mapCtx.drawImage(image, HUB_INTERIOR_MAP.x * sx, HUB_INTERIOR_MAP.y * sy, HUB_INTERIOR_MAP.width * sx, HUB_INTERIOR_MAP.height * sy);
+  } else if (state.inHub) {
+    if (HUB_TOWN_IMAGE.complete && HUB_TOWN_IMAGE.naturalWidth) mapCtx.drawImage(HUB_TOWN_IMAGE, HUB_TOWN.x * sx, HUB_TOWN.y * sy, HUB_TOWN.width * sx, HUB_TOWN.height * sy);
+    if (HUB_STATION_IMAGE.complete && HUB_STATION_IMAGE.naturalWidth) mapCtx.drawImage(HUB_STATION_IMAGE, HUB_STATION.x * sx, HUB_STATION.y * sy, HUB_STATION.width * sx, HUB_STATION.height * sy);
+  } else if (!state.inHub) {
+    for (let y = 0; y < MAP_ROWS; y += 1) for (let x = 0; x < MAP_COLS; x += 1) {
+      const wx = x * TILE + TILE / 2, wy = y * TILE + TILE / 2;
+      const variation = seeded(x * 117 + y * 919 + state.regionIndex * 337);
+      const water = (palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4))
+        || (palette.kind === "meadow" && Math.abs(wy - meadowRiverY(wx)) < 28);
+      mapCtx.fillStyle = water ? (palette.kind === "meadow" ? "#287b7a" : "#28616a") : onPath(wx, wy) ? palette.path : variation > .68 ? palette.light : palette.base;
+      mapCtx.fillRect(x * TILE * sx, y * TILE * sy, Math.ceil(TILE * sx), Math.ceil(TILE * sy));
+    }
   }
   const dot = (x, y, color, radius = 2) => {
     mapCtx.fillStyle = "#07100b"; mapCtx.beginPath(); mapCtx.arc(x * sx, y * sy, radius + 1, 0, Math.PI * 2); mapCtx.fill();
     mapCtx.fillStyle = color; mapCtx.beginPath(); mapCtx.arc(x * sx, y * sy, radius, 0, Math.PI * 2); mapCtx.fill();
   };
-  const portal = regions[state.regionIndex].portal;
-  dot(portal.x * TILE, portal.y * TILE, `#${[...portal.rgb.split(",")].map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`, 3);
-  dot(32 * TILE, 16 * TILE, "#a4c58b", 2.5);
-  dot(47 * TILE, 18 * TILE, "#d4bb75", 2.5);
-  for (const wild of state.worldDigimon) {
-    if (wild.regionIndex !== state.regionIndex || performance.now() < (wild.respawnAt || 0)) continue;
-    dot(wild.x, wild.y, wild.personality === "territorial" ? "#ff876e" : "#efc66e", 1.6);
+  if (state.inHub && state.interiorIndex >= 0) {
+    dot(HUB_INTERIOR_MAP.x + 385 * HUB_SCALE, HUB_INTERIOR_MAP.y + 330 * HUB_SCALE, "#89fff0", 3.5);
+  } else if (state.inHub) {
+    dot(HUB_TRAIN.x, HUB_TRAIN.y, "#89fff0", 3.5);
+    for (const house of HUB_HOUSES) dot(house.x, house.y, "#f2d789", 2.5);
+    dot(1200, 855, "#69dfd4", 2.5);
+  } else {
+    const portal = regions[state.regionIndex].portal;
+    dot(portal.x * TILE, portal.y * TILE, `#${[...portal.rgb.split(",")].map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`, 3);
+    dot(32 * TILE, 16 * TILE, "#a4c58b", 2.5);
+    dot(47 * TILE, 18 * TILE, "#d4bb75", 2.5);
+    for (const wild of state.worldDigimon) {
+      if (wild.regionIndex !== state.regionIndex || performance.now() < (wild.respawnAt || 0)) continue;
+      dot(wild.x, wild.y, wild.personality === "territorial" ? "#ff876e" : "#efc66e", 1.6);
+    }
   }
   for (const other of window.dsoOtherTamers || []) {
-    if (Number(other.region_index) === state.regionIndex) dot(Number(other.drawX ?? other.x), Number(other.drawY ?? other.y), "#73d7eb", 2);
+    if (Number(other.region_index) === presenceRegionIndex()) dot(Number(other.drawX ?? other.x), Number(other.drawY ?? other.y), "#73d7eb", 2);
   }
   if (state.mapWaypoint) {
     const px = state.player.x, py = state.player.y, wx = state.mapWaypoint.x, wy = state.mapWaypoint.y;
@@ -1313,18 +1528,23 @@ function drawWorld(now, dt = 1 / 60) {
   const { x: cameraX, y: cameraY } = updateCamera(width, height, dt);
   drawTerrain(cameraX, cameraY, width, height, now);
 
-  const palette = regions[state.regionIndex];
-  const landmarks = [
-    ["REFUGIO", "ARCHIVO"], ["NÚCLEO ROTO", "OBELISCO"],
-    ["RAÍZ MADRE", "NIDO DIGITAL"], ["TORRE DE CARGA", "MUELLE 02"],
-    ["PLAZA ESPEJO", "ESTACIÓN HUMANA"],
-  ][state.regionIndex].map((label) => window.dsoT?.(label) || label);
-  drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
-  drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
-  drawPortal(regions[state.regionIndex].portal, cameraX, cameraY, now, conditions);
-  for (const item of deco) drawTree(item, cameraX, cameraY);
+  const palette = state.inHub ? HUB_PALETTE : regions[state.regionIndex];
+  if (state.inHub) {
+    if (state.interiorIndex < 0) drawHubTrain(now, cameraX, cameraY);
+    drawHubBuildings(cameraX, cameraY, now);
+  } else {
+    const landmarks = [
+      ["REFUGIO", "ARCHIVO"], ["NÚCLEO ROTO", "OBELISCO"],
+      ["RAÍZ MADRE", "NIDO DIGITAL"], ["TORRE DE CARGA", "MUELLE 02"],
+      ["PLAZA ESPEJO", "ESTACIÓN HUMANA"],
+    ][state.regionIndex].map((label) => window.dsoT?.(label) || label);
+    drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
+    drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
+    drawPortal(regions[state.regionIndex].portal, cameraX, cameraY, now, conditions);
+    for (const item of deco) drawTree(item, cameraX, cameraY);
+  }
 
-  for (const wild of state.worldDigimon) {
+  for (const wild of state.inHub ? [] : state.worldDigimon) {
     if (wild.regionIndex !== state.regionIndex || now < (wild.respawnAt || 0)) continue;
     const sx = wild.x - cameraX;
     const sy = wild.y - cameraY;
@@ -1363,7 +1583,7 @@ function drawWorld(now, dt = 1 / 60) {
   drawTamer(state.player.x, state.player.y, window.dsoAccount?.identity?.username || state.player.name, window.dsoTamerLooks?.[state.player.lookId]?.coat || "#e3bc76", cameraX, cameraY,
     { isOwner: Boolean(window.dsoAccount?.identity?.isOwner), lookId: state.player.lookId, direction: state.player.direction, moving: state.player.moving });
   for (const other of window.dsoOtherTamers || []) {
-    if (Number(other.region_index) !== state.regionIndex) continue;
+    if (Number(other.region_index) !== presenceRegionIndex()) continue;
     const travel = Math.max(1, Math.min(520, performance.now() - (other.moveStartedAt || performance.now()))) / 380;
     const eased = Math.min(1, travel * travel * (3 - 2 * travel));
     other.drawX = Number(other.moveFromX ?? other.x) + (Number(other.x) - Number(other.moveFromX ?? other.x)) * eased;
@@ -1403,23 +1623,33 @@ function updateRegionUI() {
   state.enemyAttackElement = region.enemyAttackElement;
   state.partnerWeakElement = region.partnerWeakElement;
   state.partnerResistElement = region.partnerResistElement;
-  $("zoneLabel").textContent = region.name;
-  $("regionIndex").textContent = String(state.regionIndex + 1).padStart(2, "0");
-  $("zoneName").textContent = region.name;
-  document.documentElement.style.setProperty("--arena-accent", region.accent);
+  $("regionIndex").textContent = state.inHub ? "HQ" : String(state.regionIndex + 1).padStart(2, "0");
+  document.documentElement.style.setProperty("--arena-accent", state.inHub ? HUB_PALETTE.accent : region.accent);
   document.documentElement.style.setProperty("--battle-scene", `url("./assets/battle-stages/${BATTLE_STAGES[state.regionIndex]}")`);
-  $("worldStatus").textContent = state.defeated[state.regionIndex] ? "SEÑAL ESTABILIZADA" : "SEÑAL SALVAJE ACTIVA";
   const chapterNames = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada"];
-  $("missionTitle").textContent = chapterNames[state.regionIndex];
-  $("missionText").textContent = state.storyClues[state.regionIndex]
-    ? "Pista registrada. Investiga la brecha y conversa con el grupo antes de estabilizar la señal."
-    : "Habla con los Digimon de la zona y pregunta qué servicio humano empezó a fallar.";
+  if (state.inHub) {
+    updateHubLocationUI();
+    $("missionTitle").textContent = state.interiorIndex === 1 ? "Taller de armas y armaduras" : state.interiorIndex === 0 ? "Casa comunal de Tamers" : "Nexo Central";
+    $("missionText").textContent = state.interiorIndex >= 0
+      ? "Habla con quien atiende el lugar. Pulsa E cerca de la salida para volver a la plaza."
+      : "Camina por la plaza y la pasarela. Pulsa E en las casas para entrar o junto al tren para elegir una zona salvaje.";
+  } else {
+    $("zoneLabel").textContent = region.name;
+    $("zoneName").textContent = region.name;
+    $("worldStatus").textContent = state.defeated[state.regionIndex] ? "SEÑAL ESTABILIZADA" : "SEÑAL SALVAJE ACTIVA";
+    $("missionTitle").textContent = chapterNames[state.regionIndex];
+    $("missionText").textContent = state.storyClues[state.regionIndex]
+      ? "Pista registrada. Investiga la brecha y conversa con el grupo antes de estabilizar la señal."
+      : "Habla con los Digimon de la zona y pregunta qué servicio humano empezó a fallar.";
+    $("trainBoardButton").hidden = true;
+  }
   createDecoration();
   if (sprites.length) ensureWorldDigimon();
-  if (!state.inCombat) window.dsoMusic?.setScene("explore");
+  if (!state.inCombat) window.dsoMusic?.setScene(state.inHub ? "hub" : "explore");
 }
 
 function ensureWorldDigimon() {
+  if (state.inHub) return;
   const regionIndex = state.regionIndex;
   const regionElements = [
     ["Fuego", "Planta", "Tierra", "Luz", "Oscuridad"],
@@ -1459,6 +1689,7 @@ function ensureWorldDigimon() {
 
 function blocked(x, y) {
   if (x < TILE || y < TILE * 4 || x > MAP_WIDTH - TILE || y > MAP_HEIGHT - TILE) return true;
+  if (state.inHub) return !hubWalkable(x, y);
   if (regions[state.regionIndex].kind === "harbor"
     && (x < TILE * 4 || x > MAP_WIDTH - TILE * 4 || y < TILE * 4)) return true;
   const near = (px, py, radius) => Math.hypot(x - px, y - py) < radius;
@@ -1492,6 +1723,10 @@ function showDialogueLine() {
 }
 
 function showDialogueChoices() {
+  if (String(state.dialogueEntityUid || "").startsWith("hub:")) {
+    closeDialogue();
+    return;
+  }
   const wild = state.worldDigimon.find((item) => item.uid === state.dialogueEntityUid);
   if (!wild) return closeDialogue();
   $("dialogueText").textContent = "¿Qué quieres preguntarle?";
@@ -1585,11 +1820,27 @@ function openWildDialogue(wild) {
   $("dialogueModal").setAttribute("aria-hidden", "false");
 }
 
+function openHubDialogue(name, lookId, lines) {
+  state.dialogueEntityUid = `hub:${name}`;
+  state.dialogueOpen = true;
+  state.dialogueLines = lines;
+  state.dialogueLineIndex = 0;
+  $("dialogueName").textContent = name;
+  $("dialogueMood").textContent = state.interiorIndex >= 0 ? "NEXO CENTRAL · SERVICIO" : "NEXO CENTRAL · PLAZA";
+  const portrait = $("dialoguePortrait");
+  portrait.dataset.sprite = lookId;
+  window.activateSprite?.(portrait, lookId, semanticAnimation(lookId, "idle"));
+  showDialogueLine();
+  $("dialogueModal").classList.add("open");
+  $("dialogueModal").setAttribute("aria-hidden", "false");
+}
+
 function advanceDialogue() {
   if (!state.dialogueOpen) return;
   if (state.dialogueLineIndex < state.dialogueLines.length - 1) {
     state.dialogueLineIndex += 1; showDialogueLine();
-  } else showDialogueChoices();
+  } else if (String(state.dialogueEntityUid || "").startsWith("hub:")) closeDialogue();
+  else showDialogueChoices();
 }
 
 function closeDialogue() {
@@ -1672,45 +1923,166 @@ function moveWorldDigimon(dt, now) {
 }
 
 function crossPortal(now) {
-  if (state.inCombat || state.dialogueOpen || now < state.portalTravelLockedUntil) return false;
+  if (state.inHub || state.inCombat || state.dialogueOpen || now < state.portalTravelLockedUntil) return false;
   const portal = regions[state.regionIndex].portal;
   if (distanceTo(portal.x * TILE, portal.y * TILE) > 29) return false;
   state.portalTravelLockedUntil = now + 1400;
   pressed.clear();
-  state.regionIndex = (state.regionIndex + 1) % regions.length;
+  state.inHub = true;
+  state.interiorIndex = -1;
   state.mapWaypoint = null;
   state.player.moving = false;
+  state.player.x = HUB_SPAWN.x; state.player.y = HUB_SPAWN.y;
   updateRegionUI();
-  const arrivalPortal = regions[state.regionIndex].portal;
-  const exit = { x: arrivalPortal.arrivalX * TILE, y: arrivalPortal.arrivalY * TILE };
-  if (blocked(exit.x, exit.y)) {
-    let found = null;
-    for (let radius = 1; radius <= 5 && !found; radius += 1) {
-      for (let step = 0; step < 16; step += 1) {
-        const angle = step * Math.PI / 8;
-        const x = exit.x + Math.cos(angle) * radius * TILE;
-        const y = exit.y + Math.sin(angle) * radius * TILE;
-        if (!blocked(x, y)) { found = { x, y }; break; }
-      }
-    }
-    if (found) { exit.x = found.x; exit.y = found.y; }
-  }
-  state.player.x = exit.x;
-  state.player.y = exit.y;
-  state.player.direction = arrivalPortal.arrivalX < arrivalPortal.x ? "left"
-    : arrivalPortal.arrivalX > arrivalPortal.x ? "right"
-      : arrivalPortal.arrivalY < arrivalPortal.y ? "up" : "down";
   camera.follow = true;
   camera.initialized = false;
   resetPartnerTrail();
-  showToastMessage(`Atravesaste el portal · ${regions[state.regionIndex].name}`);
+  showToastMessage("Volviste al Nexo Central · la plaza es una zona segura.");
   saveProgress(false);
   return true;
+}
+
+function enterHubInterior(index) {
+  if (!state.inHub || state.interiorIndex >= 0 || !HUB_INTERIOR_IMAGES[index]) return;
+  state.exteriorPosition = { x: state.player.x, y: state.player.y };
+  state.interiorIndex = index;
+  state.player.x = HUB_INTERIOR_MAP.x + 390 * HUB_SCALE;
+  state.player.y = HUB_INTERIOR_MAP.y + 286 * HUB_SCALE;
+  state.player.direction = "up";
+  state.mapWaypoint = null; pressed.clear();
+  camera.follow = true; camera.initialized = false;
+  resetPartnerTrail(); updateRegionUI(); saveProgress(false);
+  showToastMessage(index === 1 ? "Entraste al taller de equipo." : "Entraste a la casa comunal de Tamers.");
+}
+
+function leaveHubInterior() {
+  if (state.interiorIndex < 0) return;
+  state.interiorIndex = -1;
+  if (state.exteriorPosition) { state.player.x = state.exteriorPosition.x; state.player.y = state.exteriorPosition.y; }
+  state.exteriorPosition = null;
+  state.mapWaypoint = null; pressed.clear();
+  camera.follow = true; camera.initialized = false;
+  resetPartnerTrail(); updateRegionUI(); saveProgress(false);
+}
+
+function openTrainRoutes() {
+  if (!state.inHub || state.interiorIndex >= 0) return;
+  const modal = $("trainModal");
+  modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
+}
+
+function presenceRegionIndex() {
+  return state.inHub ? (state.interiorIndex >= 0 ? HUB_INTERIOR_PRESENCE_START + state.interiorIndex : HUB_PRESENCE_REGION) : state.regionIndex;
+}
+
+function renderTrainRoutes() {
+  const container = $("trainRoutes"); container.replaceChildren();
+  for (let index = 0; index < regions.length; index += 1) {
+    const button = document.createElement("button"); button.type = "button"; button.className = "train-route";
+    const number = document.createElement("small"); number.textContent = `SECTOR ${String(index + 1).padStart(2, "0")}`;
+    const title = document.createElement("strong"); title.textContent = regions[index].name;
+    const detail = document.createElement("span"); detail.textContent = `${regions[index].enemyAttribute} · RUTA SALVAJE`;
+    button.append(number, title, detail); button.addEventListener("click", () => boardTrain(index)); container.append(button);
+  }
+}
+
+const chatState = { channel: null, after: 0, busy: false, collapsed: false };
+function renderChatMessages(messages, replace = false) {
+  const container = $("chatMessages");
+  if (replace) { container.replaceChildren(); chatState.after = 0; }
+  for (const message of messages || []) {
+    const row = document.createElement("p"); row.className = `chat-line${message.isOwner ? " owner" : ""}`;
+    const name = document.createElement("b"); name.textContent = message.username || "Tamer";
+    const body = document.createElement("span"); body.textContent = message.message || "";
+    row.append(name, body); container.append(row);
+    chatState.after = Math.max(chatState.after, Number(message.id) || 0);
+  }
+  while (container.children.length > 55) container.firstElementChild.remove();
+  container.scrollTop = container.scrollHeight;
+  if (!container.children.length) { const empty = document.createElement("p"); empty.className = "chat-placeholder"; empty.textContent = "Aún no hay mensajes en esta zona."; container.append(empty); }
+}
+async function pollWorldChat() {
+  if (!window.dsoAccount?.getChat || chatState.busy) return;
+  const channel = state.inHub ? HUB_PRESENCE_REGION : state.regionIndex;
+  if (chatState.channel !== channel) { chatState.channel = channel; chatState.after = 0; $("chatChannel").textContent = state.inHub ? "NEXO CENTRAL" : regions[channel].name.toUpperCase(); }
+  chatState.busy = true;
+  try {
+    const result = await window.dsoAccount.getChat(channel, chatState.after);
+    if (result?.messages) renderChatMessages(result.messages, chatState.after === 0);
+    $("chatStatus").textContent = window.dsoAccount.identity ? "MISMA ZONA · EN VIVO" : "INICIA SESIÓN PARA ESCRIBIR";
+    $("chatInput").disabled = !window.dsoAccount.identity;
+  } catch (_) { $("chatStatus").textContent = "CHAT DESCONECTADO · REINTENTANDO"; }
+  finally { chatState.busy = false; }
+}
+
+renderTrainRoutes();
+$("trainBoardButton")?.addEventListener("click", openTrainRoutes);
+$("trainClose")?.addEventListener("click", closeTrainRoutes);
+$("trainModal")?.addEventListener("click", (event) => { if (event.target === $("trainModal")) closeTrainRoutes(); });
+$("shopClose")?.addEventListener("click", () => { $("shopModal").classList.remove("open"); $("shopModal").setAttribute("aria-hidden", "true"); });
+$("chatCollapse")?.addEventListener("click", () => { chatState.collapsed = !chatState.collapsed; $("worldChat").classList.toggle("collapsed", chatState.collapsed); $("chatCollapse").textContent = chatState.collapsed ? "+" : "−"; });
+$("chatForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault(); const input = $("chatInput"), message = input.value.trim();
+  if (!message || !window.dsoAccount?.identity || !window.dsoAccount?.sendChat) return;
+  input.disabled = true;
+  try { const result = await window.dsoAccount.sendChat(state.inHub ? HUB_PRESENCE_REGION : state.regionIndex, message); if (result?.message) renderChatMessages([result.message]); input.value = ""; $("chatStatus").textContent = "MENSAJE ENVIADO"; }
+  catch (error) { $("chatStatus").textContent = error.message || "NO SE PUDO ENVIAR"; }
+  finally { input.disabled = !window.dsoAccount?.identity; }
+});
+window.setInterval(pollWorldChat, 1800);
+pollWorldChat();
+
+function closeTrainRoutes() {
+  const modal = $("trainModal");
+  modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true");
+}
+
+function boardTrain(destination) {
+  if (!state.inHub || !Number.isInteger(destination) || !regions[destination]) return;
+  closeTrainRoutes();
+  state.inHub = false; state.interiorIndex = -1; state.regionIndex = destination;
+  state.mapWaypoint = null; pressed.clear();
+  const arrival = regions[destination].portal;
+  state.player.x = arrival.arrivalX * TILE;
+  state.player.y = arrival.arrivalY * TILE;
+  state.player.direction = "down";
+  updateRegionUI();
+  camera.follow = true; camera.initialized = false;
+  resetPartnerTrail(); showToastMessage(`Llegaste en tren a ${regions[destination].name}.`);
+  saveProgress(false);
 }
 
 function interact() {
   if (state.dialogueOpen) { advanceDialogue(); return; }
   if (state.inCombat) return;
+  if (state.inHub) {
+    if (state.interiorIndex >= 0) {
+      const exit = { x: HUB_INTERIOR_MAP.x + 390 * HUB_SCALE, y: HUB_INTERIOR_MAP.y + 330 * HUB_SCALE };
+      if (distanceTo(exit.x, exit.y) < 100) { leaveHubInterior(); return; }
+      if (state.interiorIndex === 1 && distanceTo(HUB_INTERIOR_MAP.x + 490 * HUB_SCALE, HUB_INTERIOR_MAP.y + 150 * HUB_SCALE) < 120) {
+        window.dsoOpenShop?.(); return;
+      }
+      openHubDialogue(state.interiorIndex === 1 ? "Kai · Armero" : "Nara · Encargada",
+        state.interiorIndex === 1 ? "npc-fila-b-04" : "npc-fila-a-08",
+        state.interiorIndex === 1
+          ? ["Las rutas salvajes dejan fragmentos que sirven para calibrar equipo.", "Mira las ofertas y equipa cada pieza desde el inventario. El taller no cobra por equipar."]
+          : ["Esta casa comunal es un punto de descanso para los Tamers.", "La ciudad conecta los servicios centrales; el tren te lleva a las zonas donde aparecen Digimon salvajes."]);
+      return;
+    }
+    if (distanceTo(HUB_TRAIN.x, HUB_TRAIN.y) < 150) { openTrainRoutes(); return; }
+    const house = HUB_HOUSES.map((item) => ({ item, distance: distanceTo(item.x, item.y) }))
+      .filter((entry) => entry.distance < 112).sort((a, b) => a.distance - b.distance)[0]?.item;
+    if (house) { enterHubInterior(house.interior); return; }
+    const npc = [
+      { x: HUB_TOWN.x + 347 * HUB_SCALE, y: HUB_TOWN.y + 238 * HUB_SCALE, text: "Mira: desde la plaza puedes caminar al barrio, visitar el taller o subir al tren." },
+      { x: HUB_TOWN.x + 267 * HUB_SCALE, y: HUB_TOWN.y + 236 * HUB_SCALE, text: "Nara: estas casas son el lugar seguro de los Tamers. Los Digimon salvajes están al otro lado del tren." },
+      { x: HUB_TRAIN.x - 102, y: HUB_TRAIN.y + 16, text: "Vee: el tren conecta el Nexo Central con los cinco sectores de exploración." },
+    ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
+      .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];
+    if (npc) { openHubDialogue(npc.text.split(":")[0], npc.x === HUB_TRAIN.x - 102 ? "npc-fila-b-12" : npc.x === HUB_TOWN.x + 267 * HUB_SCALE ? "npc-fila-a-08" : "npc-fila-a-01", [npc.text, "La plaza, el taller y los andenes están conectados por caminos. Para entrar en un edificio, acércate a su puerta y pulsa E."]); return; }
+    showToastMessage("Explora la plaza: acércate a una puerta o al andén y pulsa E.");
+    return;
+  }
   const wild = nearestWorldDigimon(108);
   if (wild) {
     openWildDialogue(wild);
@@ -1723,7 +2095,7 @@ function update(now) {
   const dt = Math.min(.05, Math.max(0, (now - lastTick) / 1000));
   lastTick = now;
   state.player.moving = false;
-  if (!state.inCombat) moveWorldDigimon(dt, now);
+  if (!state.inCombat && !state.inHub) moveWorldDigimon(dt, now);
   if (!state.inCombat && !state.dialogueOpen && pressed.size) {
     let dx = 0;
     let dy = 0;
@@ -1747,9 +2119,11 @@ function update(now) {
   updatePartnerFollow(dt);
   crossPortal(now);
   if (!state.inCombat && !state.dialogueOpen) window.dsoAccount?.publishPresence({
-    x: state.player.x, y: state.player.y, regionIndex: state.regionIndex,
+    x: state.player.x, y: state.player.y, regionIndex: state.inHub
+      ? (state.interiorIndex >= 0 ? HUB_INTERIOR_PRESENCE_START + state.interiorIndex : HUB_PRESENCE_REGION) : state.regionIndex,
     lookId: state.player.lookId, direction: state.player.direction, partnerSpriteId: state.partnerId,
   });
+  if (state.inHub) updateHubLocationUI();
   if (now - lastAutoSave > 3000) {
     saveProgress(false);
     lastAutoSave = now;
@@ -2194,6 +2568,8 @@ window.addEventListener("keydown", (event) => {
     if (key === "4") closeCombat(false);
     return;
   }
+  if (document.querySelector(".system-modal.open") && key !== "escape") return;
+  if (editingText) return;
   if (!state.inCombat && !editingText && ["+", "=", "add"].includes(key)) { event.preventDefault(); setWorldZoom(worldZoom + .25); return; }
   if (!state.inCombat && !editingText && ["-", "_", "subtract"].includes(key)) { event.preventDefault(); setWorldZoom(worldZoom - .25); return; }
   if (!state.inCombat && !editingText && key === "0") { setWorldZoom(1); return; }

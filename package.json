@@ -1,6 +1,6 @@
 {
   "name": "digimon-story-online-prototype",
-  "version": "0.1.0-beta.28",
+  "version": "0.1.0-beta.29",
   "private": true,
   "scripts": {
     "start": "node server.js",
@@ -10,7 +10,8 @@
     "extract:tamers": "uv run --with pillow python tools/extract_user_npc_sheet.py",
     "build:digimon-catalog": "uv run python tools/build_digimon_catalog.py",
     "extract:digieggs": "uv run --with pillow python tools/extract_digiegg_icons.py",
-    "extract:combat-sfx": "uv run --with ndspy python tools/extract_combat_sfx.py"
+    "extract:combat-sfx": "uv run --with ndspy python tools/extract_combat_sfx.py",
+    "extract:spawn-hub": "uv run --with ndspy --with pillow python tools/extract_spawn_hub.py"
   },
   "dependencies": {
     "pg": "^8.23.1"

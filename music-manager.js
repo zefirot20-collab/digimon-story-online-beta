@@ -1,5 +1,6 @@
 (() => {
   const SOURCES = {
+    hub: "./assets/music/town-square-loop.mp3",
     explore: "./assets/music/exploration-theme.mp3",
     battle: "./assets/music/battle-theme.mp3",
     boss: "./assets/music/boss-theme.mp3",

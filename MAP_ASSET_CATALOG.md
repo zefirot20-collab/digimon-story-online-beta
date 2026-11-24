@@ -37,7 +37,7 @@ Cada grupo `.c/.p/.s` se puede decodificar como gráficos de tiles, paleta y map
 
 ## Cómo se construye el mapa actual
 
-Las cinco regiones jugables se dibujan en `game.js` con terreno procedural de 80×56 tiles y una lista limitada de árboles, rocas, cristales, ruinas, muelles y balizas dibujados con primitivas. Los 5 fondos extraídos se reservan para la arena de combate. Ninguna composición de `dat/map` se usa todavía en exploración.
+Las cinco regiones salvajes se dibujan en `game.js` con terreno procedural de 80×56 tiles y una lista limitada de árboles, rocas, cristales, ruinas, muelles y balizas dibujados con primitivas. Los 5 fondos extraídos se reservan para la arena de combate. El Nexo Central ahora usa composiciones extraídas de `dat/map`; sus capas visuales todavía no traen las colisiones originales, que se definen para el prototipo.
 
 ## Orden de trabajo recomendado
 
@@ -47,3 +47,7 @@ Las cinco regiones jugables se dibujan en `game.js` con terreno procedural de 80
 4. Exportar `dat/bgeff` y mapear sus secuencias a elemento/ataque para volver a usar los efectos originales en combate.
 
 Los conteos se obtuvieron leyendo las tablas FAT/FNT de las ROM locales. Los nombres visuales de los cinco ejemplos describen lo que muestra el render; no son nombres oficiales de mapa.
+
+## Nexo Central (beta.29)
+
+Se exportaron y revisaron visualmente las dos capas de los 265 grupos de mapa de Dawn. La plaza de Tamers toma como base compuesta el grupo 16a/16b; el andén y el anexo de pasarelas usan 10a/10b. Los interiores de la casa comunal y el taller usan 6a/6b y 7a/7b. Los nombres describen el uso elegido para el prototipo, no nombres oficiales de los mapas. `tools/extract_spawn_hub.py` reproduce las exportaciones en `assets/world-maps/`. En el juego se conectan la plaza y el andén con una pasarela caminable; las construcciones residenciales pequeñas son utilería pixelada propia colocada sobre el terreno extraído.

@@ -78,6 +78,16 @@
     finally { presenceInFlight = false; }
   }
 
+  async function getChat(regionIndex, after = 0) {
+    return request(`/api/world/chat?regionIndex=${encodeURIComponent(regionIndex)}&after=${encodeURIComponent(after)}`);
+  }
+
+  async function sendChat(regionIndex, message) {
+    return request("/api/world/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ regionIndex, message }),
+    });
+  }
+
   async function flush() {
     if (window.DSO_RUNTIME?.betaMode === false) return;
     clearTimeout(pendingSave);
@@ -111,5 +121,5 @@
       window.location.replace("/account");
     }
   });
-  window.dsoAccount = { load, flush, scheduleSave, publishPresence, get identity() { return identity; } };
+  window.dsoAccount = { load, flush, scheduleSave, publishPresence, getChat, sendChat, get identity() { return identity; } };
 })();

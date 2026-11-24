@@ -10,14 +10,52 @@
     { id: "kernel-chip", name: "Chip de Kernel", category: "material", icon: "▦", rarity: "raro", qty: 4, desc: "Componente recuperado de las Ruinas de Kernel.", action: "DETALLES" },
     { id: "field-vest", name: "Chaleco de exploración", category: "equipment", icon: "⬡", rarity: "común", qty: 1, desc: "Equipo de campo. El sistema de estadísticas y espacios de equipo está pendiente.", action: "VER" },
   ];
-  let save = { items, storage: [], scans: {}, ownedSpecies: [] };
+  let save = { items, storage: [], scans: {}, ownedSpecies: [], equipment: {} };
+  const shopCatalog = [
+    { id: "kernel-blade", name: "Sable de Kernel", slot: "weapon", icon: "⚔", rarity: "raro", cost: 8, bonus: { atk: 8 }, desc: "Hoja de datos calibrada. ATQ +8." },
+    { id: "fiber-vest", name: "Armadura de fibra", slot: "armor", icon: "⬡", rarity: "inusual", cost: 8, bonus: { def: 8 }, desc: "Chaleco reforzado para exploración. DEF +8." },
+    { id: "rapid-boots", name: "Botas de impulso", slot: "boots", icon: "»", rarity: "inusual", cost: 6, bonus: { spd: 7 }, desc: "Ajuste de movimiento digital. VEL +7." },
+  ];
   let category = "all", selected = "medpatch", query = "";
   const storageTab = document.createElement("button"); storageTab.className = "inventory-tab"; storageTab.dataset.category = "storage"; storageTab.textContent = "Almacén"; document.querySelector(".inventory-tabs").append(storageTab);
   try {
     const stored = JSON.parse(localStorage.getItem(KEY));
-    if (stored && Array.isArray(stored.items)) save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [] };
+    if (stored && Array.isArray(stored.items)) save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [], equipment: stored.equipment || {} };
   } catch (_) {}
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); window.dsoAccount?.scheduleSave(); } catch (_) {} };
+  window.dsoGetEquipmentBonuses = () => Object.values(save.equipment || {}).reduce((total, id) => {
+    const gear = shopCatalog.find((item) => item.id === id); if (gear) for (const [stat, amount] of Object.entries(gear.bonus)) total[stat] = (total[stat] || 0) + amount;
+    return total;
+  }, {});
+  window.dsoEquipItem = (id) => {
+    const gear = shopCatalog.find((item) => item.id === id);
+    if (!gear || !save.items.some((item) => item.id === id)) return false;
+    save.equipment[gear.slot] = save.equipment[gear.slot] === id ? "" : id;
+    persist(); renderInventory(); window.dispatchEvent(new Event("dso-equipment-updated")); return true;
+  };
+  function renderShop() {
+    const balance = window.dsoGetItemAmount("data-shard");
+    const bagFull = save.items.length >= CAPACITY;
+    $("shopBalance").textContent = balance;
+    const offers = $("shopOffers"); offers.replaceChildren();
+    for (const gear of shopCatalog) {
+      const card = document.createElement("article"); card.className = "shop-offer";
+      const icon = document.createElement("span"); icon.className = "shop-offer-icon"; icon.textContent = gear.icon;
+      const info = document.createElement("div"); info.className = "shop-offer-info";
+      const title = document.createElement("strong"); title.textContent = gear.name;
+      const desc = document.createElement("p"); desc.textContent = `${gear.desc} · ${gear.slot.toUpperCase()}`;
+      info.append(title, desc);
+      const button = document.createElement("button"); button.type = "button"; button.textContent = bagFull ? "MOCHILA LLENA" : `COMPRAR · ${gear.cost} ◈`; button.disabled = bagFull || balance < gear.cost;
+      button.addEventListener("click", () => {
+        if (save.items.length >= CAPACITY) { $("shopStatus").textContent = "Libera un espacio de mochila antes de comprar."; return; }
+        if (!window.dsoConsumeMaterials?.({ "data-shard": gear.cost })) { $("shopStatus").textContent = "No tienes suficientes fragmentos de datos."; return; }
+        save.items.push({ id: gear.id, name: gear.name, category: "equipment", icon: gear.icon, rarity: gear.rarity, qty: 1, desc: gear.desc, action: "EQUIPAR", slot: gear.slot });
+        persist(); renderShop(); renderInventory(); $("shopStatus").textContent = `${gear.name} guardado en el inventario.`;
+      });
+      card.append(icon, info, button); offers.append(card);
+    }
+  }
+  window.dsoOpenShop = () => { renderShop(); modalOpen($("shopModal")); };
   const hasEgg = (speciesId) => [...save.items, ...save.storage].some((item) => item.speciesId === speciesId && item.category === "digiegg");
   window.dsoEnsureStarterSpecies = (speciesId) => {
     if (speciesId && !save.ownedSpecies.includes(speciesId)) { save.ownedSpecies.push(speciesId); persist(); }
@@ -123,7 +161,8 @@
     const shown = source.filter((item) => (category === "all" || category === "storage" || item.category === category) && `${item.name} ${item.desc}`.toLowerCase().includes(query));
     $("itemGrid").innerHTML = shown.map((item) => `<button class="item-cell ${item.id === selected ? "selected" : ""} rarity-${escape(item.rarity)}" data-item="${escape(item.id)}"><span class="item-icon">${iconMarkup(item)}</span><span class="item-name">${escape(item.name)}</span>${item.qty > 1 ? `<b class="item-qty">${item.qty}</b>` : ""}</button>`).join("") || `<div class="empty-items">No hay objetos en esta categoría.</div>`;
     const current = source.find((item) => item.id === selected);
-    $("itemInspector").innerHTML = current ? `<span class="inspector-mark rarity-${escape(current.rarity)}">${iconMarkup(current)}</span><small>${escape(current.rarity.toUpperCase())} · ${escape(current.category.toUpperCase())}</small><h3>${escape(current.name)}</h3><p>${escape(current.desc)}</p><div class="inspector-qty">CANTIDAD <strong>${current.qty}</strong></div><button class="primary-system-button" data-item-action="${escape(current.id)}">${category === "storage" ? "RETIRAR DEL ALMACÉN" : escape(current.action)}</button>` : `<span class="inspector-mark">◇</span><small>SELECCIONA UN OBJETO</small><p>Sus detalles y acciones aparecerán aquí.</p>`;
+    const equipped = current && Object.values(save.equipment).includes(current.id);
+    $("itemInspector").innerHTML = current ? `<span class="inspector-mark rarity-${escape(current.rarity)}">${iconMarkup(current)}</span><small>${escape(current.rarity.toUpperCase())} · ${escape(current.category.toUpperCase())}</small><h3>${escape(current.name)}</h3><p>${escape(current.desc)}</p><div class="inspector-qty">CANTIDAD <strong>${current.qty}</strong></div><button class="primary-system-button" data-item-action="${escape(current.id)}">${category === "storage" ? "RETIRAR DEL ALMACÉN" : current.category === "equipment" ? (equipped ? "QUITAR EQUIPO" : "EQUIPAR") : escape(current.action)}</button>` : `<span class="inspector-mark">◇</span><small>SELECCIONA UN OBJETO</small><p>Sus detalles y acciones aparecerán aquí.</p>`;
     $("bagCapacity").textContent = `${save.items.length} / ${CAPACITY} ESPACIOS`;
   }
   function setupRoster() {
@@ -155,6 +194,7 @@
       persist(); renderInventory(); $("inventoryHint").textContent = "Objeto retirado del almacén."; return;
     }
     const item = save.items.find((i) => i.id === id);
+    if (item?.category === "equipment") { window.dsoEquipItem(id); $("inventoryHint").textContent = "Equipo aplicado al compañero."; return; }
     if (item?.category === "digiegg" && item.qty > 0) {
       if (!save.ownedSpecies.includes(item.speciesId)) save.ownedSpecies.push(item.speciesId);
       save.scans[item.speciesId] = 100;
@@ -200,3 +240,4 @@
   setupRoster(); renderInventory();
   document.addEventListener("sprite-catalog-ready", setupRoster);
 })();
+  window.dispatchEvent(new Event("dso-equipment-updated"));

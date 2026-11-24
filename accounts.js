@@ -11,6 +11,7 @@ const pool = process.env.DATABASE_URL
 const SESSION_TTL_DAYS = 30;
 const sessionCache = new Map();
 const loginAttempts = new Map();
+const chatAttempts = new Map();
 const fakeSalt = "dso-invalid-user-salt";
 const fakeHash = crypto.scryptSync("invalid-password", fakeSalt, 64).toString("hex");
 
@@ -47,8 +48,9 @@ async function readJson(req, limit = 96_000) {
 
 async function initialize() {
   if (!pool) return false;
-  const migration = fs.readFileSync(path.join(__dirname, "database", "migrations", "001_accounts.sql"), "utf8");
-  await pool.query(migration);
+  const migrationDir = path.join(__dirname, "database", "migrations");
+  const migrations = fs.readdirSync(migrationDir).filter((name) => name.endsWith(".sql")).sort();
+  for (const name of migrations) await pool.query(fs.readFileSync(path.join(migrationDir, name), "utf8"));
   await pool.query("DELETE FROM tamer_sessions WHERE expires_at <= NOW()");
   return true;
 }
@@ -205,7 +207,7 @@ async function handle(req, res, pathname) {
       const lookId = String(body.lookId || "").slice(0, 48);
       const partnerSpriteId = /^[a-zA-Z0-9_-]{1,80}$/.test(String(body.partnerSpriteId || "")) ? String(body.partnerSpriteId) : "";
       const direction = ["up", "down", "left", "right"].includes(body.direction) ? body.direction : "down";
-      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 2560 || y < 0 || y > 1792 || !Number.isInteger(region) || region < 0 || region > 4) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 2560 || y < 0 || y > 1792 || !Number.isInteger(region) || region < 0 || region > 7) {
         send(res, 400, { error: "Posición de mundo inválida." }); return;
       }
       await pool.query(`INSERT INTO world_presence (tamer_id, region_index, x, y, look_id, partner_sprite_id, direction, updated_at)
@@ -218,6 +220,49 @@ async function handle(req, res, pathname) {
         WHERE p.tamer_id <> $1 AND p.updated_at > NOW() - INTERVAL '20 seconds' AND p.region_index = $3
         ORDER BY p.updated_at DESC LIMIT 40`, [user.id, process.env.OWNER_TAMER_USERNAME || "lolokpoo12", region]);
       send(res, 200, { players: others.rows.map((player) => ({ ...player, isOwner: player.is_owner, is_owner: undefined })) }); return;
+    }
+    if (pathname === "/api/world/chat" && req.method === "GET") {
+      const region = Number(new URL(req.url, "http://localhost").searchParams.get("regionIndex"));
+      const after = Number(new URL(req.url, "http://localhost").searchParams.get("after") || 0);
+      if (!Number.isInteger(region) || region < 0 || region > 5 || !Number.isSafeInteger(after) || after < 0) {
+        send(res, 400, { error: "Canal de chat inválido." }); return;
+      }
+      const result = after > 0
+        ? await pool.query(`SELECT c.id, c.region_index, c.message, c.created_at, t.username,
+            (lower(t.username_key) = lower($3)) AS is_owner
+          FROM world_chat_messages c JOIN tamers t ON t.id = c.tamer_id
+          WHERE c.region_index = $1 AND c.id > $2 ORDER BY c.id ASC LIMIT 80`,
+        [region, after, process.env.OWNER_TAMER_USERNAME || "lolokpoo12"])
+        : await pool.query(`SELECT * FROM (
+            SELECT c.id, c.region_index, c.message, c.created_at, t.username,
+              (lower(t.username_key) = lower($2)) AS is_owner
+            FROM world_chat_messages c JOIN tamers t ON t.id = c.tamer_id
+            WHERE c.region_index = $1 ORDER BY c.id DESC LIMIT 50
+          ) recent ORDER BY id ASC`, [region, process.env.OWNER_TAMER_USERNAME || "lolokpoo12"]);
+      send(res, 200, { messages: result.rows.map((row) => ({ id: String(row.id), regionIndex: row.region_index,
+        username: row.username, message: row.message, createdAt: row.created_at, isOwner: row.is_owner })) }); return;
+    }
+    if (pathname === "/api/world/chat" && req.method === "POST") {
+      const body = await readJson(req, 4096);
+      const region = Number(body.regionIndex);
+      const message = String(body.message || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+      if (!Number.isInteger(region) || region < 0 || region > 5 || !message || message.length > 180) {
+        send(res, 400, { error: "El mensaje debe tener entre 1 y 180 caracteres." }); return;
+      }
+      const now = Date.now();
+      const recent = (chatAttempts.get(user.id) || []).filter((time) => now - time < 10_000);
+      if (recent.length >= 6 || (recent.length && now - recent[recent.length - 1] < 1_200)) {
+        chatAttempts.set(user.id, recent); send(res, 429, { error: "Esperá un momento antes de volver a escribir." }); return;
+      }
+      recent.push(now); chatAttempts.set(user.id, recent);
+      const result = await pool.query(`INSERT INTO world_chat_messages (tamer_id, region_index, message)
+        VALUES ($1, $2, $3) RETURNING id, region_index, message, created_at`, [user.id, region, message]);
+      await pool.query(`DELETE FROM world_chat_messages WHERE id IN (
+        SELECT id FROM world_chat_messages WHERE region_index = $1 ORDER BY id DESC OFFSET 500
+      )`, [region]);
+      const row = result.rows[0];
+      send(res, 201, { message: { id: String(row.id), regionIndex: row.region_index, username: user.username,
+        message: row.message, createdAt: row.created_at, isOwner: user.isOwner } }); return;
     }
     send(res, 404, { error: "Ruta de cuenta no encontrada." });
   } catch (error) {
