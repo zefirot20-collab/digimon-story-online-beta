@@ -4,9 +4,10 @@
     critical: "./assets/sfx/combat-critical.wav",
     guard: "./assets/sfx/combat-guard.wav",
   };
-  const VOLUMES = { hit: 0.78, critical: 0.92, guard: 0.78 };
+  const VOLUMES = { hit: 1.35, critical: 1.5, guard: 1.25 };
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   let context = null;
+  let master = null;
   let unlocked = false;
   const buffers = new Map();
   const pending = new Map();
@@ -21,15 +22,22 @@
   testButton.setAttribute("aria-label", "Probar los sonidos de combate");
   document.querySelector(".combat-header")?.append(testButton);
 
-  try { if (AudioContextClass) context = new AudioContextClass(); }
+  try {
+    if (AudioContextClass) {
+      context = new AudioContextClass();
+      master = context.createGain();
+      master.gain.value = 1.7;
+      master.connect(context.destination);
+    }
+  }
   catch (error) { console.warn("No se pudo crear el motor de audio de combate", error); }
 
   function unlock() {
-    if (unlocked) return;
     unlocked = true;
-    if (context?.state === "suspended") context.resume().catch((error) => {
+    if (context?.state === "suspended") return context.resume().then(() => true).catch((error) => {
       unlocked = false;
       console.warn("El navegador bloqueó el audio de combate", error);
+      return false;
     });
     // Keep a fallback for browsers without Web Audio. This is deliberately silent.
     for (const audio of fallback.values()) {
@@ -38,6 +46,7 @@
       audio.play().then(() => { audio.pause(); audio.currentTime = 0; audio.volume = previousVolume; })
         .catch((error) => { audio.volume = previousVolume; console.warn("No se pudo habilitar el audio de combate", error); });
     }
+    return Promise.resolve(true);
   }
 
   document.addEventListener("pointerdown", unlock, { once: true, capture: true });
@@ -55,10 +64,10 @@
     oscillator.frequency.setValueAtTime(frequency, now);
     oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
     body.gain.setValueAtTime(.0001, now);
-    body.gain.exponentialRampToValueAtTime(name === "critical" ? .72 : .52, now + .008);
+    body.gain.exponentialRampToValueAtTime(name === "critical" ? 1.25 : 1.05, now + .008);
     body.gain.exponentialRampToValueAtTime(.0001, now + duration);
     oscillator.connect(body);
-    body.connect(context.destination);
+    body.connect(master || context.destination);
     oscillator.start(now);
     oscillator.stop(now + duration);
 
@@ -72,11 +81,11 @@
     noise.buffer = noiseBuffer;
     filter.type = name === "guard" ? "lowpass" : "highpass";
     filter.frequency.value = name === "critical" ? 3400 : name === "guard" ? 900 : 2200;
-    snap.gain.setValueAtTime(name === "critical" ? .28 : .18, now);
+    snap.gain.setValueAtTime(name === "critical" ? .65 : .48, now);
     snap.gain.exponentialRampToValueAtTime(.0001, now + .045);
     noise.connect(filter);
     filter.connect(snap);
-    snap.connect(context.destination);
+    snap.connect(master || context.destination);
     noise.start(now);
     noise.stop(now + .045);
   }
@@ -89,7 +98,7 @@
     source.buffer = buffer;
     gain.gain.value = VOLUMES[name] || 0.78;
     source.connect(gain);
-    gain.connect(context.destination);
+    gain.connect(master || context.destination);
     source.start();
     return true;
   }
@@ -136,9 +145,12 @@
     }
   }
 
-  function play(name, synthesize = true) {
+  async function play(name, synthesize = true) {
     if (context) {
-      if (context.state === "suspended") context.resume().catch((error) => console.warn("Audio de combate suspendido", error));
+      if (context.state === "suspended") {
+        try { await context.resume(); }
+        catch (error) { console.warn("Audio de combate suspendido", error); return; }
+      }
       if (synthesize) playTransient(name);
       if (playSample(name)) return;
       if (!pending.has(name)) {
@@ -159,10 +171,12 @@
   }
 
   function test() {
-    unlock();
-    play("hit");
-    setTimeout(() => play("critical"), 320);
-    setTimeout(() => play("guard"), 640);
+    unlock().then((ready) => {
+      if (!ready) return;
+      play("hit");
+      setTimeout(() => play("critical"), 420);
+      setTimeout(() => play("guard"), 840);
+    });
   }
   testButton?.addEventListener("click", test);
   if (context) setButtonState("SFX…", "Cargando los efectos de combate");
