@@ -20,7 +20,7 @@ CREATE INDEX IF NOT EXISTS tamer_sessions_expiry_idx ON tamer_sessions (expires_
 
 CREATE TABLE IF NOT EXISTS world_presence (
   tamer_id UUID PRIMARY KEY REFERENCES tamers(id) ON DELETE CASCADE,
-  region_index SMALLINT NOT NULL CHECK (region_index BETWEEN 0 AND 4),
+  region_index SMALLINT NOT NULL CHECK (region_index BETWEEN 0 AND 7),
   x REAL NOT NULL,
   y REAL NOT NULL,
   look_id TEXT NOT NULL DEFAULT '',
@@ -31,6 +31,6 @@ CREATE TABLE IF NOT EXISTS world_presence (
 
 ALTER TABLE world_presence ADD COLUMN IF NOT EXISTS partner_sprite_id TEXT NOT NULL DEFAULT '';
 ALTER TABLE world_presence DROP CONSTRAINT IF EXISTS world_presence_region_index_check;
-ALTER TABLE world_presence ADD CONSTRAINT world_presence_region_index_check CHECK (region_index BETWEEN 0 AND 4);
+ALTER TABLE world_presence ADD CONSTRAINT world_presence_region_index_check CHECK (region_index BETWEEN 0 AND 7);
 
 CREATE INDEX IF NOT EXISTS world_presence_region_updated_idx ON world_presence (region_index, updated_at DESC);

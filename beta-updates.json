@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.31",
+  "version": "0.1.0-beta.32",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.32-hub-loading",
+      "date": "2026-11-24",
+      "type": "corrección del Nexo Central",
+      "title": "Mapas completos y presencia del hub",
+      "body": "El escenario del Nexo ahora se empaqueta correctamente en Render. También se corrigió la sincronización de presencia de la plaza y sus interiores; el acceso compartido vuelve a funcionar al iniciar el servicio."
+    },
     {
       "id": "0.1.0-beta.31-hub-map-cache",
       "date": "2026-11-24",
