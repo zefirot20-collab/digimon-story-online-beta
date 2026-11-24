@@ -256,9 +256,15 @@ function updateSkillPresentation() {
       button.className = "technique-card";
       button.dataset.technique = String(index);
       button.style.setProperty("--move-color", ELEMENT_COLORS[move.element] || ELEMENT_COLORS.Nulo);
-      button.innerHTML = `<span class="technique-index">${String(index + 1).padStart(2, "0")}</span><strong></strong><small class="technique-element"></small><small class="technique-cost">CARGA ${cost}</small>`;
+      button.innerHTML = `<span class="technique-index">${String(index + 1).padStart(2, "0")}</span><strong></strong><small class="technique-element"><img class="technique-type-icon" alt="" aria-hidden="true"><span class="technique-type-name"></span><span class="technique-meta"></span></small><small class="technique-cost">CARGA ${cost}</small>`;
       button.querySelector("strong").textContent = move.name;
-      button.querySelector(".technique-element").textContent = `${move.element} · P ${techniquePower(move, index)} · ${move.role === "signature" ? "PROPIA" : "TÉCNICA"}`;
+      const typeIcon = button.querySelector(".technique-type-icon");
+      typeIcon.src = `${BATTLE_ICON_PATH}${ELEMENT_ICONS[move.element] || ELEMENT_ICONS.Nulo}`;
+      const elementName = button.querySelector(".technique-type-name");
+      elementName.textContent = move.element;
+      const techniqueMeta = button.querySelector(".technique-meta");
+      techniqueMeta.textContent = `P ${techniquePower(move, index)} · ${move.role === "signature" ? "PROPIA" : "TÉCNICA"}`;
+      button.querySelector(".technique-element").title = `${move.element} · ${techniqueMeta.textContent}`;
       button.addEventListener("click", () => playerAttack(true, index));
       grid.append(button);
   });
@@ -2189,23 +2195,15 @@ function animateOnce(element, className) {
   }, 1200);
 }
 
-function popDamage(target, amount, critical = false) {
+function popDamage(target, amount) {
   const arena = document.querySelector(".battlefield");
   const number = document.createElement("span");
   number.className = `damage-number${target === "ally" ? " ally-hit" : ""}`;
-  number.textContent = `${critical ? "¡CRÍTICO! " : "−"}${amount}`;
+  number.textContent = `−${amount}`;
   number.style.left = target === "ally" ? "70%" : "25%";
   number.style.top = target === "ally" ? "32%" : "31%";
   arena.append(number);
   setTimeout(() => number.remove(), 900);
-}
-
-function showHitEffect(target, color, critical = false) {
-  const effect = document.createElement("i");
-  effect.className = `battle-hit-fx${critical ? " critical" : ""}`;
-  effect.style.setProperty("--hit-color", color);
-  target.append(effect);
-  setTimeout(() => effect.remove(), 440);
 }
 
 const ATTACK_VFX = {
@@ -2214,6 +2212,45 @@ const ATTACK_VFX = {
   Acero: "steel.png", Luz: "light.png", Oscuridad: "dark.png", Nulo: "null.png",
 };
 const BATTLE_VFX_PATH = "./assets/battle-vfx/";
+const ELEMENT_ICONS = {
+  Físico: "physical.png", Fuego: "fire.png", Agua: "water.png", Planta: "plant.png",
+  Hielo: "ice.png", Viento: "wind.png", "Eléctrico": "electric.png", Tierra: "earth.png",
+  Acero: "steel.png", Luz: "light.png", Oscuridad: "dark.png", Nulo: "null.png",
+};
+const BATTLE_ICON_PATH = "./assets/battle-vfx/icons/";
+
+function formatMultiplier(value) {
+  return Number(value.toFixed(2)).toLocaleString("es-UY", { maximumFractionDigits: 2 });
+}
+
+function showCombatBadge(target, multiplier, { element = "Nulo", critical = false, guarded = false } = {}) {
+  const arena = document.querySelector(".battlefield");
+  if (!arena || !target || !Number.isFinite(multiplier)) return;
+  if (!critical && !guarded && Math.abs(multiplier - 1) < .005) return;
+  const arenaRect = arena.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  const badge = document.createElement("div");
+  badge.className = `combat-result-badge${critical ? " critical" : ""}${guarded ? " guarded" : multiplier < 1 ? " resisted" : " boosted"}`;
+  badge.style.left = `${targetRect.left + targetRect.width / 2 - arenaRect.left}px`;
+  badge.style.top = `${Math.max(38, targetRect.top - arenaRect.top + 12)}px`;
+  badge.style.setProperty("--badge-color", guarded ? "#c8ee9e" : critical ? "#ffdc83" : ELEMENT_COLORS[element] || (multiplier < 1 ? "#9bdcf0" : "#b8e987"));
+  const icon = document.createElement("img");
+  icon.src = `${BATTLE_ICON_PATH}${guarded ? "guard.png" : critical ? "critical.png" : ELEMENT_ICONS[element] || ELEMENT_ICONS.Nulo}`;
+  icon.alt = "";
+  icon.setAttribute("aria-hidden", "true");
+  const label = document.createElement("span");
+  label.className = "combat-result-label";
+  label.textContent = critical ? "CRÍTICO" : guarded ? "DEFENSA" : multiplier > 1 ? "VENTAJA" : "RESISTIDO";
+  const value = document.createElement("strong");
+  value.className = "combat-result-value";
+  value.textContent = `×${formatMultiplier(multiplier)}`;
+  const text = document.createElement("span");
+  text.className = "combat-result-copy";
+  text.append(label, value);
+  badge.append(icon, text);
+  arena.append(badge);
+  setTimeout(() => badge.remove(), 1050);
+}
 
 function launchAttackEffect(source, target, element = "Físico", critical = false, guarded = false, power = 20, matchup = 1) {
   const arena = document.querySelector(".battlefield");
@@ -2278,16 +2315,6 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
       impact.append(ring);
     }
     arena.append(impact);
-    for (let i = 0; i < (hitLevel === "critical" ? 10 : hitLevel === "heavy" ? 8 : 5); i++) {
-      const spark = document.createElement("i");
-      const angle = (Math.PI * 2 * i) / (hitLevel === "critical" ? 10 : 8) + Math.random() * .22;
-      const distance = 20 + Math.random() * (hitLevel === "critical" ? 54 : hitLevel === "heavy" ? 42 : 24);
-      spark.className = "attack-spark";
-      spark.style.setProperty("--spark-x", `${Math.cos(angle) * distance}px`);
-      spark.style.setProperty("--spark-y", `${Math.sin(angle) * distance}px`);
-      spark.style.setProperty("--attack-color", color);
-      impact.append(spark);
-    }
     setTimeout(() => impact.remove(), hitLevel === "critical" ? 800 : 650);
   };
   return duration;
@@ -2517,7 +2544,6 @@ function enemyTurn(text) {
     let partnerHurtDuration = 0;
     if (!guarded) {
       animateOnce(document.querySelector(".battle-avatar"), "damaged");
-      showHitEffect(document.querySelector(".battle-avatar"), "#f29c78");
       partnerHurtDuration = playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "hurt", 350);
     }
     state.partnerHp = Math.max(0, state.partnerHp - damage);
@@ -2525,6 +2551,8 @@ function enemyTurn(text) {
     $("hpBar").style.width = `${state.partnerHp}%`;
     $("partnerHpText").textContent = `${state.partnerHp} / 100`;
     popDamage("ally", damage);
+    const totalMultiplier = attackMatchup.combined * (guarded ? .5 : 1);
+    showCombatBadge(document.querySelector(".battle-avatar"), totalMultiplier, { element: state.enemyAttackElement, guarded });
     if (state.partnerHp <= 0) {
       $("combatLog").textContent = `${$("partnerName").textContent} perdió el combate.`;
       setTimeout(() => closeCombat(false, true), 700);
@@ -2533,7 +2561,8 @@ function enemyTurn(text) {
     state.guarding = false;
     const modifier = attackMatchup.attribute > 1 ? " · ventaja de atributo" : attackMatchup.attribute < 1 ? " · desventaja de atributo" : "";
     const elementEffect = attackMatchup.elemental > 1 ? ` · debilidad a ${state.enemyAttackElement}` : attackMatchup.elemental < 1 ? ` · resistencia a ${state.enemyAttackElement}` : "";
-    $("combatLog").textContent = `${$("enemyBattleName").textContent} usa ${state.enemyAttackName || state.enemyAttackElement}: ${damage} de daño${modifier}${elementEffect}${guarded ? " · defensa redujo el golpe" : ""}.`;
+    const multiplierText = totalMultiplier !== 1 ? ` · ×${formatMultiplier(totalMultiplier)}` : "";
+    $("combatLog").textContent = `${$("enemyBattleName").textContent} usa ${state.enemyAttackName || state.enemyAttackElement}: ${damage} de daño${multiplierText}${modifier}${elementEffect}${guarded ? " · defensa redujo el golpe" : ""}.`;
     $("turnLabel").textContent = "TU TURNO";
     setTimeout(() => {
       if (!state.inCombat) return;
@@ -2548,6 +2577,7 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   const partnerSprite = sprites.find((item) => item.id === state.partnerId);
   const partnerSpecies = digimonRecord(partnerSprite);
   const chosenMove = skill ? techniquesFor(partnerSprite, partnerSpecies, state.partnerAttackElement)[techniqueIndex] : null;
+  const moveElement = chosenMove?.element || null;
   if (skill && !chosenMove) {
     $("combatLog").textContent = "No hay una técnica seleccionada. Elegí una del arsenal.";
     return;
@@ -2563,7 +2593,6 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   state.energy = skill ? state.energy - cost : Math.min(3, state.energy + 1);
   const critical = Math.random() < (0.08 + Math.min(0.08, state.partnerLevel * .01));
   const attackPower = state.partnerStats?.atk || 40;
-  const moveElement = chosenMove?.element || null;
   const moveName = chosenMove?.name || "Ataque básico";
   if (chosenMove) {
     state.skillMoveIndex = techniqueIndex;
@@ -2590,18 +2619,18 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
     if (!state.inCombat) return;
     window.dsoSfx?.attack(skill ? moveElement : "Físico", critical);
     animateOnce($("enemyVisual"), "damaged");
-    showHitEffect($("enemyVisual"), skill ? ELEMENT_COLORS[moveElement] : "#dce9c5", critical);
     const enemyHurtDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
     state.enemyHp = Math.max(0, state.enemyHp - damage);
     updateCombatUI();
-    popDamage("enemy", damage, critical);
+    popDamage("enemy", damage);
+    showCombatBadge($("enemyVisual"), matchup.combined, { element: skill ? moveElement : "Físico", critical });
     const effects = [];
     if (matchup.attribute > 1) effects.push("ventaja de atributo");
     if (matchup.attribute < 1) effects.push("desventaja de atributo");
     if (skill && matchup.elemental > 1) effects.push(`debilidad a ${moveElement}`);
     if (skill && matchup.elemental < 1) effects.push(`resistencia a ${moveElement}`);
     if (critical) effects.push("crítico");
-    const multiplierText = matchup.combined !== 1 ? ` · ×${matchup.combined.toFixed(2).replace(/0$/, "")}` : "";
+    const multiplierText = matchup.combined !== 1 ? ` · ×${formatMultiplier(matchup.combined)}` : "";
     $("combatLog").textContent = `${$("partnerName").textContent} ${skill ? `usa ${moveName}` : "ataca"}: ${damage} de daño${multiplierText}${effects.length ? ` · ${effects.join(" · ")}` : ""}.`;
     if (state.enemyHp <= 0) {
       $("turnLabel").textContent = "VICTORIA";

@@ -1,0 +1,28 @@
+{
+  "source": "SpriteCook",
+  "projectId": "a041a620-f94b-42c3-868a-0098716725cc",
+  "assetId": "adf7172c-a6a3-4bd4-8d70-4b2faf091654",
+  "assetLabel": "Digital Tamer Battle Type Icons",
+  "model": "gemini-nano-banana-2.1",
+  "creditsUsed": 12,
+  "atlas": "type-icons-atlas.png",
+  "layout": { "columns": 4, "rows": 4, "cellWidth": 50, "cellHeight": 50 },
+  "sprites": {
+    "fire": { "file": "fire.png", "cell": 0, "element": "Fuego" },
+    "water": { "file": "water.png", "cell": 1, "element": "Agua" },
+    "plant": { "file": "plant.png", "cell": 2, "element": "Planta" },
+    "ice": { "file": "ice.png", "cell": 3, "element": "Hielo" },
+    "wind": { "file": "wind.png", "cell": 4, "element": "Viento" },
+    "electric": { "file": "electric.png", "cell": 5, "element": "Eléctrico" },
+    "earth": { "file": "earth.png", "cell": 6, "element": "Tierra" },
+    "steel": { "file": "steel.png", "cell": 7, "element": "Acero" },
+    "light": { "file": "light.png", "cell": 8, "element": "Luz" },
+    "dark": { "file": "dark.png", "cell": 9, "element": "Oscuridad" },
+    "null": { "file": "null.png", "cell": 10, "element": "Nulo" },
+    "physical": { "file": "physical.png", "cell": 11, "element": "Físico" },
+    "critical": { "file": "critical.png", "cell": 12, "role": "crítico" },
+    "guard": { "file": "guard.png", "cell": 13, "role": "defensa" },
+    "charge": { "file": "charge.png", "cell": 14, "role": "carga" },
+    "signature": { "file": "signature.png", "cell": 15, "role": "técnica propia" }
+  }
+}

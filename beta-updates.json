@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.52",
+  "version": "0.1.0-beta.53",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.53-battle-icons-critical",
+      "date": "2026-11-24",
+      "type": "combate",
+      "title": "Iconos de técnicas y avisos de crítico",
+      "body": "Cada técnica ahora muestra un icono de su elemento. Los críticos, ventajas, resistencias y defensas aparecen con su multiplicador en un cartel sobre el impacto; retiramos los destellos genéricos que tapaban los efectos nuevos. Recargá la beta para verlos."
+    },
     {
       "id": "0.1.0-beta.52-battle-vfx",
       "date": "2026-11-24",

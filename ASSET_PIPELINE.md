@@ -51,4 +51,4 @@ El zoom del mapa afecta a la cámara y mantiene los tamaños del mundo en coorde
 
 ## Efectos de combate generados
 
-`assets/battle-vfx/` contiene una lámina de 16 efectos pixel art generada con SpriteCook y sus recortes por elemento. `manifest.json` registra el proyecto y el asset de origen; `tools/slice_battle_vfx.py` vuelve a generar los PNG individuales desde la cuadrícula 4×4. El cliente usa perfiles distintos para Físico, Fuego, Agua, Planta, Hielo, Viento, Eléctrico, Tierra, Acero, Luz, Oscuridad y Nulo. Los impactos fuertes, críticos, débiles y bloqueados ajustan escala, brillo y dispersión.
+`assets/battle-vfx/` contiene una lámina de 16 efectos pixel art y `assets/battle-vfx/icons/` una lámina de 16 iconos de interfaz, ambas generadas con SpriteCook y recortadas por celda. Cada manifiesto guarda el proyecto y el asset de origen; `tools/slice_battle_vfx.py` vuelve a generar ambos juegos de PNG desde sus cuadrículas 4×4. El selector muestra el icono del tipo junto a cada técnica; los golpes fuertes, críticos, débiles y bloqueados ajustan el efecto y muestran su multiplicador en un cartel flotante.
