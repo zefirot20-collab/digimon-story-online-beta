@@ -8,8 +8,8 @@
   "tileSize": 16,
   "gameScale": 1.5,
   "base": {
-    "src": "/assets/world-maps/nexo-central-foreground.png",
-    "name": "nexo central foreground"
+    "src": "/assets/world-maps/nexo-central-ground.png",
+    "name": "nexo central ground"
   },
   "files": {
     "ground": "assets/world-maps/nexo-central-ground.png",
