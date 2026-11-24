@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.34",
+  "version": "0.1.0-beta.35",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.35-bridge-crossing",
+      "date": "2026-11-24",
+      "type": "exploración y movimiento",
+      "title": "Cruza a pie los puentecitos del Nexo",
+      "body": "Puedes recorrer las pasarelas entre el muelle, la plataforma del tren y la terraza. Al avanzar sobre cada puente, el Tamer sigue la dirección de las tablas y llega al otro lado sin quedarse trabado."
+    },
     {
       "id": "0.1.0-beta.34-dock-walkability",
       "date": "2026-11-24",

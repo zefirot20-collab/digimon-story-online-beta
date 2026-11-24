@@ -15,7 +15,7 @@ const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light:
 function loadHubMapImage(filename) {
   const image = new Image();
   image.onerror = () => console.error(`[Nexo Central] No se pudo cargar /assets/world-maps/${filename}`);
-  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.34`;
+  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.35`;
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");
@@ -760,6 +760,30 @@ function hubWalkable(x, y) {
     return HUB_WALK_SURFACES.some((polygon) => pointInPolygon(px, py, polygon))
       || HUB_WALK_LINKS.some(([ax,ay,bx,by,radius]) => pointSegmentDistance(px, py, ax, ay, bx, by) < radius);
   });
+}
+
+function hubBridgeMovement(x, y, dx, dy) {
+  const local = hubLocalPoint(x, y, HUB_TOWN);
+  const distance = Math.hypot(dx, dy);
+  if (!distance) return null;
+  let best = null;
+  for (const [ax, ay, bx, by, radius] of HUB_WALK_LINKS) {
+    const vx = bx - ax, vy = by - ay, length = Math.hypot(vx, vy);
+    const ux = vx / length, uy = vy / length;
+    const along = Math.max(0, Math.min(length, (local.x - ax) * ux + (local.y - ay) * uy));
+    const across = Math.hypot(local.x - (ax + ux * along), local.y - (ay + uy * along));
+    if (across > radius + 5) continue;
+    const alignment = (dx * ux + dy * uy) / distance;
+    if (Math.abs(alignment) < .55 || (best && across >= best.across)) continue;
+    const step = distance * alignment;
+    best = {
+      x: x + ux * step,
+      y: y + uy * step,
+      across,
+      direction: Math.abs(ux) > Math.abs(uy) ? (step < 0 ? "left" : "right") : (step < 0 ? "up" : "down"),
+    };
+  }
+  return best;
 }
 
 function drawHubGround(cameraX, cameraY, width, height, now) {
@@ -2078,10 +2102,21 @@ function update(now) {
     dy = dy / magnitude * 96 * dt;
     const oldX = state.player.x;
     const oldY = state.player.y;
-    if (Math.abs(dx) > Math.abs(dy) && dx) state.player.direction = dx < 0 ? "left" : "right";
-    else if (dy) state.player.direction = dy < 0 ? "up" : "down";
-    if (!blocked(state.player.x + dx, state.player.y)) state.player.x += dx;
-    if (!blocked(state.player.x, state.player.y + dy)) state.player.y += dy;
+    const bridgeStep = state.inHub ? hubBridgeMovement(state.player.x, state.player.y, dx, dy) : null;
+    if (bridgeStep && !blocked(bridgeStep.x, bridgeStep.y)) {
+      state.player.x = bridgeStep.x;
+      state.player.y = bridgeStep.y;
+      state.player.direction = bridgeStep.direction;
+    } else if (state.inHub && dx && dy && !blocked(state.player.x + dx, state.player.y + dy)) {
+      state.player.x += dx;
+      state.player.y += dy;
+      state.player.direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+    } else {
+      if (Math.abs(dx) > Math.abs(dy) && dx) state.player.direction = dx < 0 ? "left" : "right";
+      else if (dy) state.player.direction = dy < 0 ? "up" : "down";
+      if (!blocked(state.player.x + dx, state.player.y)) state.player.x += dx;
+      if (!blocked(state.player.x, state.player.y + dy)) state.player.y += dy;
+    }
     state.player.moving = Math.hypot(state.player.x - oldX, state.player.y - oldY) > .01;
     const nearby = nearestWorldDigimon(44);
     if (nearby?.personality === "territorial") openCombat(nearby);
