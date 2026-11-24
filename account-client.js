@@ -10,6 +10,7 @@
   let identity = null;
   let lastPresence = 0;
   let presenceInFlight = false;
+  const PRESENCE_INTERVAL_MS = 1200;
 
   function replaceLocalSave(save) {
     for (const key of [keys.game, keys.legacyGame, keys.partner, keys.inventory]) localStorage.removeItem(key);
@@ -57,7 +58,7 @@
   }
 
   async function publishPresence(payload) {
-    if (!identity || presenceInFlight || window.DSO_RUNTIME?.betaMode === false || Date.now() - lastPresence < 400) return;
+    if (!identity || presenceInFlight || window.DSO_RUNTIME?.betaMode === false || Date.now() - lastPresence < PRESENCE_INTERVAL_MS) return;
     lastPresence = Date.now();
     presenceInFlight = true;
     try {

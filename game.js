@@ -2019,6 +2019,17 @@ function renderChatMessages(messages, replace = false) {
   container.scrollTop = container.scrollHeight;
   if (!container.children.length) { const empty = document.createElement("p"); empty.className = "chat-placeholder"; empty.textContent = "Aún no hay mensajes en esta zona."; container.append(empty); }
 }
+function showChatUnavailable() {
+  const container = $("chatMessages");
+  if (!container.children.length || container.querySelector(".chat-placeholder")) {
+    const unavailable = document.createElement("p");
+    unavailable.className = "chat-placeholder";
+    unavailable.textContent = "El chat está fuera de línea. Se volverá a conectar automáticamente.";
+    container.replaceChildren(unavailable);
+  }
+  $("chatInput").disabled = true;
+  $("chatStatus").textContent = "CHAT SIN CONEXIÓN · REINTENTANDO";
+}
 async function pollWorldChat() {
   if (!window.dsoAccount?.getChat || chatState.busy) return;
   const channel = state.inHub ? HUB_PRESENCE_REGION : state.regionIndex;
@@ -2029,7 +2040,7 @@ async function pollWorldChat() {
     if (result?.messages) renderChatMessages(result.messages, chatState.after === 0);
     $("chatStatus").textContent = window.dsoAccount.identity ? "MISMA ZONA · EN VIVO" : "INICIA SESIÓN PARA ESCRIBIR";
     $("chatInput").disabled = !window.dsoAccount.identity;
-  } catch (_) { $("chatStatus").textContent = "CHAT DESCONECTADO · REINTENTANDO"; }
+  } catch (_) { showChatUnavailable(); }
   finally { chatState.busy = false; }
 }
 
@@ -2391,7 +2402,8 @@ async function playDataAbsorption() {
   partner.classList.remove("data-receiving");
 }
 
-function closeCombat(victory) {
+function closeCombat(victory, force = false) {
+  if (!state.inCombat || (state.combatBusy && !force)) return;
   const worldEntity = state.worldDigimon.find((item) => item.uid === state.activeWorldDigimonUid);
   combatModal.classList.remove("open");
   combatModal.setAttribute("aria-hidden", "true");
@@ -2482,7 +2494,7 @@ function enemyTurn(text) {
     popDamage("ally", damage);
     if (state.partnerHp <= 0) {
       $("combatLog").textContent = `${$("partnerName").textContent} perdió el combate.`;
-      setTimeout(() => closeCombat(false), 700);
+      setTimeout(() => closeCombat(false, true), 700);
       return;
     }
     state.guarding = false;
@@ -2561,7 +2573,7 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
       $("turnLabel").textContent = "VICTORIA";
       setTimeout(async () => {
         await playDataAbsorption();
-        closeCombat(true);
+        closeCombat(true, true);
       }, Math.max(500, enemyHurtDuration));
     } else {
       setTimeout(() => enemyTurn(`${$("enemyBattleName").textContent} contraataca.`), Math.max(280, enemyHurtDuration));

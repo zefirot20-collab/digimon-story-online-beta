@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
+    "test": "node --test",
     "inventory": "node inventory.js",
     "extract:sprites": "uv run --python 3.15 --with ndspy --with pillow python tools/extract_sprites.py",
     "extract:battle-stages": "uv run --with ndspy --with pillow python tools/extract_battle_stages.py",
