@@ -22,5 +22,4 @@ databases:
     plan: free
     region: oregon
     postgresMajorVersion: "18"
-    diskSizeGB: 1
     ipAllowList: []
