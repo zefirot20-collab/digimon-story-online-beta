@@ -98,9 +98,11 @@ function updateAtmosphereHud(conditions) {
   if (!clock || !phase || !label || !icon) return;
   const time = `${String(conditions.hour).padStart(2, "0")}:${String(conditions.minute).padStart(2, "0")}`;
   const weatherInfo = WEATHER_LABELS[conditions.weather] || WEATHER_LABELS.clear;
+  const phaseText = window.dsoT?.(conditions.timeOfDay) || conditions.timeOfDay;
+  const weatherText = window.dsoT?.(weatherInfo[0]) || weatherInfo[0];
   if (clock.textContent !== time) clock.textContent = time;
-  if (phase.textContent !== conditions.timeOfDay) phase.textContent = conditions.timeOfDay;
-  if (label.textContent !== weatherInfo[0]) label.textContent = weatherInfo[0];
+  if (phase.textContent !== phaseText) phase.textContent = phaseText;
+  if (label.textContent !== weatherText) label.textContent = weatherText;
   if (icon.textContent !== weatherInfo[1]) icon.textContent = weatherInfo[1];
 }
 
@@ -1207,7 +1209,7 @@ function drawWorld(now, dt = 1 / 60) {
     ["REFUGIO", "ARCHIVO"], ["NÚCLEO ROTO", "OBELISCO"],
     ["RAÍZ MADRE", "NIDO DIGITAL"], ["TORRE DE CARGA", "MUELLE 02"],
     ["PLAZA ESPEJO", "ESTACIÓN HUMANA"],
-  ][state.regionIndex];
+  ][state.regionIndex].map((label) => window.dsoT?.(label) || label);
   drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
   drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
   drawPortal(40 * TILE, 8 * TILE, cameraX, cameraY, now, conditions);
@@ -1226,7 +1228,8 @@ function drawWorld(now, dt = 1 / 60) {
     ctx.fillStyle = "rgba(6,16,13,.72)";
     ctx.fillRect(sx - 47, sy - 37, 94, 13);
     ctx.fillStyle = wild.behavior === "alert" ? "#ffb17e" : "#edf3dc";
-    ctx.fillText(`${digimonDisplayName(spriteById.get(wild.spriteId))} · ${wild.personality.toUpperCase()}`,
+    const personality = window.dsoT?.(({ "curioso": "Curioso", "tímido": "Tímido", "errante": "Errante", "sociable": "Sociable", "territorial": "Territorial" })[wild.personality] || wild.personality) || wild.personality;
+    ctx.fillText(`${digimonDisplayName(spriteById.get(wild.spriteId))} · ${personality.toUpperCase()}`,
       sx, sy - 27, 92);
     if (wild.speechUntil > now && wild.speechText) {
       ctx.font = "8px monospace";
@@ -1234,7 +1237,7 @@ function drawWorld(now, dt = 1 / 60) {
       ctx.fillStyle = "#e8e5cfee";
       ctx.fillRect(sx - bubbleWidth / 2, sy - 61, bubbleWidth, 17);
       ctx.fillStyle = "#25342b";
-      ctx.fillText(wild.speechText, sx, sy - 49, bubbleWidth - 8);
+      ctx.fillText(window.dsoT?.(wild.speechText) || wild.speechText, sx, sy - 49, bubbleWidth - 8);
     }
     if (distanceTo(wild.x, wild.y) < 100) {
       ctx.fillStyle = wild.behavior === "alert" ? "#ffb17e" : "#f5de83";

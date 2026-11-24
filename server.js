@@ -11,7 +11,7 @@ const betaAccessCode = process.env.BETA_ACCESS_CODE || "";
 const failedAttempts = new Map();
 let databaseReady = false;
 const publicFiles = new Set([
-  "/index.html", "/styles.css", "/game.js", "/sprite-animator.js", "/music-manager.js",
+  "/index.html", "/styles.css", "/game.js", "/i18n.js", "/sprite-animator.js", "/music-manager.js",
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
   "/pvp-ui.js",
   "/account.js", "/account-client.js",

@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.15",
+  "version": "0.1.0-beta.16",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.16-language-choice",
+      "date": "2026-11-23",
+      "type": "idiomas",
+      "title": "Ahora puedes jugar en español o inglés",
+      "body": "Al entrar por primera vez, elige el idioma del juego. La preferencia queda guardada y puedes cambiarla después desde el botón ES/EN."
+    },
     {
       "id": "0.1.0-beta.15-companion-techniques",
       "date": "2026-11-23",
