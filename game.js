@@ -430,18 +430,25 @@ function updatePartnerFollow(dt) {
   const target = partnerTrailTarget();
   const dx = target.x - partnerWorld.x, dy = target.y - partnerWorld.y;
   const distance = Math.hypot(dx, dy);
-  if (distance <= 2) { partnerWorld.moving = false; return; }
+  // Trail points arrive in small batches. Hysteresis prevents walk/idle from
+  // flipping every time the follower catches one point, which restarted the
+  // walk animation on its first frame and made the sprite look broken.
+  if (partnerWorld.moving ? distance <= 4 : distance >= 8) partnerWorld.moving = !partnerWorld.moving;
+  if (!partnerWorld.moving) return;
+  if (distance <= 0.01) { partnerWorld.moving = false; return; }
   const step = Math.min(distance, 150 * dt);
   const vx = dx / distance * step, vy = dy / distance * step;
   let nextX = partnerWorld.x, nextY = partnerWorld.y;
   if (!blocked(partnerWorld.x + vx, partnerWorld.y + vy)) { nextX += vx; nextY += vy; }
   else if (!blocked(partnerWorld.x + vx, partnerWorld.y)) nextX += vx;
   else if (!blocked(partnerWorld.x, partnerWorld.y + vy)) nextY += vy;
-  partnerWorld.moving = Math.hypot(nextX - partnerWorld.x, nextY - partnerWorld.y) > .01;
-  if (partnerWorld.moving) {
+  const moved = Math.hypot(nextX - partnerWorld.x, nextY - partnerWorld.y) > .01;
+  if (moved) {
     partnerWorld.x = nextX; partnerWorld.y = nextY;
     if (Math.abs(dx) > Math.abs(dy)) partnerWorld.direction = dx < 0 ? "left" : "right";
     else partnerWorld.direction = dy < 0 ? "up" : "down";
+  } else {
+    partnerWorld.moving = false;
   }
 }
 
