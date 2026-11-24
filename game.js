@@ -2195,13 +2195,27 @@ function animateOnce(element, className) {
   }, 1200);
 }
 
+function combatPoint(arena, target, heightRatio = .38) {
+  if (!arena || !target) return null;
+  const arenaRect = arena.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  return {
+    x: targetRect.left + targetRect.width / 2 - arenaRect.left,
+    y: targetRect.top + targetRect.height * heightRatio - arenaRect.top,
+  };
+}
+
 function popDamage(target, amount) {
   const arena = document.querySelector(".battlefield");
+  const targetElement = document.querySelector(target === "ally" ? ".battle-avatar" : "#enemyVisual");
+  const point = combatPoint(arena, targetElement, .34);
+  if (!arena || !point) return;
   const number = document.createElement("span");
   number.className = `damage-number${target === "ally" ? " ally-hit" : ""}`;
   number.textContent = `−${amount}`;
-  number.style.left = target === "ally" ? "70%" : "25%";
-  number.style.top = target === "ally" ? "32%" : "31%";
+  number.style.left = `${point.x}px`;
+  number.style.top = `${point.y}px`;
+  number.style.transform = "translate(-50%, -50%)";
   arena.append(number);
   setTimeout(() => number.remove(), 900);
 }
@@ -2227,12 +2241,12 @@ function showCombatBadge(target, multiplier, { element = "Nulo", critical = fals
   const arena = document.querySelector(".battlefield");
   if (!arena || !target || !Number.isFinite(multiplier)) return;
   if (!critical && !guarded && Math.abs(multiplier - 1) < .005) return;
-  const arenaRect = arena.getBoundingClientRect();
-  const targetRect = target.getBoundingClientRect();
+  const targetPoint = combatPoint(arena, target, .2);
+  if (!targetPoint) return;
   const badge = document.createElement("div");
   badge.className = `combat-result-badge${critical ? " critical" : ""}${guarded ? " guarded" : multiplier < 1 ? " resisted" : " boosted"}`;
-  badge.style.left = `${targetRect.left + targetRect.width / 2 - arenaRect.left}px`;
-  badge.style.top = `${Math.max(38, targetRect.top - arenaRect.top + 12)}px`;
+  badge.style.left = `${targetPoint.x}px`;
+  badge.style.top = `${Math.max(38, targetPoint.y)}px`;
   badge.style.setProperty("--badge-color", guarded ? "#c8ee9e" : critical ? "#ffdc83" : ELEMENT_COLORS[element] || (multiplier < 1 ? "#9bdcf0" : "#b8e987"));
   const icon = document.createElement("img");
   icon.src = `${BATTLE_ICON_PATH}${guarded ? "guard.png" : critical ? "critical.png" : ELEMENT_ICONS[element] || ELEMENT_ICONS.Nulo}`;
@@ -2255,13 +2269,13 @@ function showCombatBadge(target, multiplier, { element = "Nulo", critical = fals
 function launchAttackEffect(source, target, element = "Físico", critical = false, guarded = false, power = 20, matchup = 1) {
   const arena = document.querySelector(".battlefield");
   if (!arena || !source || !target) return;
-  const arenaRect = arena.getBoundingClientRect();
-  const sourceRect = source.getBoundingClientRect();
-  const targetRect = target.getBoundingClientRect();
-  const startX = sourceRect.left + sourceRect.width / 2 - arenaRect.left;
-  const startY = sourceRect.top + sourceRect.height / 2 - arenaRect.top;
-  const endX = targetRect.left + targetRect.width / 2 - arenaRect.left;
-  const endY = targetRect.top + targetRect.height / 2 - arenaRect.top;
+  const startPoint = combatPoint(arena, source, .38);
+  const endPoint = combatPoint(arena, target, .38);
+  if (!startPoint || !endPoint) return;
+  const startX = startPoint.x;
+  const startY = startPoint.y;
+  const endX = endPoint.x;
+  const endY = endPoint.y;
   const color = guarded ? "#dceba7" : ELEMENT_COLORS[element] || "#dce9c5";
   const hitLevel = guarded ? "guarded" : critical ? "critical" : matchup >= 1.5 || power >= 31 ? "heavy" : matchup <= .5 ? "glancing" : "normal";
   const physical = element === "Físico";
