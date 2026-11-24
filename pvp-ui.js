@@ -136,6 +136,7 @@
       lastAnimatedLog = resolution;
       animatePvpAction("a", data.players.find((player) => player.side === "a"), data.lastActions.a);
       animatePvpAction("b", data.players.find((player) => player.side === "b"), data.lastActions.b);
+      window.dsoSfx?.play(data.lastActions[mySide] === "guard" ? "guard" : "hit");
     }
     $("pvpLog").textContent = (data.log || []).join("\n");
     const canAct = data.status === "active" && !mine?.ready;

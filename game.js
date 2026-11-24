@@ -1932,6 +1932,7 @@ function enemyTurn(text) {
       state.enemyAttackElement, state.partnerWeakElement, state.partnerResistElement);
     const guarded = state.guarding;
     const damage = guarded ? Math.max(1, Math.round(attackMatchup.damage * .5)) : attackMatchup.damage;
+    window.dsoSfx?.play(guarded ? "guard" : "hit");
     let partnerHurtDuration = 0;
     if (!guarded) {
       animateOnce(document.querySelector(".battle-avatar"), "damaged");
@@ -2003,6 +2004,7 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   const impactDelay = Math.max(160, Math.round(partnerAttackDuration * .48));
   setTimeout(() => {
     if (!state.inCombat) return;
+    window.dsoSfx?.play(critical ? "critical" : "hit");
     animateOnce($("enemyVisual"), "damaged");
     showHitEffect($("enemyVisual"), skill ? ELEMENT_COLORS[moveElement] : "#dce9c5");
     const enemyHurtDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
