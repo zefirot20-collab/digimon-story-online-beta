@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.33",
+  "version": "0.1.0-beta.34",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.34-dock-walkability",
+      "date": "2026-11-24",
+      "type": "exploración y movimiento",
+      "title": "Muelles, pasarelas y andén con colisión ajustada",
+      "body": "Ahora puedes recorrer las superficies visibles del Nexo sin caminar sobre paredes o agua. El inicio, las entradas y los Tamers quedaron dentro de las plataformas conectadas. Tu Digimon compañero vuelve a aparecer sobre el muelle cuando entras a la zona."
+    },
     {
       "id": "0.1.0-beta.33-single-hub-scene",
       "date": "2026-11-24",

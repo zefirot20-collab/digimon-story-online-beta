@@ -9,20 +9,36 @@ const HUB_INTERIOR_PRESENCE_START = 6;
 const HUB_SCALE = 1.5;
 const HUB_TOWN = { x: 80, y: 560, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
 const HUB_INTERIOR_MAP = { x: 680, y: 608, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
-const HUB_SPAWN = { x: HUB_TOWN.x + 390 * HUB_SCALE, y: HUB_TOWN.y + 258 * HUB_SCALE };
-const HUB_TRAIN = { x: HUB_TOWN.x + 645 * HUB_SCALE, y: HUB_TOWN.y + 205 * HUB_SCALE };
+const HUB_SPAWN = { x: HUB_TOWN.x + 355 * HUB_SCALE, y: HUB_TOWN.y + 245 * HUB_SCALE };
+const HUB_TRAIN = { x: HUB_TOWN.x + 660 * HUB_SCALE, y: HUB_TOWN.y + 190 * HUB_SCALE };
 const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light: "#245a61", dark: "#0c242d", path: "#4a6e6a", stone: "#71918a", accent: "#74e4db", sky: "#71c9fa" };
 function loadHubMapImage(filename) {
   const image = new Image();
   image.onerror = () => console.error(`[Nexo Central] No se pudo cargar /assets/world-maps/${filename}`);
-  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.33`;
+  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.34`;
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");
 const HUB_INTERIOR_IMAGES = [loadHubMapImage("interior-casa.png"), loadHubMapImage("interior-taller.png")];
 const HUB_HOUSES = [
-  { id: "residence", name: "ARCHIVO DE TAMERS", role: "SERVICIOS", x: HUB_TOWN.x + 352 * HUB_SCALE, y: HUB_TOWN.y + 194 * HUB_SCALE, interior: 0 },
-  { id: "armory", name: "TALLER DE EQUIPO", role: "SERVICIOS", x: HUB_TOWN.x + 414 * HUB_SCALE, y: HUB_TOWN.y + 225 * HUB_SCALE, interior: 1 },
+  { id: "residence", name: "ARCHIVO DE TAMERS", role: "SERVICIOS", x: HUB_TOWN.x + 312 * HUB_SCALE, y: HUB_TOWN.y + 224 * HUB_SCALE, interior: 0 },
+  { id: "armory", name: "TALLER DE EQUIPO", role: "SERVICIOS", x: HUB_TOWN.x + 390 * HUB_SCALE, y: HUB_TOWN.y + 231 * HUB_SCALE, interior: 1 },
+];
+const HUB_WALK_SURFACES = [
+  // Exposed floor around the control equipment; excludes its cabinets and walls.
+  [[295,218],[333,207],[380,224],[415,239],[365,253],[307,238]],
+  // The left dock and the two separate, original Dawn deck surfaces at the terminal.
+  [[126,253],[254,278],[185,312],[68,286]],
+  [[537,228],[578,207],[621,221],[635,232],[580,247],[548,243]],
+  [[580,201],[645,173],[700,198],[642,227]],
+  [[418,151],[463,129],[528,97],[560,120],[541,139],[478,152],[436,160]],
+];
+const HUB_WALK_LINKS = [
+  [253,281,310,238,8],
+  [410,247,545,240,9],
+  [620,231,645,213,9],
+  [408,230,428,208,8],
+  [428,208,428,156,6],
 ];
 const canvas = $("worldCanvas");
 const ctx = canvas.getContext("2d");
@@ -479,8 +495,19 @@ function applyPlayer() {
 
 function resetPartnerTrail() {
   const facing = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[state.player.direction] || [0, 1];
-  partnerWorld.x = state.player.x - facing[0] * 46 + facing[1] * 10;
-  partnerWorld.y = state.player.y - facing[1] * 46 - facing[0] * 10;
+  const desired = {
+    x: state.player.x - facing[0] * 46 + facing[1] * 10,
+    y: state.player.y - facing[1] * 46 - facing[0] * 10,
+  };
+  if (state.inHub && !hubWalkable(desired.x, desired.y)) {
+    const alternatives = [[-46,0],[46,0],[0,-46],[0,46],[-34,-34],[34,-34],[-34,34],[34,34]]
+      .map(([dx,dy]) => ({ x: state.player.x + dx, y: state.player.y + dy }))
+      .filter((point) => hubWalkable(point.x, point.y));
+    const nearby = alternatives.sort((a,b) => Math.hypot(a.x-state.player.x,a.y-state.player.y) - Math.hypot(b.x-state.player.x,b.y-state.player.y))[0];
+    if (nearby) { desired.x = nearby.x; desired.y = nearby.y; }
+  }
+  partnerWorld.x = desired.x;
+  partnerWorld.y = desired.y;
   partnerWorld.direction = state.player.direction;
   partnerWorld.moving = false;
   const steps = 10;
@@ -727,17 +754,12 @@ function hubWalkable(x, y) {
     return room.x > 72 && room.x < 710 && room.y > 68 && room.y < 340;
   }
   const town = hubLocalPoint(x, y, HUB_TOWN);
-  const boardwalks = [
-    [[279,192],[351,167],[421,194],[465,222],[381,267],[293,233]],
-    [[537,224],[600,199],[685,225],[690,258],[627,296],[552,276]],
-    [[68,279],[121,246],[204,260],[258,289],[186,337],[103,319]],
-    [[423,115],[481,88],[548,99],[611,134],[544,173],[460,161]],
-  ];
-  const onDeck = boardwalks.some((polygon) => pointInPolygon(town.x, town.y, polygon));
-  const bridges = [
-    [258,285,310,250,13], [421,221,552,250,13], [350,191,398,155,12], [398,155,452,143,15],
-  ].some(([ax,ay,bx,by,radius]) => pointSegmentDistance(town.x, town.y, ax, ay, bx, by) < radius);
-  return onDeck || bridges;
+  const footprint = [[0,0],[-3,1],[3,1],[0,4]];
+  return footprint.every(([dx,dy]) => {
+    const px = town.x + dx, py = town.y + dy;
+    return HUB_WALK_SURFACES.some((polygon) => pointInPolygon(px, py, polygon))
+      || HUB_WALK_LINKS.some(([ax,ay,bx,by,radius]) => pointSegmentDistance(px, py, ax, ay, bx, by) < radius);
+  });
 }
 
 function drawHubGround(cameraX, cameraY, width, height, now) {
@@ -787,21 +809,19 @@ function drawHubBuildings(cameraX, cameraY, now) {
   drawNameplate(HUB_HOUSES[0].x, HUB_HOUSES[0].y - 21, "ARCHIVO · ENTRADA", "#d3f3e6");
   drawNameplate(HUB_HOUSES[1].x, HUB_HOUSES[1].y - 21, "TALLER · ENTRADA", "#bff8ec");
   const town = [
-    { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 305, y: 245 },
-    { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 155, y: 301 },
-    { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 570, y: 205 },
+    { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 215, y: 282 },
+    { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 145, y: 295 },
+    { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 600, y: 222 },
   ];
   for (let i = 0; i < town.length; i += 1) {
     const npc = town[i], bob = Math.sin(now / 720 + i * 2) * 3;
     const x = HUB_TOWN.x + npc.x * HUB_SCALE, y = HUB_TOWN.y + (npc.y + bob) * HUB_SCALE;
     drawTamer(x, y, npc.name, "#8fe0d5", cameraX, cameraY,
       { lookId: npc.lookId, direction: i % 2 ? "left" : "down", moving: Math.sin(now / 880 + i) > .75 });
-    drawNameplate(x, y - 31, npc.name, "#d8f1e4");
   }
-  const conductorX = HUB_TOWN.x + 530 * HUB_SCALE, conductorY = HUB_TOWN.y + 146 * HUB_SCALE;
+  const conductorX = HUB_TOWN.x + 520 * HUB_SCALE, conductorY = HUB_TOWN.y + 126 * HUB_SCALE;
   drawTamer(conductorX, conductorY, "VEE · CONDUCTORA", "#f0d68e", cameraX, cameraY,
     { lookId: "npc-fila-b-12", direction: "right", moving: Math.sin(now / 650) > .7 });
-  drawNameplate(conductorX, conductorY - 30, "VEE · CONDUCTORA", "#ffe3a2");
   drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 184 * HUB_SCALE, "CENTRO DE TAMERS", "#fff0c2");
 }
 
@@ -1300,11 +1320,11 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
     ctx.save();
     ctx.globalAlpha = pulse;
     ctx.strokeStyle = "#ffd86b"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(x, y + 6, 25, 8, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y + 2, 25, 8, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = "#ffe68a";
     for (let i = 0; i < 4; i++) {
       const a = performance.now() / 420 + i * Math.PI / 2;
-      ctx.fillRect(Math.round(x + Math.cos(a) * 23) - 1, Math.round(y - 8 + Math.sin(a) * 20) - 1, 3, 3);
+    ctx.fillRect(Math.round(x + Math.cos(a) * 23) - 1, Math.round(y - 12 + Math.sin(a) * 20) - 1, 3, 3);
     }
     ctx.restore();
   }
@@ -1318,15 +1338,17 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
     const row = Math.min(directionRow, rows - 1);
     const drawHeight = 42, drawWidth = drawHeight * cell / cellHeight;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(walk, frame * cell, row * cellHeight, cell, cellHeight, x - drawWidth / 2, y - 20, drawWidth, drawHeight);
+    ctx.drawImage(walk, frame * cell, row * cellHeight, cell, cellHeight, x - drawWidth / 2, y - drawHeight + 5, drawWidth, drawHeight);
     ctx.fillStyle = "#edf1df";
     ctx.font = "9px monospace";
     ctx.textAlign = "center";
-    if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 40); }
+    if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 59); }
     ctx.fillStyle = isOwner ? "#fff0bb" : "#edf1df"; ctx.font = "9px monospace";
-    ctx.fillText(name.toUpperCase(), x, y - (isOwner ? 28 : 27));
+    ctx.fillText(name.toUpperCase(), x, y - 47);
     return;
   }
+  ctx.save();
+  ctx.translate(0, -14);
   const clock = performance.now();
   const moving = Boolean(identity.moving);
   const step = moving ? Math.sin(clock / 110) * 3 : Math.sin(clock / 480) * .45;
@@ -1388,6 +1410,7 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
   ctx.font = "9px monospace";
   ctx.textAlign = "center";
   ctx.fillText(name.toUpperCase(), x, y - 38);
+  ctx.restore();
 }
 
 function drawMinimap() {
@@ -2016,13 +2039,13 @@ function interact() {
       return;
     }
     const house = HUB_HOUSES.map((item) => ({ item, distance: distanceTo(item.x, item.y) }))
-      .filter((entry) => entry.distance < 74).sort((a, b) => a.distance - b.distance)[0]?.item;
+      .filter((entry) => entry.distance < 50).sort((a, b) => a.distance - b.distance)[0]?.item;
     if (house) { enterHubInterior(house.interior); return; }
     const npc = [
-      { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 305 * HUB_SCALE, y: HUB_TOWN.y + 245 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
-      { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 155 * HUB_SCALE, y: HUB_TOWN.y + 301 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
-      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 530 * HUB_SCALE, y: HUB_TOWN.y + 146 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los cinco sectores de exploración." },
-      { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 570 * HUB_SCALE, y: HUB_TOWN.y + 205 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
+      { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 215 * HUB_SCALE, y: HUB_TOWN.y + 282 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
+      { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 145 * HUB_SCALE, y: HUB_TOWN.y + 295 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
+      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 520 * HUB_SCALE, y: HUB_TOWN.y + 126 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los cinco sectores de exploración." },
+      { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 600 * HUB_SCALE, y: HUB_TOWN.y + 222 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
     ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
       .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];
     if (npc) { openHubDialogue(npc.name, npc.lookId, [npc.text, "Los muelles conectan a pie el centro, el taller y el andén."]); return; }
