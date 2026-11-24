@@ -15,7 +15,7 @@ const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light:
 function loadHubMapImage(filename) {
   const image = new Image();
   image.onerror = () => console.error(`[Nexo Central] No se pudo cargar /assets/world-maps/${filename}`);
-  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.35`;
+  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.36`;
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");
@@ -25,20 +25,23 @@ const HUB_HOUSES = [
   { id: "armory", name: "TALLER DE EQUIPO", role: "SERVICIOS", x: HUB_TOWN.x + 390 * HUB_SCALE, y: HUB_TOWN.y + 231 * HUB_SCALE, interior: 1 },
 ];
 const HUB_WALK_SURFACES = [
-  // Exposed floor around the control equipment; excludes its cabinets and walls.
-  [[295,218],[333,207],[380,224],[415,239],[365,253],[307,238]],
-  // The left dock and the two separate, original Dawn deck surfaces at the terminal.
-  [[126,253],[254,278],[185,312],[68,286]],
-  [[537,228],[578,207],[621,221],[635,232],[580,247],[548,243]],
-  [[580,201],[645,173],[700,198],[642,227]],
-  [[418,151],[463,129],[528,97],[560,120],[541,139],[478,152],[436,160]],
+  // Main control deck: exposed boards around the consoles, not the water or outer walls.
+  [[238,220],[269,207],[303,207],[324,217],[352,208],[381,218],[414,237],[365,267],[307,250],[268,244]],
+  // West landing, including the full lower edge of the dock.
+  [[62,278],[123,244],[205,267],[253,286],[185,333],[67,301]],
+  // Lower east landing and the checkerboard train platform are separate levels.
+  [[532,225],[578,193],[622,206],[642,221],[587,251],[546,243]],
+  [[579,173],[649,145],[704,174],[644,207]],
 ];
 const HUB_WALK_LINKS = [
-  [253,281,310,238,8],
-  [410,247,545,240,9],
-  [620,231,645,213,9],
-  [408,230,428,208,8],
-  [428,208,428,156,6],
+  // Narrow west footbridge from the dock to the main deck.
+  [205,267,253,239,7],
+  // Three short, angled bridges form the zig-zag path to the east landing.
+  [372,246,424,277,7],
+  [424,277,482,252,7],
+  [482,252,542,228,7],
+  // Short boarding step between the east landing and the checkerboard train deck.
+  [609,211,628,196,6],
 ];
 const canvas = $("worldCanvas");
 const ctx = canvas.getContext("2d");
@@ -843,7 +846,7 @@ function drawHubBuildings(cameraX, cameraY, now) {
     drawTamer(x, y, npc.name, "#8fe0d5", cameraX, cameraY,
       { lookId: npc.lookId, direction: i % 2 ? "left" : "down", moving: Math.sin(now / 880 + i) > .75 });
   }
-  const conductorX = HUB_TOWN.x + 520 * HUB_SCALE, conductorY = HUB_TOWN.y + 126 * HUB_SCALE;
+  const conductorX = HUB_TOWN.x + 655 * HUB_SCALE, conductorY = HUB_TOWN.y + 179 * HUB_SCALE;
   drawTamer(conductorX, conductorY, "VEE · CONDUCTORA", "#f0d68e", cameraX, cameraY,
     { lookId: "npc-fila-b-12", direction: "right", moving: Math.sin(now / 650) > .7 });
   drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 184 * HUB_SCALE, "CENTRO DE TAMERS", "#fff0c2");
@@ -2068,7 +2071,7 @@ function interact() {
     const npc = [
       { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 215 * HUB_SCALE, y: HUB_TOWN.y + 282 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
       { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 145 * HUB_SCALE, y: HUB_TOWN.y + 295 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
-      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 520 * HUB_SCALE, y: HUB_TOWN.y + 126 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los cinco sectores de exploración." },
+      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 655 * HUB_SCALE, y: HUB_TOWN.y + 179 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los cinco sectores de exploración." },
       { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 600 * HUB_SCALE, y: HUB_TOWN.y + 222 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
     ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
       .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];

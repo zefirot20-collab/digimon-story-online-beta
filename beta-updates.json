@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.35",
+  "version": "0.1.0-beta.36",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.36-walkway-collision-alignment",
+      "date": "2026-11-24",
+      "type": "exploración y movimiento",
+      "title": "Colisiones alineadas con los puentes visibles",
+      "body": "Las pasarelas del muelle siguen sus giros y terminan sobre las plataformas. También se ajustó el piso del andén; ahora la conductora espera junto al tren, en una zona accesible."
+    },
     {
       "id": "0.1.0-beta.35-bridge-crossing",
       "date": "2026-11-24",
