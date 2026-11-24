@@ -48,3 +48,7 @@ El banco de Digimon World DS incluye recursos no seleccionables desde el índice
 En Dawn/Dusk, el factor de índice de tile 8bpp se lee del campo `mappingType1` del NCGR. Los valores 0x20 y 0x30 requieren factores 2 y 4, respectivamente; aplicar siempre el factor 2 fragmentaba las celdas de varios Digimon grandes.
 
 El zoom del mapa afecta a la cámara y mantiene los tamaños del mundo en coordenadas originales. Se cambia con los controles `−/+`, la rueda del mouse, `+/-` o `0` para volver a 100 %.
+
+## Efectos de combate generados
+
+`assets/battle-vfx/` contiene una lámina de 16 efectos pixel art generada con SpriteCook y sus recortes por elemento. `manifest.json` registra el proyecto y el asset de origen; `tools/slice_battle_vfx.py` vuelve a generar los PNG individuales desde la cuadrícula 4×4. El cliente usa perfiles distintos para Físico, Fuego, Agua, Planta, Hielo, Viento, Eléctrico, Tierra, Acero, Luz, Oscuridad y Nulo. Los impactos fuertes, críticos, débiles y bloqueados ajustan escala, brillo y dispersión.

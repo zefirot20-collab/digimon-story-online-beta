@@ -6,9 +6,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY server.js pvp.js accounts.js ./
-COPY index.html account.html account.js account-client.js styles.css game.js sprite-animator.js music-manager.js systems-ui.js story-ui.js character-ui.js pvp-ui.js ./
+COPY index.html account.html account.js account-client.js styles.css battle-vfx.css game.js sprite-animator.js music-manager.js systems-ui.js story-ui.js character-ui.js pvp-ui.js ./
 COPY beta-updates.json ./
 COPY assets/battle-stages ./assets/battle-stages
+COPY assets/battle-vfx ./assets/battle-vfx
 COPY assets/characters ./assets/characters
 COPY assets/digieggs ./assets/digieggs
 COPY assets/music ./assets/music

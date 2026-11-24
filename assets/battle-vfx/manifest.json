@@ -1,0 +1,28 @@
+{
+  "source": "SpriteCook",
+  "projectId": "a041a620-f94b-42c3-868a-0098716725cc",
+  "assetId": "b65b4716-3657-4c02-b438-bbca9da56e39",
+  "assetLabel": "Digital Tamer Battle VFX Atlas",
+  "model": "gemini-nano-banana-2.1",
+  "creditsUsed": 12,
+  "atlas": "battle-vfx-atlas.png",
+  "layout": { "columns": 4, "rows": 4, "cellWidth": 50, "cellHeight": 50 },
+  "sprites": {
+    "physical-slash": { "file": "physical-slash.png", "cell": 0, "element": "Físico", "role": "projectile" },
+    "physical-impact": { "file": "physical-impact.png", "cell": 1, "element": "Físico", "role": "impact" },
+    "physical-pierce": { "file": "physical-pierce.png", "cell": 2, "element": "Físico", "role": "projectile" },
+    "physical-heavy": { "file": "physical-heavy.png", "cell": 3, "element": "Físico", "role": "impact" },
+    "fire": { "file": "fire.png", "cell": 4, "element": "Fuego", "role": "projectile" },
+    "water": { "file": "water.png", "cell": 5, "element": "Agua", "role": "projectile" },
+    "plant": { "file": "plant.png", "cell": 6, "element": "Planta", "role": "projectile" },
+    "ice": { "file": "ice.png", "cell": 7, "element": "Hielo", "role": "projectile" },
+    "wind": { "file": "wind.png", "cell": 8, "element": "Viento", "role": "projectile" },
+    "electric": { "file": "electric.png", "cell": 9, "element": "Eléctrico", "role": "projectile" },
+    "earth": { "file": "earth.png", "cell": 10, "element": "Tierra", "role": "projectile" },
+    "steel": { "file": "steel.png", "cell": 11, "element": "Acero", "role": "projectile" },
+    "light": { "file": "light.png", "cell": 12, "element": "Luz", "role": "projectile" },
+    "dark": { "file": "dark.png", "cell": 13, "element": "Oscuridad", "role": "projectile" },
+    "null": { "file": "null.png", "cell": 14, "element": "Nulo", "role": "projectile" },
+    "impact-ring": { "file": "impact-ring.png", "cell": 15, "element": "Todos", "role": "impact" }
+  }
+}

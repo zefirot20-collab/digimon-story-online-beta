@@ -4,9 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101815" />
-    <meta name="dso-version" content="0.1.0-beta.51" />
+    <meta name="dso-version" content="0.1.0-beta.52" />
     <title>Digimon Story — Pradera de Datos</title>
     <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.51" />
+    <link rel="stylesheet" href="./battle-vfx.css?v=0.1.0-beta.52" />
   </head>
   <body>
     <main class="game-shell">
@@ -94,7 +95,7 @@
       (async () => {
         if (!await window.dsoAccount.load()) return;
         const failed = [];
-        for (const source of ["./sprite-animator.js?v=0.1.0-beta.51", "./music-manager.js?v=0.1.0-beta.51", "./music-sfx.js?v=0.1.0-beta.51", "./game.js?v=0.1.0-beta.51", "./systems-ui.js?v=0.1.0-beta.51", "./story-ui.js?v=0.1.0-beta.51", "./character-ui.js?v=0.1.0-beta.51", "./pvp-ui.js?v=0.1.0-beta.51"]) {
+        for (const source of ["./sprite-animator.js?v=0.1.0-beta.51", "./music-manager.js?v=0.1.0-beta.51", "./music-sfx.js?v=0.1.0-beta.51", "./game.js?v=0.1.0-beta.52", "./systems-ui.js?v=0.1.0-beta.51", "./story-ui.js?v=0.1.0-beta.51", "./character-ui.js?v=0.1.0-beta.51", "./pvp-ui.js?v=0.1.0-beta.51"]) {
           await new Promise((resolve, reject) => {
             const script = document.createElement("script");
             script.src = source;

@@ -2200,20 +2200,22 @@ function popDamage(target, amount, critical = false) {
   setTimeout(() => number.remove(), 900);
 }
 
-function showHitEffect(target, color) {
+function showHitEffect(target, color, critical = false) {
   const effect = document.createElement("i");
-  effect.className = "battle-hit-fx";
+  effect.className = `battle-hit-fx${critical ? " critical" : ""}`;
   effect.style.setProperty("--hit-color", color);
   target.append(effect);
   setTimeout(() => effect.remove(), 440);
 }
 
-const ATTACK_GLYPHS = {
-  Fuego: "✦", Agua: "◉", Planta: "❧", Hielo: "✧", Viento: "〰", "Eléctrico": "ϟ",
-  Tierra: "◆", Acero: "➤", Luz: "✧", Oscuridad: "●", Nulo: "⌘", Físico: "╱",
+const ATTACK_VFX = {
+  Físico: "physical-slash.png", Fuego: "fire.png", Agua: "water.png", Planta: "plant.png",
+  Hielo: "ice.png", Viento: "wind.png", "Eléctrico": "electric.png", Tierra: "earth.png",
+  Acero: "steel.png", Luz: "light.png", Oscuridad: "dark.png", Nulo: "null.png",
 };
+const BATTLE_VFX_PATH = "./assets/battle-vfx/";
 
-function launchAttackEffect(source, target, element = "Físico", critical = false, guarded = false) {
+function launchAttackEffect(source, target, element = "Físico", critical = false, guarded = false, power = 20, matchup = 1) {
   const arena = document.querySelector(".battlefield");
   if (!arena || !source || !target) return;
   const arenaRect = arena.getBoundingClientRect();
@@ -2224,41 +2226,69 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
   const endX = targetRect.left + targetRect.width / 2 - arenaRect.left;
   const endY = targetRect.top + targetRect.height / 2 - arenaRect.top;
   const color = guarded ? "#dceba7" : ELEMENT_COLORS[element] || "#dce9c5";
+  const hitLevel = guarded ? "guarded" : critical ? "critical" : matchup >= 1.5 || power >= 31 ? "heavy" : matchup <= .5 ? "glancing" : "normal";
+  const physical = element === "Físico";
+  const projectileFile = physical && power >= 31 ? "physical-pierce.png" : ATTACK_VFX[element] || ATTACK_VFX.Nulo;
+  const impactFile = guarded ? "impact-ring.png"
+    : physical ? critical ? "physical-heavy.png" : hitLevel === "heavy" ? "physical-impact.png" : "physical-slash.png"
+      : projectileFile;
+  const imageUrl = `${BATTLE_VFX_PATH}${projectileFile}`;
+  const direction = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
   const projectile = document.createElement("span");
-  projectile.className = `attack-projectile${element === "Físico" ? " physical" : ""}${critical ? " critical" : ""}`;
-  projectile.dataset.glyph = ATTACK_GLYPHS[element] || "✦";
+  projectile.className = `attack-projectile sprite-vfx ${element === "Físico" ? "physical" : "elemental"} ${hitLevel}`;
   projectile.style.setProperty("--attack-color", color);
   projectile.style.left = `${startX}px`;
   projectile.style.top = `${startY}px`;
+  const projectileImage = document.createElement("img");
+  projectileImage.src = imageUrl;
+  projectileImage.alt = "";
+  projectileImage.setAttribute("aria-hidden", "true");
+  projectile.append(projectileImage);
   arena.append(projectile);
   const travelDistance = Math.hypot(endX - startX, endY - startY);
   const duration = element === "Físico"
-    ? Math.max(1000, Math.min(1400, travelDistance * 1.65))
-    : Math.max(2200, Math.min(3000, travelDistance * 3.25));
+    ? Math.max(400, Math.min(680, 360 + travelDistance * .34))
+    : Math.max(560, Math.min(900, 500 + travelDistance * .48));
+  const startScale = hitLevel === "heavy" || hitLevel === "critical" ? .72 : .55;
+  const endScale = hitLevel === "critical" ? 1.5 : hitLevel === "heavy" ? 1.28 : hitLevel === "glancing" ? .72 : 1;
   projectile.animate([
-    { transform: "translate(-50%,-50%) scale(.38) rotate(-24deg)", opacity: 0, offset: 0 },
-    { transform: "translate(-50%,-50%) scale(1.12) rotate(0deg)", opacity: 1, offset: .2 },
-    { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(${critical ? 1.35 : .92}) rotate(34deg)`, opacity: 1, offset: .86 },
-    { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(.55) rotate(52deg)`, opacity: 0, offset: 1 },
+    { transform: `translate(-50%,-50%) scale(${startScale}) rotate(${direction}deg)`, opacity: 0, offset: 0 },
+    { transform: `translate(-50%,-50%) scale(${endScale}) rotate(${direction}deg)`, opacity: 1, offset: .22 },
+    { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(${endScale}) rotate(${direction}deg)`, opacity: 1, offset: .82 },
+    { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(.35) rotate(${direction}deg)`, opacity: 0, offset: 1 },
   ], { duration, easing: "linear", fill: "forwards" }).onfinish = () => {
     projectile.remove();
     const impact = document.createElement("span");
-    impact.className = `attack-impact${guarded ? " guarded" : ""}${critical ? " critical" : ""}`;
+    impact.className = `attack-impact sprite-vfx ${hitLevel}`;
     impact.style.setProperty("--attack-color", color);
     impact.style.left = `${endX}px`;
     impact.style.top = `${endY}px`;
+    const impactImage = document.createElement("img");
+    impactImage.className = "attack-impact-sprite";
+    impactImage.src = `${BATTLE_VFX_PATH}${impactFile}`;
+    impactImage.alt = "";
+    impactImage.setAttribute("aria-hidden", "true");
+    impact.append(impactImage);
+    if (hitLevel === "heavy" || hitLevel === "critical") {
+      const ring = document.createElement("img");
+      ring.className = "attack-impact-ring";
+      ring.src = `${BATTLE_VFX_PATH}impact-ring.png`;
+      ring.alt = "";
+      ring.setAttribute("aria-hidden", "true");
+      impact.append(ring);
+    }
     arena.append(impact);
-    for (let i = 0; i < (critical ? 10 : 7); i++) {
+    for (let i = 0; i < (hitLevel === "critical" ? 10 : hitLevel === "heavy" ? 8 : 5); i++) {
       const spark = document.createElement("i");
-      const angle = (Math.PI * 2 * i) / (critical ? 10 : 7) + Math.random() * .22;
-      const distance = 26 + Math.random() * (critical ? 42 : 26);
+      const angle = (Math.PI * 2 * i) / (hitLevel === "critical" ? 10 : 8) + Math.random() * .22;
+      const distance = 20 + Math.random() * (hitLevel === "critical" ? 54 : hitLevel === "heavy" ? 42 : 24);
       spark.className = "attack-spark";
       spark.style.setProperty("--spark-x", `${Math.cos(angle) * distance}px`);
       spark.style.setProperty("--spark-y", `${Math.sin(angle) * distance}px`);
       spark.style.setProperty("--attack-color", color);
       impact.append(spark);
     }
-    setTimeout(() => impact.remove(), 1100);
+    setTimeout(() => impact.remove(), hitLevel === "critical" ? 800 : 650);
   };
   return duration;
 }
@@ -2466,7 +2496,10 @@ function enemyTurn(text) {
   window.dsoSfx?.attackWindup(state.enemyAttackElement || "Físico");
   animateOnce($("enemyVisual"), "action");
   const attackDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "attack", 450);
-  const enemyEffectDuration = launchAttackEffect($("enemyVisual"), document.querySelector(".battle-avatar"), state.enemyAttackElement || "Físico", false, state.guarding);
+  const effectMatchup = calculateDamage(state.enemyAttackPower || 20, state.enemyAttribute, state.partnerAttribute,
+    state.enemyAttackElement, state.partnerWeakElement, state.partnerResistElement);
+  const enemyEffectDuration = launchAttackEffect($("enemyVisual"), document.querySelector(".battle-avatar"),
+    state.enemyAttackElement || "Físico", false, state.guarding, state.enemyAttackPower || 20, effectMatchup.combined);
   const impactDelay = Math.max(enemyEffectDuration, Math.round(attackDuration * .52));
   setTimeout(() => {
     if (!state.inCombat) return;
@@ -2550,13 +2583,14 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   const damage = matchup.damage;
   animateOnce(document.querySelector(".battle-avatar"), skill ? "skill" : "action");
   const partnerAttackDuration = playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "attack", 500);
-  const effectDuration = launchAttackEffect(document.querySelector(".battle-avatar"), $("enemyVisual"), skill ? moveElement : "Físico", critical);
+  const effectDuration = launchAttackEffect(document.querySelector(".battle-avatar"), $("enemyVisual"),
+    skill ? moveElement : "Físico", critical, false, basePower, matchup.combined);
   const impactDelay = Math.max(effectDuration, Math.round(partnerAttackDuration * .52));
   setTimeout(() => {
     if (!state.inCombat) return;
     window.dsoSfx?.attack(skill ? moveElement : "Físico", critical);
     animateOnce($("enemyVisual"), "damaged");
-    showHitEffect($("enemyVisual"), skill ? ELEMENT_COLORS[moveElement] : "#dce9c5");
+    showHitEffect($("enemyVisual"), skill ? ELEMENT_COLORS[moveElement] : "#dce9c5", critical);
     const enemyHurtDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
     state.enemyHp = Math.max(0, state.enemyHp - damage);
     updateCombatUI();
