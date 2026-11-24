@@ -9,11 +9,11 @@ const ctx = canvas.getContext("2d");
 const combatModal = $("combatModal");
 
 const regions = [
-  { name: "Pradera de Datos", kind: "meadow", enemyAttribute: "Virus", weakElement: "Agua", resistElement: "Planta", enemyAttackElement: "Fuego", partnerWeakElement: "Fuego", partnerResistElement: "Oscuridad", base: "#314d36", light: "#416544", dark: "#263e2e", path: "#847753", stone: "#72816b", accent: "#91da6f", sky: "#39b9c1" },
-  { name: "Ruinas de Kernel", kind: "ruins", enemyAttribute: "Data", weakElement: "Eléctrico", resistElement: "Acero", enemyAttackElement: "Tierra", partnerWeakElement: "Tierra", partnerResistElement: "Eléctrico", base: "#344252", light: "#465c68", dark: "#263340", path: "#8a836a", stone: "#7f9698", accent: "#70d8df", sky: "#45b7d9" },
-  { name: "Bosque Corrupto", kind: "corrupt", enemyAttribute: "Vaccine", weakElement: "Fuego", resistElement: "Oscuridad", enemyAttackElement: "Agua", partnerWeakElement: "Agua", partnerResistElement: "Fuego", base: "#283d37", light: "#3c5944", dark: "#1c302d", path: "#6f6848", stone: "#768070", accent: "#a4df61", sky: "#5ac49a" },
-  { name: "Puerto de Comandos", kind: "harbor", enemyAttribute: "Virus", weakElement: "Planta", resistElement: "Agua", enemyAttackElement: "Acero", partnerWeakElement: "Acero", partnerResistElement: "Agua", base: "#304649", light: "#45676a", dark: "#24383c", path: "#8c7f5c", stone: "#778f8c", accent: "#e1b45e", sky: "#61c9d0" },
-  { name: "Ciudad Espejo", kind: "city", enemyAttribute: "Data", weakElement: "Luz", resistElement: "Eléctrico", enemyAttackElement: "Oscuridad", partnerWeakElement: "Oscuridad", partnerResistElement: "Luz", base: "#35434b", light: "#526574", dark: "#202f3a", path: "#827d76", stone: "#8998a0", accent: "#df9f75", sky: "#7da9d3" },
+  { name: "Pradera de Datos", kind: "meadow", enemyAttribute: "Virus", weakElement: "Agua", resistElement: "Planta", enemyAttackElement: "Fuego", partnerWeakElement: "Fuego", partnerResistElement: "Oscuridad", base: "#314d36", light: "#416544", dark: "#263e2e", path: "#847753", stone: "#72816b", accent: "#91da6f", sky: "#39b9c1", portal: { x: 40, y: 8, arrivalX: 40, arrivalY: 14, rgb: "54,221,227" } },
+  { name: "Ruinas de Kernel", kind: "ruins", enemyAttribute: "Data", weakElement: "Eléctrico", resistElement: "Acero", enemyAttackElement: "Tierra", partnerWeakElement: "Tierra", partnerResistElement: "Eléctrico", base: "#344252", light: "#465c68", dark: "#263340", path: "#8a836a", stone: "#7f9698", accent: "#70d8df", sky: "#45b7d9", portal: { x: 12, y: 25, arrivalX: 20, arrivalY: 25, rgb: "86,179,255" } },
+  { name: "Bosque Corrupto", kind: "corrupt", enemyAttribute: "Vaccine", weakElement: "Fuego", resistElement: "Oscuridad", enemyAttackElement: "Agua", partnerWeakElement: "Agua", partnerResistElement: "Fuego", base: "#283d37", light: "#3c5944", dark: "#1c302d", path: "#6f6848", stone: "#768070", accent: "#a4df61", sky: "#5ac49a", portal: { x: 65, y: 45, arrivalX: 57, arrivalY: 45, rgb: "195,123,255" } },
+  { name: "Puerto de Comandos", kind: "harbor", enemyAttribute: "Virus", weakElement: "Planta", resistElement: "Agua", enemyAttackElement: "Acero", partnerWeakElement: "Acero", partnerResistElement: "Agua", base: "#304649", light: "#45676a", dark: "#24383c", path: "#8c7f5c", stone: "#778f8c", accent: "#e1b45e", sky: "#61c9d0", portal: { x: 68, y: 20, arrivalX: 60, arrivalY: 20, rgb: "255,181,83" } },
+  { name: "Ciudad Espejo", kind: "city", enemyAttribute: "Data", weakElement: "Luz", resistElement: "Eléctrico", enemyAttackElement: "Oscuridad", partnerWeakElement: "Oscuridad", partnerResistElement: "Luz", base: "#35434b", light: "#526574", dark: "#202f3a", path: "#827d76", stone: "#8998a0", accent: "#df9f75", sky: "#7da9d3", portal: { x: 12, y: 39, arrivalX: 20, arrivalY: 39, rgb: "255,116,182" } },
 ];
 const ATTRIBUTES = ["Vaccine", "Virus", "Data", "Free"];
 const ATTRIBUTE_ADVANTAGE = { Vaccine: "Virus", Virus: "Data", Data: "Vaccine" };
@@ -45,6 +45,7 @@ const state = {
   enemyId: "digimon_world_dawn_battle_0002",
   worldDigimon: [],
   mapWaypoint: null,
+  portalTravelLockedUntil: 0,
   activeWorldDigimonUid: null,
   dialogueOpen: false,
   dialogueEntityUid: null,
@@ -69,7 +70,7 @@ let lastTick = performance.now();
 let lastAutoSave = performance.now();
 let saveToastTimer;
 let showSpriteDebug = false;
-const camera = { x: 0, y: 0, initialized: false };
+const camera = { x: 0, y: 0, initialized: false, follow: true };
 let lastMinimapDraw = 0;
 const partnerWorld = { x: 0, y: 0, direction: "down", moving: false };
 let partnerTrail = [];
@@ -634,11 +635,12 @@ function seeded(value) {
 function createDecoration() {
   deco = [];
   const seedOffset = state.regionIndex * 7919;
+  const portal = regions[state.regionIndex].portal;
   for (let i = 0; i < 220; i += 1) {
     const x = 3 + seeded(i * 41 + seedOffset) * (MAP_COLS - 6);
     const y = 3 + seeded(i * 73 + seedOffset + 7) * (MAP_ROWS - 6);
-    if (Math.hypot(x - 40, y - 23) < 8 || Math.hypot(x - 40, y - 8) < 5
-      || Math.hypot(x - 40, y - 14) < 4.5
+    if (Math.hypot(x - 40, y - 23) < 8 || Math.hypot(x - portal.x, y - portal.y) < 5
+      || Math.hypot(x - portal.arrivalX, y - portal.arrivalY) < 4.5
       || Math.hypot(x - 32, y - 16) < 4.5 || Math.hypot(x - 47, y - 18) < 4.5) continue;
     const roll = seeded(i * 29 + seedOffset);
     const type = regions[state.regionIndex].kind === "ruins" ? (roll > .72 ? "rock" : "ruin")
@@ -872,41 +874,42 @@ function drawBuilding(x, y, label, cameraX, cameraY, accent) {
   ctx.fillText(label, x, y + 41);
 }
 
-function drawPortal(x, y, cameraX, cameraY, now, conditions = worldConditions()) {
-  x -= cameraX;
-  y -= cameraY;
+function drawPortal(portal, cameraX, cameraY, now, conditions = worldConditions()) {
+  const x = portal.x * TILE - cameraX;
+  const y = portal.y * TILE - cameraY;
+  const rgb = portal.rgb;
   const pulse = .5 + .5 * Math.sin(now / (conditions.weather === "storm" ? 180 : 360));
   const breathe = .5 + .5 * Math.sin(now / 1150 + .8);
   const stormSurge = conditions.weather === "storm" ? .18 : 0;
   ctx.save();
-  ctx.fillStyle = `rgba(70,218,221,${.07 + pulse * .09 + stormSurge})`;
+  ctx.fillStyle = `rgba(${rgb},${.07 + pulse * .09 + stormSurge})`;
   ctx.beginPath(); ctx.ellipse(x, y + 7, 58 + breathe * 7, 20 + pulse * 3, 0, 0, Math.PI * 2); ctx.fill();
   for (let ring = 0; ring < 3; ring += 1) {
-    ctx.strokeStyle = `rgba(${ring === 1 ? "210,239,191" : "91,228,225"},${.28 - ring * .055 + pulse * .12})`;
+    ctx.strokeStyle = `rgba(${ring === 1 ? "231,244,205" : rgb},${.28 - ring * .055 + pulse * .12})`;
     ctx.lineWidth = ring === 0 ? 2 : 1;
     ctx.beginPath();
     ctx.ellipse(x, y + 5, 47 + ring * 5 + Math.sin(now / 430 + ring) * 2, 10 + ring * 2,
       Math.sin(now / 1300 + ring) * .18, now / (ring % 2 ? -760 : 760) + ring, now / (ring % 2 ? -760 : 760) + ring + Math.PI * 1.55);
     ctx.stroke();
   }
-  ctx.fillStyle = "rgba(95,232,226,.12)";
+  ctx.fillStyle = `rgba(${rgb},.12)`;
   ctx.fillRect(x - 36, y - 53, 72, 76);
   ctx.fillStyle = "#182d31";
   ctx.fillRect(x - 26, y - 42, 52, 53);
-  ctx.fillStyle = "#668782";
+  ctx.fillStyle = `rgba(${rgb},.72)`;
   ctx.fillRect(x - 23, y - 39, 46, 48);
-  ctx.fillStyle = "#b3c8a3";
+  ctx.fillStyle = `rgba(${rgb},.82)`;
   ctx.fillRect(x - 28, y - 44, 56, 7);
   ctx.fillRect(x - 25, y - 39, 7, 49);
   ctx.fillRect(x + 18, y - 39, 7, 49);
-  ctx.fillStyle = `rgba(79,218,218,${.42 + pulse * .32 + stormSurge})`;
+  ctx.fillStyle = `rgba(${rgb},${.42 + pulse * .32 + stormSurge})`;
   ctx.fillRect(x - 17, y - 32, 34, 39);
   ctx.save();
   ctx.beginPath(); ctx.rect(x - 13, y - 28, 26, 33); ctx.clip();
   const portalLight = ctx.createLinearGradient(x - 12, y - 28, x + 12, y + 6);
   portalLight.addColorStop(0, `rgba(207,255,203,${.52 + pulse * .22})`);
-  portalLight.addColorStop(.45, `rgba(50,173,190,${.8 + pulse * .15})`);
-  portalLight.addColorStop(1, "rgba(17,45,64,.94)");
+  portalLight.addColorStop(.45, `rgba(${rgb},${.8 + pulse * .15})`);
+  portalLight.addColorStop(1, `rgba(${rgb},.94)`);
   ctx.fillStyle = portalLight; ctx.fillRect(x - 13, y - 28, 26, 34);
   for (let ray = 0; ray < 6; ray += 1) {
     const offset = (now * .035 + ray * 13) % 38;
@@ -919,20 +922,20 @@ function drawPortal(x, y, cameraX, cameraY, now, conditions = worldConditions())
     const sx = x + Math.sin(now / (430 + spark * 19) + spark * 2.1) * (20 + (spark % 3) * 5);
     const sy = y + 10 - phase * (61 + (spark % 4) * 8);
     const size = 1 + ((spark + Math.floor(now / 300)) % 3 === 0 ? 1 : 0);
-    ctx.fillStyle = spark % 3 === 0 ? "rgba(231,249,182,.9)" : "rgba(129,244,230,.82)";
+    ctx.fillStyle = spark % 3 === 0 ? "rgba(231,249,182,.9)" : `rgba(${rgb},.82)`;
     ctx.fillRect(sx, sy, size, size);
   }
   ctx.fillStyle = `rgba(221,243,185,${.65 + pulse * .3})`;
   ctx.fillRect(x - 31, y - 45, 8, 10);
   ctx.fillRect(x + 23, y - 45, 8, 10);
-  ctx.fillStyle = `rgba(117,226,217,${.45 + pulse * .5})`;
+  ctx.fillStyle = `rgba(${rgb},${.45 + pulse * .5})`;
   ctx.fillRect(x - 32, y - 48, 10, 3); ctx.fillRect(x + 22, y - 48, 10, 3);
   ctx.restore();
   ctx.fillStyle = "#e7f3dd";
   ctx.font = "8px monospace";
   ctx.textAlign = "center";
-  ctx.fillText("PORTAL", x, y + 25);
-  ctx.fillText("E", x, y + 37);
+  ctx.fillText(`PORTAL ${String(state.regionIndex + 1).padStart(2, "0")}`, x, y + 25);
+  ctx.fillText("CRUZAR", x, y + 37);
 }
 
 function drawWeatherEffects(width, height, now, conditions) {
@@ -1082,6 +1085,11 @@ function updateCamera(viewWidth, viewHeight, dt) {
     const next = current + (target - current) * (1 - Math.exp(-8 * dt));
     return Math.round(Math.abs(target - next) < .08 ? target : next);
   };
+  if (!camera.follow) {
+    camera.x = Math.max(0, Math.min(Math.max(0, MAP_WIDTH - viewWidth), camera.x));
+    camera.y = Math.max(0, Math.min(Math.max(0, MAP_HEIGHT - viewHeight), camera.y));
+    return { x: camera.x, y: camera.y };
+  }
   if (!camera.initialized) {
     camera.x = Math.max(0, Math.min(MAP_WIDTH - viewWidth, state.player.x - viewWidth / 2));
     camera.y = Math.max(0, Math.min(MAP_HEIGHT - viewHeight, state.player.y - viewHeight / 2));
@@ -1218,7 +1226,8 @@ function drawMinimap() {
     mapCtx.fillStyle = "#07100b"; mapCtx.beginPath(); mapCtx.arc(x * sx, y * sy, radius + 1, 0, Math.PI * 2); mapCtx.fill();
     mapCtx.fillStyle = color; mapCtx.beginPath(); mapCtx.arc(x * sx, y * sy, radius, 0, Math.PI * 2); mapCtx.fill();
   };
-  dot(40 * TILE, 8 * TILE, "#4fd8db", 3);
+  const portal = regions[state.regionIndex].portal;
+  dot(portal.x * TILE, portal.y * TILE, `#${[...portal.rgb.split(",")].map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`, 3);
   dot(32 * TILE, 16 * TILE, "#a4c58b", 2.5);
   dot(47 * TILE, 18 * TILE, "#d4bb75", 2.5);
   for (const wild of state.worldDigimon) {
@@ -1265,7 +1274,7 @@ function drawWorld(now, dt = 1 / 60) {
   ][state.regionIndex].map((label) => window.dsoT?.(label) || label);
   drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
   drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
-  drawPortal(40 * TILE, 8 * TILE, cameraX, cameraY, now, conditions);
+  drawPortal(regions[state.regionIndex].portal, cameraX, cameraY, now, conditions);
   for (const item of deco) drawTree(item, cameraX, cameraY);
 
   for (const wild of state.worldDigimon) {
@@ -1615,39 +1624,46 @@ function moveWorldDigimon(dt, now) {
   }
 }
 
+function crossPortal(now) {
+  if (state.inCombat || state.dialogueOpen || now < state.portalTravelLockedUntil) return false;
+  const portal = regions[state.regionIndex].portal;
+  if (distanceTo(portal.x * TILE, portal.y * TILE) > 29) return false;
+  state.portalTravelLockedUntil = now + 1400;
+  pressed.clear();
+  state.regionIndex = (state.regionIndex + 1) % regions.length;
+  state.mapWaypoint = null;
+  state.player.moving = false;
+  updateRegionUI();
+  const arrivalPortal = regions[state.regionIndex].portal;
+  const exit = { x: arrivalPortal.arrivalX * TILE, y: arrivalPortal.arrivalY * TILE };
+  if (blocked(exit.x, exit.y)) {
+    let found = null;
+    for (let radius = 1; radius <= 5 && !found; radius += 1) {
+      for (let step = 0; step < 16; step += 1) {
+        const angle = step * Math.PI / 8;
+        const x = exit.x + Math.cos(angle) * radius * TILE;
+        const y = exit.y + Math.sin(angle) * radius * TILE;
+        if (!blocked(x, y)) { found = { x, y }; break; }
+      }
+    }
+    if (found) { exit.x = found.x; exit.y = found.y; }
+  }
+  state.player.x = exit.x;
+  state.player.y = exit.y;
+  state.player.direction = arrivalPortal.arrivalX < arrivalPortal.x ? "left"
+    : arrivalPortal.arrivalX > arrivalPortal.x ? "right"
+      : arrivalPortal.arrivalY < arrivalPortal.y ? "up" : "down";
+  camera.follow = true;
+  camera.initialized = false;
+  resetPartnerTrail();
+  showToastMessage(`Atravesaste el portal · ${regions[state.regionIndex].name}`);
+  saveProgress(false);
+  return true;
+}
+
 function interact() {
   if (state.dialogueOpen) { advanceDialogue(); return; }
   if (state.inCombat) return;
-  if (distanceTo(40 * TILE, 8 * TILE) < 82) {
-    pressed.clear();
-    state.regionIndex = (state.regionIndex + 1) % regions.length;
-    state.mapWaypoint = null;
-    state.player.moving = false;
-    state.player.direction = "down";
-    updateRegionUI();
-    // The arrival tile must be clear in every region. Keep a safety search as
-    // a guard against future decorations or building changes around the exit.
-    const exit = { x: 40 * TILE, y: 14 * TILE };
-    if (blocked(exit.x, exit.y)) {
-      let found = null;
-      for (let radius = 1; radius <= 5 && !found; radius += 1) {
-        for (let step = 0; step < 16; step += 1) {
-          const angle = step * Math.PI / 8;
-          const x = exit.x + Math.cos(angle) * radius * TILE;
-          const y = exit.y + Math.sin(angle) * radius * TILE;
-          if (!blocked(x, y)) { found = { x, y }; break; }
-        }
-      }
-      if (found) { exit.x = found.x; exit.y = found.y; }
-    }
-    state.player.x = exit.x;
-    state.player.y = exit.y;
-    camera.initialized = false;
-    resetPartnerTrail();
-    showToastMessage(`Entraste a ${regions[state.regionIndex].name}`);
-    saveProgress(false);
-    return;
-  }
   const wild = nearestWorldDigimon(108);
   if (wild) {
     openWildDialogue(wild);
@@ -1682,6 +1698,7 @@ function update(now) {
     if (nearby?.personality === "territorial") openCombat(nearby);
   }
   updatePartnerFollow(dt);
+  crossPortal(now);
   if (!state.inCombat && !state.dialogueOpen) window.dsoAccount?.publishPresence({
     x: state.player.x, y: state.player.y, regionIndex: state.regionIndex,
     lookId: state.player.lookId, direction: state.player.direction, partnerSpriteId: state.partnerId,
@@ -2065,6 +2082,12 @@ document.querySelector("[data-interact]").addEventListener("pointerdown", (event
 $("zoomOut").addEventListener("click", () => setWorldZoom(worldZoom - .25));
 $("zoomIn").addEventListener("click", () => setWorldZoom(worldZoom + .25));
 $("zoomReset").addEventListener("click", () => setWorldZoom(1));
+$("cameraFollow").addEventListener("click", () => {
+  camera.follow = true;
+  $("cameraFollow").setAttribute("aria-pressed", "true");
+  camera.initialized = false;
+  drawWorld(performance.now());
+});
 $("miniMap").addEventListener("click", (event) => {
   const rect = $("miniMapCanvas").getBoundingClientRect();
   const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
@@ -2077,7 +2100,15 @@ $("miniMap").addEventListener("click", (event) => {
 $("world").addEventListener("wheel", (event) => {
   if (state.inCombat) return;
   event.preventDefault();
-  setWorldZoom(worldZoom + (event.deltaY < 0 ? .25 : -.25));
+  if (event.ctrlKey || event.metaKey) {
+    setWorldZoom(worldZoom + (event.deltaY < 0 ? .25 : -.25));
+    return;
+  }
+  camera.follow = false;
+  $("cameraFollow").setAttribute("aria-pressed", "false");
+  camera.x += (event.deltaX || 0) / worldZoom;
+  camera.y += event.deltaY / worldZoom;
+  drawWorld(performance.now());
 }, { passive: false });
 
 $("playerName").addEventListener("input", (event) => {

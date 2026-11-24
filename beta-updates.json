@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.17",
+  "version": "0.1.0-beta.18",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.18-portals-and-world-scroll",
+      "date": "2026-11-23",
+      "type": "exploración",
+      "title": "Cruza portales distintos para cambiar de zona",
+      "body": "Ya no hace falta pulsar E: atraviesa el portal para viajar. Cada región tiene un portal con posición y color propios, y una llegada despejada al otro lado. La rueda desplaza la vista exterior; el botón ◎ vuelve a seguir a tu Tamer."
+    },
     {
       "id": "0.1.0-beta.17-world-presence-and-skills",
       "date": "2026-11-23",
