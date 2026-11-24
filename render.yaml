@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: digimon-story-beta-preview
+    name: digimon-story-online-beta
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
