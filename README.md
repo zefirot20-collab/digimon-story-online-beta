@@ -31,6 +31,7 @@ npm run inventory
 - `WASD` o flechas: mover al Tamer.
 - `E`: hablar con el Digimon cercano; el diálogo permite preguntar, conseguir pistas y proponer combate.
 - `F2`: mostrar cajas de sprite, anclas de dibujo y coordenadas de cámara.
+- `F3`: ver la máscara transitable del Nexo (verde: plataformas; rojo: puentes).
 - Los Digimon conversan entre sí y tienen conductas propias por zona.
 - El botón `♪` activa la banda sonora: exploración, combate y guardianes. La música empieza con el primer clic para respetar el bloqueo de autoplay del navegador.
 - Técnicas, pistas de historia, inventario y progreso se guardan localmente en este prototipo.

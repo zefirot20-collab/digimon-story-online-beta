@@ -114,6 +114,7 @@ let lastTick = performance.now();
 let lastAutoSave = performance.now();
 let saveToastTimer;
 let showSpriteDebug = false;
+let showHubCollisionDebug = false;
 const camera = { x: 0, y: 0, initialized: false, follow: true };
 let lastMinimapDraw = 0;
 const partnerWorld = { x: 0, y: 0, direction: "down", moving: false };
@@ -810,6 +811,39 @@ function drawHubForeground(cameraX, cameraY) {
     || !HUB_TOWN_GROUND_IMAGE.complete || !HUB_TOWN_GROUND_IMAGE.naturalWidth
     || !HUB_TOWN_FOREGROUND_IMAGE.complete || !HUB_TOWN_FOREGROUND_IMAGE.naturalWidth) return;
   ctx.drawImage(HUB_TOWN_FOREGROUND_IMAGE, HUB_TOWN.x - cameraX, HUB_TOWN.y - cameraY, HUB_TOWN.width, HUB_TOWN.height);
+}
+
+function drawHubCollisionDebug(cameraX, cameraY) {
+  if (!showHubCollisionDebug || !state.inHub || state.interiorIndex >= 0) return;
+  ctx.save();
+  ctx.fillStyle = "rgba(75,255,110,.24)";
+  ctx.strokeStyle = "rgba(102,255,130,.95)";
+  ctx.lineWidth = 1.5;
+  for (const polygon of HUB_WALK_SURFACES) {
+    ctx.beginPath();
+    polygon.forEach(([x,y], index) => {
+      const sx = HUB_TOWN.x + x * HUB_SCALE - cameraX;
+      const sy = HUB_TOWN.y + y * HUB_SCALE - cameraY;
+      if (index === 0) ctx.moveTo(sx,sy); else ctx.lineTo(sx,sy);
+    });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(255,74,74,.95)";
+  ctx.lineCap = "round";
+  for (const [ax,ay,bx,by,radius] of HUB_WALK_LINKS) {
+    ctx.lineWidth = radius * 2 * HUB_SCALE;
+    ctx.beginPath();
+    ctx.moveTo(HUB_TOWN.x + ax * HUB_SCALE - cameraX, HUB_TOWN.y + ay * HUB_SCALE - cameraY);
+    ctx.lineTo(HUB_TOWN.x + bx * HUB_SCALE - cameraX, HUB_TOWN.y + by * HUB_SCALE - cameraY);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#fff277";
+  ctx.beginPath(); ctx.arc(state.player.x - cameraX, state.player.y - cameraY, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(5,12,9,.88)";
+  ctx.fillRect(12,12,232,28);
+  ctx.fillStyle = "#eaf5dc"; ctx.font = "10px monospace"; ctx.textAlign = "left";
+  ctx.fillText("VERDE: PISO · ROJO: PUENTE · PUNTO: TAMER",20,30);
+  ctx.restore();
 }
 
 function drawHubTrain(now, cameraX, cameraY) {
@@ -1607,6 +1641,7 @@ function drawWorld(now, dt = 1 / 60) {
     }
   }
   drawHubForeground(cameraX, cameraY);
+  drawHubCollisionDebug(cameraX, cameraY);
   drawWeatherEffects(width, height, now, conditions);
   if (now - lastMinimapDraw > 100) { drawMinimap(); lastMinimapDraw = now; }
 
@@ -2598,6 +2633,12 @@ window.addEventListener("keydown", (event) => {
     if (IS_BETA_MODE) return;
     showSpriteDebug = !showSpriteDebug;
     showToastMessage(showSpriteDebug ? "Diagnóstico activo: caja roja, ancla amarilla y coordenadas de cámara." : "Diagnóstico oculto.");
+    return;
+  }
+  if (key === "f3") {
+    event.preventDefault();
+    showHubCollisionDebug = !showHubCollisionDebug;
+    showToastMessage(showHubCollisionDebug ? "Máscara del Nexo: verde piso, rojo puentes." : "Máscara del Nexo oculta.");
     return;
   }
   if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
