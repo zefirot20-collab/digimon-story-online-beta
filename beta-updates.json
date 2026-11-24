@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.32",
+  "version": "0.1.0-beta.33",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.33-single-hub-scene",
+      "date": "2026-11-24",
+      "type": "mundo y exploración",
+      "title": "Nexo Central ahora es un solo escenario",
+      "body": "El centro usa un único muelle de operaciones de Dawn: edificio, pasarelas y andén pertenecen a la misma escena y se recorren a pie. Quitamos el empalme entre el mercado del desierto y la estación sobre el agua. Reubicamos a los Tamers y las entradas para que puedas hablar con ellos y visitar sus servicios."
+    },
     {
       "id": "0.1.0-beta.32-hub-loading",
       "date": "2026-11-24",

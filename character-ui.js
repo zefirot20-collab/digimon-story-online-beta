@@ -7,7 +7,7 @@
     for (let index = 1; index <= count; index += 1) {
       const id = `npc-${category}-${String(index).padStart(2, "0")}`;
       const prefix = `./assets/characters/npc-candidates/${id}`;
-      looks.push({ id, game: "NPC · lámina aportada", name: `Candidato ${category === "fila-a" ? "A" : "B"}-${String(index).padStart(2, "0")}`, walk: `${prefix}-walk.png`, idle: `${prefix}-idle.png`, frameWidth: category === "fila-a" && (index === 4 || index === 5) ? 34 : 18, walkImage: new Image(), idleImage: new Image() });
+      looks.push({ id, game: "NPC · lámina aportada", name: `Candidato ${category === "fila-a" ? "A" : "B"}-${String(index).padStart(2, "0")}`, walk: `${prefix}-walk.png`, idle: `${prefix}-idle.png`, frameWidth: category === "fila-a" && (index === 4 || index === 5) ? 34 : 18, frameHeight: 34, walkImage: new Image(), idleImage: new Image() });
     }
   }
   for (const look of looks) { look.walkImage.src = look.walk; look.idleImage.src = look.idle; }
@@ -32,8 +32,9 @@
     g.fillStyle = "#0c1410";
     g.fillRect(0, 0, canvas.width, canvas.height);
     if (look.idleImage.complete && look.idleImage.naturalWidth) {
-      const size = Math.min(canvas.width - 10, canvas.height - 18);
-      g.drawImage(look.idleImage, (canvas.width - size) / 2, 4, size, size);
+      const height = Math.min(canvas.height - 18, canvas.width - 10);
+      const width = height * (look.frameWidth || 34) / (look.frameHeight || 34);
+      g.drawImage(look.idleImage, (canvas.width - width) / 2, 4, width, height);
     }
     g.fillStyle = "#edf0dd";
     g.font = "8px monospace";
