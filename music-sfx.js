@@ -52,19 +52,28 @@
   document.addEventListener("pointerdown", unlock, { once: true, capture: true });
   document.addEventListener("keydown", unlock, { once: true, capture: true });
 
-  function playTransient(name) {
+  const ELEMENT_AUDIO = {
+    Fuego: [175, "sawtooth", 1300], Agua: [280, "sine", 700], Planta: [390, "triangle", 1500],
+    Hielo: [740, "sine", 2700], Viento: [520, "triangle", 1900], Eléctrico: [980, "square", 3200],
+    Tierra: [105, "sawtooth", 520], Acero: [620, "square", 2400], Luz: [1250, "sine", 3600],
+    Oscuridad: [82, "sawtooth", 400], Nulo: [440, "triangle", 2100],
+  };
+
+  function playTransient(name, element = null) {
     if (!context) return;
     const now = context.currentTime;
-    const frequency = name === "critical" ? 190 : name === "guard" ? 230 : 135;
-    const endFrequency = name === "guard" ? 95 : 48;
-    const duration = name === "critical" ? .2 : .15;
+    const [elementFrequency, elementWave, noiseFrequency] = ELEMENT_AUDIO[element] || [0, "sine", 2200];
+    const frequency = elementFrequency || (name === "critical" ? 190 : name === "guard" ? 230 : 135);
+    const endFrequency = element ? Math.max(55, frequency * (element === "Luz" || element === "Hielo" ? .68 : .4))
+      : name === "guard" ? 95 : 48;
+    const duration = element ? .27 : name === "critical" ? .2 : .15;
     const oscillator = context.createOscillator();
     const body = context.createGain();
-    oscillator.type = "sine";
+    oscillator.type = element ? elementWave : "sine";
     oscillator.frequency.setValueAtTime(frequency, now);
     oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
     body.gain.setValueAtTime(.0001, now);
-    body.gain.exponentialRampToValueAtTime(name === "critical" ? 1.25 : 1.05, now + .008);
+    body.gain.exponentialRampToValueAtTime(name === "critical" ? 1.35 : element ? .95 : 1.05, now + .008);
     body.gain.exponentialRampToValueAtTime(.0001, now + duration);
     oscillator.connect(body);
     body.connect(master || context.destination);
@@ -80,7 +89,7 @@
     const snap = context.createGain();
     noise.buffer = noiseBuffer;
     filter.type = name === "guard" ? "lowpass" : "highpass";
-    filter.frequency.value = name === "critical" ? 3400 : name === "guard" ? 900 : 2200;
+    filter.frequency.value = name === "critical" ? 4000 : element ? noiseFrequency : name === "guard" ? 900 : 2200;
     snap.gain.setValueAtTime(name === "critical" ? .65 : .48, now);
     snap.gain.exponentialRampToValueAtTime(.0001, now + .045);
     noise.connect(filter);
@@ -145,19 +154,19 @@
     }
   }
 
-  async function play(name, synthesize = true) {
+  async function play(name, synthesize = true, element = null) {
     if (context) {
       if (context.state === "suspended") {
         try { await context.resume(); }
         catch (error) { console.warn("Audio de combate suspendido", error); return; }
       }
-      if (synthesize) playTransient(name);
+      if (synthesize) playTransient(name, element);
       if (playSample(name)) return;
       if (!pending.has(name)) {
         console.error(`No existe el sonido de combate «${name}»`);
         return;
       }
-      pending.get(name).then(() => play(name, false)).catch(() => {});
+      pending.get(name).then(() => play(name, false, element)).catch(() => {});
       return;
     }
     const audio = fallback.get(name);
@@ -180,5 +189,8 @@
   }
   testButton?.addEventListener("click", test);
   if (context) setButtonState("SFX…", "Cargando los efectos de combate");
-  window.dsoSfx = { play, unlock, test, ready: (name) => buffers.has(name) || fallback.has(name), pending };
+  function attack(element = "Nulo", critical = false) {
+    play(critical ? "critical" : "hit", true, element);
+  }
+  window.dsoSfx = { play, attack, unlock, test, ready: (name) => buffers.has(name) || fallback.has(name), pending };
 })();

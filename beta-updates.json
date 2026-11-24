@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.23",
+  "version": "0.1.0-beta.24",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.24-element-attack-effects",
+      "date": "2026-11-24",
+      "type": "combate y sonido",
+      "title": "Los ataques ahora cruzan la arena con su efecto elemental",
+      "body": "Cada técnica muestra un proyectil y un impacto con color y sonido por elemento. Los ataques básicos usan un corte físico; los críticos resaltan y la defensa genera un impacto de bloqueo."
+    },
     {
       "id": "0.1.0-beta.23-combat-sfx-level",
       "date": "2026-11-24",
