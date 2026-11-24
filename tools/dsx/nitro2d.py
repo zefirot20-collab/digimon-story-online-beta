@@ -105,6 +105,7 @@ class NCGR:
     tiles: List[bytes]
     raw: bytes = field(repr=False, default=b"")
     tile_index_scale: int = 2
+    tile_index_divisor: int = 1
 
     @property
     def tile_count(self) -> int:
@@ -135,11 +136,13 @@ def read_ncgr(data: bytes) -> NCGR:
         payload[i : i + tile_bytes]
         for i in range(0, len(payload) - tile_bytes + 1, tile_bytes)
     ]
-    # Digimon's 1D OAM tile names are stored in mapping units. The paired
-    # NCGR mapping field 0x20 uses two 32-byte units per parsed 8bpp tile;
-    # 0x30 uses four. The latter is required by the large multi-piece sprites.
+    # OAM names are mapping units for the regular 1D banks (0x20/0x30).
+    # Banks with mapping type 0 use the compact 8bpp tile index convention
+    # observed in Dawn/Dusk larvae: each parsed NCGR tile covers two names.
     tile_index_scale = 4 if mapping_type_1 >= 0x30 else 2
-    return NCGR(bpp=bpp, tiles=tiles, raw=data, tile_index_scale=tile_index_scale)
+    tile_index_divisor = 2 if mapping_type_1 == 0 else 1
+    return NCGR(bpp=bpp, tiles=tiles, raw=data, tile_index_scale=tile_index_scale,
+                tile_index_divisor=tile_index_divisor)
 
 
 # --------------------------------------------------------------------------- #
@@ -328,6 +331,7 @@ def draw_cell(
     colors_per_palette: int = 16,
     tile_order: str = "row",
     tile_index_scale: int | None = None,
+    tile_index_divisor: int | None = None,
 ) -> None:
     """Dibuja una celda sobre un canvas RGBA existente.
 
@@ -345,11 +349,11 @@ def draw_cell(
         is_8bpp = bool(obj.color_depth)
         base = obj.palette * colors_per_palette if not is_8bpp else 0
         index_scale = tile_index_scale if tile_index_scale is not None else ncgr.tile_index_scale
-        # In 8bpp OAM mapping, tile_index is measured in 32-byte units while
-        # NCGR exposes 64-byte tiles. Convert the OAM offset back to the
-        # NCGR tile index; multiplying makes later animation cels run past
-        # the end of the graphics bank and silently renders them transparent.
-        first_tile = obj.tile_index // (index_scale if is_8bpp else 1)
+        index_divisor = tile_index_divisor if tile_index_divisor is not None else ncgr.tile_index_divisor
+        if is_8bpp and index_divisor > 1:
+            first_tile = obj.tile_index // index_divisor
+        else:
+            first_tile = obj.tile_index * (index_scale if is_8bpp else 1)
         # Matriz completa del objeto (obj_w x obj_h) con índices de paleta.
         matrix_rows: List[List[int]] = [[0] * obj_w for _ in range(obj_h)]
         for ty in range(tiles_h):
@@ -413,6 +417,7 @@ def render_cells_sheet(
     scale: int = 1,
     tile_order: str = "row",
     tile_index_scale: int | None = None,
+    tile_index_divisor: int | None = None,
 ) -> Image.Image:
     """Rejilla de celdas con un único ancla compartida para todo el banco.
 
@@ -438,7 +443,8 @@ def render_cells_sheet(
     img = Image.new("RGBA", (columns * frame_size, rows * frame_size), (0, 0, 0, 0))
     for i, cell in enumerate(ncer.cells):
         frame = Image.new("RGBA", (frame_size, frame_size), (0, 0, 0, 0))
-        draw_cell(cell, ncgr, nclr, frame, origin, colors_per_palette, tile_order, tile_index_scale)
+        draw_cell(cell, ncgr, nclr, frame, origin, colors_per_palette, tile_order,
+                  tile_index_scale, tile_index_divisor)
         img.alpha_composite(frame, ((i % columns) * frame_size, (i // columns) * frame_size))
     if scale != 1:
         img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
