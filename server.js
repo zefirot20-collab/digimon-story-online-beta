@@ -163,6 +163,26 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === "/api/local-map-version") {
+    const remote = req.socket.remoteAddress || "";
+    const loopback = remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
+    if (process.env.NODE_ENV === "production" || !loopback || req.method !== "GET") {
+      res.writeHead(404, headers).end("Not found");
+      return;
+    }
+    const mapRoot = path.join(root, "assets", "world-maps");
+    const files = fs.existsSync(mapRoot) ? fs.readdirSync(mapRoot)
+      .filter((name) => /^(nexo-central|interior-(casa|taller)|field-(pradera|ruinas|bosque|puerto|ciudad)).*(\.png)$/.test(name))
+      .map((name) => {
+        const stat = fs.statSync(path.join(mapRoot, name));
+        return `${name}:${stat.size}:${stat.mtimeMs}`;
+      }).sort() : [];
+    const version = crypto.createHash("sha1").update(files.join("\n")).digest("hex");
+    res.writeHead(200, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ version }));
+    return;
+  }
+
   if (pathname === "/api/beta/updates") {
     fs.readFile(path.join(root, "beta-updates.json"), "utf8", (error, data) => {
       if (error) { res.writeHead(503, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }).end(JSON.stringify({ error: "updates_unavailable" })); return; }
@@ -194,10 +214,11 @@ const server = http.createServer(async (req, res) => {
     if (error) { res.writeHead(404, headers).end("Not found"); return; }
     const isHtml = path.extname(filePath) === ".html";
     const isCatalog = allowed === "/database/digimon_catalog.json";
+    const isRefreshableAsset = allowed.startsWith("/assets/world-maps/") || /\.(js|css)$/.test(allowed);
     res.writeHead(200, {
       ...headers,
       "Content-Type": mimeTypes[path.extname(filePath)] || "application/octet-stream",
-      "Cache-Control": isHtml || isCatalog ? "no-cache" : "public, max-age=3600",
+      "Cache-Control": isHtml || isCatalog || isRefreshableAsset ? "no-cache" : "public, max-age=3600",
     });
     res.end(req.method === "HEAD" ? undefined : data);
   });

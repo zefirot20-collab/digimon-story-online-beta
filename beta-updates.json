@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.40",
+  "version": "0.1.0-beta.41",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.41-map-cache-refresh",
+      "date": "2026-11-24",
+      "type": "mapa y exploración",
+      "title": "Mapas actualizados para los testers",
+      "body": "Publicamos la actualización del Nexo y renovamos la carga de mapas para que el navegador no conserve imágenes antiguas. Recarga el juego para recibir la versión nueva."
+    },
     {
       "id": "0.1.0-beta.40-combat-presence-chat",
       "date": "2026-11-24",
