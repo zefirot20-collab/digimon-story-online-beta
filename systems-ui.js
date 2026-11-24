@@ -5,37 +5,62 @@
   const BUILD_VERSION = document.querySelector('meta[name="dso-version"]')?.content || "";
   const CAPACITY = 24;
   const items = [
-    { id: "medpatch", name: "Parche de recuperación", category: "consumable", icon: "✚", rarity: "común", qty: 3, desc: "Restaura 30 HP al compañero fuera de combate.", action: "USAR" },
-    { id: "nano-cell", name: "Celda nano", category: "consumable", icon: "▣", rarity: "inusual", qty: 2, desc: "En combate, restaura 1 carga de datos y consume el turno del compañero.", action: "USAR" },
-    { id: "signal-residue", name: "Residuo de señal", category: "material", icon: "⌁", rarity: "inusual", qty: 0, desc: "Rastro de la transmisión anómala de Pradera de Datos. Iris necesita 3.", action: "DETALLES" },
+    { id: "medpatch", name: "Parche de recuperación", category: "consumable", icon: "✚", iconSrc: "assets/items/medpatch.png", rarity: "común", qty: 3, desc: "Restaura 30 HP al compañero fuera de combate.", action: "USAR" },
+    { id: "nano-cell", name: "Celda nano", category: "consumable", icon: "▣", iconSrc: "assets/items/nano-cell.png", rarity: "inusual", qty: 2, desc: "En combate, restaura 1 carga de datos y consume el turno del compañero.", action: "USAR" },
+    { id: "data-scanner", name: "Escáner de datos", category: "consumable", icon: "⌕", iconSrc: "assets/items/data-scanner.png", rarity: "inusual", qty: 0, desc: "En el campo, añade 50% de escaneo al Digimon salvaje cercano.", action: "USAR" },
+    { id: "data-bomb", name: "Bomba de datos", category: "consumable", icon: "✹", iconSrc: "assets/items/data-bomb.png", rarity: "raro", qty: 0, desc: "En combate, inflige 35 de daño eléctrico y consume el turno.", action: "USAR" },
+    { id: "field-serum", name: "Suero de campo", category: "consumable", icon: "⚗", iconSrc: "assets/items/field-serum.png", rarity: "inusual", qty: 0, desc: "Restaura 60 HP al compañero fuera de combate.", action: "USAR" },
+    { id: "bond-prism", name: "Prisma de vínculo", category: "consumable", icon: "◆", iconSrc: "assets/items/bond-prism.png", rarity: "raro", qty: 0, desc: "Aumenta 15 puntos el vínculo con tu compañero.", action: "USAR" },
+    { id: "tracking-beacon", name: "Baliza rastreadora", category: "consumable", icon: "⌖", iconSrc: "assets/items/tracking-beacon.png", rarity: "común", qty: 0, desc: "Marca al Digimon salvaje más cercano como destino en el minimapa.", action: "USAR" },
+    { id: "signal-residue", name: "Residuo de señal", category: "material", icon: "⌁", iconSrc: "assets/items/signal-residue.png", rarity: "inusual", qty: 0, desc: "Rastro de la transmisión anómala de Pradera de Datos. Iris necesita 3.", action: "DETALLES" },
     { id: "data-stabilizer", name: "Estabilizador de señal", category: "quest", icon: "◇", iconSrc: "assets/items/data-stabilizer.png", rarity: "épico", qty: 0, desc: "Actívalo en Pradera de Datos para hacer visible al Guardián de la Brecha.", action: "USAR" },
-    { id: "breach-core", name: "Núcleo de la brecha", category: "quest", icon: "✦", rarity: "legendario", qty: 0, desc: "Núcleo estabilizado del guardián. Prueba que la transmisión tenía un origen físico.", action: "DETALLES" },
-    { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", rarity: "inusual", qty: 12, desc: "Material para estabilizar señales y activar digievoluciones.", action: "DETALLES" },
-    { id: "kernel-chip", name: "Chip de Kernel", category: "material", icon: "▦", rarity: "raro", qty: 4, desc: "Componente recuperado de las Ruinas de Kernel.", action: "DETALLES" },
-    { id: "field-vest", name: "Chaleco de exploración", category: "equipment", icon: "⬡", rarity: "común", qty: 1, desc: "Chaleco ligero del Archivo. DEF +4.", action: "EQUIPAR", slot: "armor" },
+    { id: "breach-core", name: "Núcleo de la brecha", category: "quest", icon: "✦", iconSrc: "assets/items/breach-core.png", rarity: "legendario", qty: 0, desc: "Núcleo estabilizado del guardián. Prueba que la transmisión tenía un origen físico.", action: "DETALLES" },
+    { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", iconSrc: "assets/items/data-shard.png", rarity: "inusual", qty: 12, desc: "Material para estabilizar señales y activar digievoluciones.", action: "DETALLES" },
+    { id: "kernel-chip", name: "Chip de Kernel", category: "material", icon: "▦", iconSrc: "assets/items/kernel-chip.png", rarity: "raro", qty: 4, desc: "Componente recuperado de las Ruinas de Kernel.", action: "DETALLES" },
+    { id: "field-vest", name: "Chaleco de exploración", category: "equipment", icon: "⬡", iconSrc: "assets/items/field-vest.png", rarity: "común", qty: 1, desc: "Chaleco ligero del Archivo. DEF +4.", action: "EQUIPAR", slot: "armor" },
   ];
-  let save = { items: items.filter((item) => item.qty > 0), storage: [], scans: {}, ownedSpecies: [], equipment: {} };
+  let save = { items: items.filter((item) => item.qty > 0), storage: [], scans: {}, ownedSpecies: [], equipment: {}, migrations: [] };
   const shopCatalog = [
-    { id: "field-vest", name: "Chaleco de exploración", slot: "armor", icon: "⬡", rarity: "común", cost: null, bonus: { def: 4 }, desc: "Chaleco ligero del Archivo. DEF +4." },
-    { id: "kernel-blade", name: "Sable de Kernel", slot: "weapon", icon: "⚔", rarity: "raro", cost: 8, bonus: { atk: 8 }, desc: "Hoja de datos calibrada. ATQ +8." },
-    { id: "fiber-vest", name: "Armadura de fibra", slot: "armor", icon: "⬡", rarity: "inusual", cost: 8, bonus: { def: 8 }, desc: "Chaleco reforzado para exploración. DEF +8." },
-    { id: "rapid-boots", name: "Botas de impulso", slot: "boots", icon: "»", rarity: "inusual", cost: 6, bonus: { spd: 7 }, desc: "Ajuste de movimiento digital. VEL +7." },
+    { id: "field-vest", name: "Chaleco de exploración", slot: "armor", icon: "⬡", iconSrc: "assets/items/field-vest.png", rarity: "común", cost: null, bonus: { def: 4 }, desc: "Chaleco ligero del Archivo. DEF +4." },
+    { id: "kernel-blade", name: "Sable de Kernel", slot: "weapon", icon: "⚔", iconSrc: "assets/items/kernel-blade.png", rarity: "raro", cost: 8, bonus: { atk: 8 }, desc: "Hoja de datos calibrada. ATQ +8." },
+    { id: "fiber-vest", name: "Armadura de fibra", slot: "armor", icon: "⬡", iconSrc: "assets/items/fiber-vest.png", rarity: "inusual", cost: 8, bonus: { def: 8 }, desc: "Chaleco reforzado para exploración. DEF +8." },
+    { id: "rapid-boots", name: "Botas de impulso", slot: "boots", icon: "»", iconSrc: "assets/items/rapid-boots.png", rarity: "inusual", cost: 6, bonus: { spd: 7 }, desc: "Ajuste de movimiento digital. VEL +7." },
   ];
+  const supplyCatalog = [
+    { id: "data-scanner", cost: 4 }, { id: "data-bomb", cost: 5 }, { id: "field-serum", cost: 4 },
+    { id: "bond-prism", cost: 5 }, { id: "tracking-beacon", cost: 3 },
+  ].map(({ id, cost }) => ({ ...items.find((item) => item.id === id), cost }));
   let category = "all", selected = "medpatch", query = "";
   const storageTab = document.createElement("button"); storageTab.className = "inventory-tab"; storageTab.dataset.category = "storage"; storageTab.textContent = "Almacén"; document.querySelector(".inventory-tabs").append(storageTab);
   let loadedInventory = false;
   try {
     const stored = JSON.parse(localStorage.getItem(KEY));
-    if (stored && Array.isArray(stored.items)) { save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [], equipment: stored.equipment || {} }; loadedInventory = true; }
+    if (stored && Array.isArray(stored.items)) { save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [], equipment: stored.equipment || {}, migrations: Array.isArray(stored.migrations) ? stored.migrations : [] }; loadedInventory = true; }
   } catch (_) {}
   if (loadedInventory && ![...save.items, ...save.storage].some((item) => item.id === "nano-cell")) {
     const cell = items.find((item) => item.id === "nano-cell");
     (save.items.length < CAPACITY ? save.items : save.storage).push({ ...cell, qty: 1 });
   }
-  for (const item of [...save.items, ...save.storage]) if (item.id === "field-vest") {
-    item.desc = "Chaleco ligero del Archivo. DEF +4."; item.action = "EQUIPAR"; item.slot = "armor";
+  let newItemMigration = false;
+  if (!save.migrations.includes("pixel-items-v1")) {
+    for (const id of ["data-scanner", "data-bomb", "field-serum", "bond-prism", "tracking-beacon"]) {
+      if ([...save.items, ...save.storage].some((item) => item.id === id)) continue;
+      const source = items.find((item) => item.id === id);
+      (save.items.length < CAPACITY ? save.items : save.storage).push({ ...source, qty: 1 });
+      newItemMigration = true;
+    }
+    save.migrations.push("pixel-items-v1");
+  }
+  for (const item of [...save.items, ...save.storage]) {
+    const source = items.find((entry) => entry.id === item.id) || shopCatalog.find((entry) => entry.id === item.id);
+    if (!source) continue;
+    if (source.iconSrc) item.iconSrc = source.iconSrc;
+    if (source.category === "equipment" || shopCatalog.some((entry) => entry.id === item.id)) {
+      item.desc = source.desc; item.action = "EQUIPAR"; item.slot = source.slot;
+    }
   }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); window.dsoAccount?.scheduleSave(); } catch (_) {} };
+  if (newItemMigration || !loadedInventory) persist();
   window.dsoGetEquipmentBonuses = () => Object.values(save.equipment || {}).reduce((total, id) => {
     const gear = shopCatalog.find((item) => item.id === id); if (gear) for (const [stat, amount] of Object.entries(gear.bonus)) total[stat] = (total[stat] || 0) + amount;
     return total;
@@ -48,21 +73,30 @@
   };
   function renderShop() {
     const balance = window.dsoGetItemAmount("data-shard");
-    const bagFull = save.items.length >= CAPACITY;
     $("shopBalance").textContent = balance;
     const offers = $("shopOffers"); offers.replaceChildren();
-    for (const gear of shopCatalog.filter((item) => Number.isFinite(item.cost))) {
+    const catalog = [
+      ...shopCatalog.filter((item) => Number.isFinite(item.cost)).map((item) => ({ ...item, category: "equipment", action: "EQUIPAR" })),
+      ...supplyCatalog.map((item) => ({ ...item, category: "consumable", action: "USAR" })),
+    ];
+    for (const gear of catalog) {
       const card = document.createElement("article"); card.className = "shop-offer";
-      const icon = document.createElement("span"); icon.className = "shop-offer-icon"; icon.textContent = gear.icon;
+      const icon = document.createElement("span"); icon.className = "shop-offer-icon";
+      if (gear.iconSrc) { const image = document.createElement("img"); image.src = `./${gear.iconSrc}`; image.alt = ""; icon.append(image); }
+      else icon.textContent = gear.icon;
       const info = document.createElement("div"); info.className = "shop-offer-info";
       const title = document.createElement("strong"); title.textContent = gear.name;
-      const desc = document.createElement("p"); desc.textContent = `${gear.desc} · ${gear.slot.toUpperCase()}`;
+      const desc = document.createElement("p"); desc.textContent = gear.category === "equipment" ? `${gear.desc} · ${gear.slot.toUpperCase()}` : gear.desc;
       info.append(title, desc);
+      const existing = save.items.find((item) => item.id === gear.id);
+      const bagFull = !existing && save.items.length >= CAPACITY;
       const button = document.createElement("button"); button.type = "button"; button.textContent = bagFull ? "MOCHILA LLENA" : `COMPRAR · ${gear.cost} ◈`; button.disabled = bagFull || balance < gear.cost;
       button.addEventListener("click", () => {
-        if (save.items.length >= CAPACITY) { $("shopStatus").textContent = "Libera un espacio de mochila antes de comprar."; return; }
+        const owned = save.items.find((item) => item.id === gear.id);
+        if (!owned && save.items.length >= CAPACITY) { $("shopStatus").textContent = "Libera un espacio de mochila antes de comprar."; return; }
         if (!window.dsoConsumeMaterials?.({ "data-shard": gear.cost })) { $("shopStatus").textContent = "No tienes suficientes fragmentos de datos."; return; }
-        save.items.push({ id: gear.id, name: gear.name, category: "equipment", icon: gear.icon, rarity: gear.rarity, qty: 1, desc: gear.desc, action: "EQUIPAR", slot: gear.slot });
+        if (owned && gear.category === "consumable") owned.qty += 1;
+        else save.items.push({ id: gear.id, name: gear.name, category: gear.category, icon: gear.icon, iconSrc: gear.iconSrc, rarity: gear.rarity, qty: 1, desc: gear.desc, action: gear.action, slot: gear.slot });
         persist(); renderShop(); renderInventory(); $("shopStatus").textContent = `${gear.name} guardado en el inventario.`;
       });
       card.append(icon, info, button); offers.append(card);
@@ -70,6 +104,7 @@
   }
   window.dsoOpenShop = () => { renderShop(); modalOpen($("shopModal")); };
   const hasEgg = (speciesId) => [...save.items, ...save.storage].some((item) => item.speciesId === speciesId && item.category === "digiegg");
+  window.dsoHasSpeciesEgg = hasEgg;
   window.dsoEnsureStarterSpecies = (speciesId) => {
     if (speciesId && !save.ownedSpecies.includes(speciesId)) { save.ownedSpecies.push(speciesId); persist(); }
   };
@@ -218,11 +253,18 @@
       $("inventoryHint").textContent = `${item.speciesName} eclosionó y se sumó a tu colección.`;
       return;
     }
-    if (["medpatch", "nano-cell", "data-stabilizer"].includes(item?.id) && item.qty > 0) {
+    if (["medpatch", "nano-cell", "data-stabilizer", "data-scanner", "data-bomb", "field-serum", "bond-prism", "tracking-beacon"].includes(item?.id) && item.qty > 0) {
       if (window.dsoUseItem?.(item.id)) { item.qty -= 1; if (!item.qty) save.items = save.items.filter((i) => i.id !== id); persist(); renderInventory(); }
-      else $("inventoryHint").textContent = item.id === "medpatch" ? "El parche no se usa durante un combate ni con HP completo."
-        : item.id === "nano-cell" ? "La celda solo sirve durante un combate y si falta carga de datos."
-          : "El estabilizador solo responde en Pradera de Datos, después de calibrarlo y fuera de combate.";
+      else $("inventoryHint").textContent = ({
+        medpatch: "El parche no se usa durante un combate ni con HP completo.",
+        "nano-cell": "La celda solo sirve durante un combate y si falta carga de datos.",
+        "data-stabilizer": "El estabilizador solo responde en Pradera de Datos, después de calibrarlo y fuera de combate.",
+        "data-scanner": "Acércate a un Digimon salvaje no registrado y usa el escáner fuera de combate.",
+        "data-bomb": "La bomba solo se puede usar durante un combate.",
+        "field-serum": "El suero no se usa durante un combate ni con HP completo.",
+        "bond-prism": "El prisma no se usa durante un combate ni con el vínculo al máximo.",
+        "tracking-beacon": "La baliza solo puede rastrear un Digimon cercano fuera de combate.",
+      })[item.id];
     } else $("inventoryHint").textContent = "Este objeto aún no tiene una acción de juego asignada.";
   });
   $("depositMaterials").addEventListener("click", () => {

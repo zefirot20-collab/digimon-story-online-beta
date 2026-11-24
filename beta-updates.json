@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.57",
+  "version": "0.1.0-beta.58",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.58-pixel-items",
+      "date": "2026-11-24",
+      "type": "inventario y equipo",
+      "title": "Pixel art para los objetos y nuevos suministros",
+      "body": "El inventario y la tienda ahora muestran iconos pixel art propios para consumibles, materiales y equipo. Llegan el Escáner de datos, la Bomba de datos, el Suero de campo, el Prisma de vínculo y la Baliza rastreadora, cada uno con un uso en exploración o combate. Los Digieggs mantienen sus iconos elementales."
+    },
     {
       "id": "0.1.0-beta.57-story-and-zones",
       "date": "2026-11-24",

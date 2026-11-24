@@ -686,6 +686,37 @@ window.dsoUseItem = (itemId) => {
     state.energy = Math.min(3, state.energy + 1);
     updateCombatUI(); enemyTurn("Celda nano usada · +1 carga de datos."); return true;
   }
+  if (itemId === "field-serum") {
+    if (state.inCombat || state.partnerHp >= 100) return false;
+    state.partnerHp = Math.min(100, state.partnerHp + 60);
+    updateProgressUI(); saveProgress(false); showToastMessage("Suero de campo · +60 HP"); return true;
+  }
+  if (itemId === "bond-prism") {
+    if (state.inCombat || state.bond >= 100) return false;
+    state.bond = Math.min(100, state.bond + 15);
+    updateProgressUI(); saveProgress(false); showToastMessage("Prisma de vínculo · +15 de vínculo"); return true;
+  }
+  if (itemId === "data-scanner") {
+    if (state.inCombat || state.inHub) return false;
+    const wild = nearestWorldDigimon(450);
+    const species = wild && digimonRecord(spriteById.get(wild.spriteId));
+    if (!species || window.dsoIsSpeciesOwned?.(species.id) || window.dsoHasSpeciesEgg?.(species.id)) return false;
+    const result = window.dsoAwardDigimonScan?.(species);
+    if (!result) return false;
+    showToastMessage(`Escáner usado · ${result}`); return true;
+  }
+  if (itemId === "tracking-beacon") {
+    if (state.inCombat || state.inHub) return false;
+    const wild = nearestWorldDigimon(900);
+    if (!wild) return false;
+    state.mapWaypoint = { x: wild.x, y: wild.y };
+    showToastMessage(`Baliza fijada · ${digimonDisplayName(spriteById.get(wild.spriteId))} marcado en el minimapa.`);
+    return true;
+  }
+  if (itemId === "data-bomb") {
+    if (!state.inCombat || state.combatBusy) return false;
+    useDataBomb(); return true;
+  }
   if (itemId === "data-stabilizer") {
     if (state.inCombat || state.inHub || state.regionIndex !== 0 || state.storyStage !== 2) return false;
     state.storyStage = 3;
@@ -696,6 +727,32 @@ window.dsoUseItem = (itemId) => {
   }
   return false;
 };
+
+function useDataBomb() {
+  state.combatBusy = true;
+  setCombatActions(true);
+  $("turnLabel").textContent = "OBJETO · BOMBA DE DATOS";
+  $("combatLog").textContent = "El Tamer lanza una bomba de datos cargada con electricidad.";
+  window.dsoSfx?.attackWindup("Eléctrico");
+  animateOnce($("battlePartnerSprite"), "action");
+  playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "attack", 430);
+  const matchup = calculateDamage(35, state.partnerAttribute, state.enemyAttribute,
+    "Eléctrico", state.enemyWeakElement, state.enemyResistElement);
+  const effectDuration = launchAttackEffect(combatSprite("ally"), $("enemyVisual"), "Eléctrico", false, false, 35, matchup.combined);
+  setTimeout(async () => {
+    if (!state.inCombat) return;
+    const damage = matchup.damage;
+    state.enemyHp = Math.max(0, state.enemyHp - damage);
+    updateCombatUI(); window.dsoSfx?.attack("Eléctrico");
+    popDamage("enemy", damage);
+    showCombatBadge($("enemyVisual"), matchup.combined, { element: "Eléctrico" });
+    $("combatLog").textContent = `Bomba de datos · ${damage} de daño eléctrico${matchup.elemental > 1 ? " · debilidad explotada" : ""}.`;
+    if (state.enemyHp <= 0) {
+      $("turnLabel").textContent = "VICTORIA";
+      await playDataAbsorption(); closeCombat(true, true);
+    } else enemyTurn("El rival responde al ataque del objeto.");
+  }, Math.max(430, effectDuration));
+}
 
 function updateProgressUI() {
   $("objectiveCount").textContent = Math.min(regions.length, state.objective);

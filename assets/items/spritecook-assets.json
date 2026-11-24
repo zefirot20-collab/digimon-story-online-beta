@@ -12,5 +12,163 @@
       "height": 64,
       "label": "Estabilizador de señal · icono de inventario"
     }
+  ],
+  "sheets": [
+    {
+      "tool": "SpriteCook",
+      "projectId": "a041a620-f94b-42c3-868a-0098716725cc",
+      "assetId": "33719161-ecd9-4b83-a28f-3dd3e7ba0af3",
+      "jobId": "994211a0-0ad6-4f04-ae3f-bfa1d612604f",
+      "file": "assets/items/item-icons-source.png",
+      "sha256": "baab48d6aba5d739644188c2bb03df8de4c2abe38449edd3c1e53286a12030fb",
+      "width": 128,
+      "height": 128
+    }
+  ],
+  "slices": [
+    {
+      "itemId": "medpatch",
+      "file": "assets/items/medpatch.png",
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "sha256": "c5ef982caa2dce022232a6d593d1689c863bd97124cc8f71dc3dd9d6d62d453e"
+    },
+    {
+      "itemId": "nano-cell",
+      "file": "assets/items/nano-cell.png",
+      "x": 32,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "sha256": "3f361efe9bc8d305472e2b0145d6cb2e27741f02221befa8a9161242f325f546"
+    },
+    {
+      "itemId": "signal-residue",
+      "file": "assets/items/signal-residue.png",
+      "x": 64,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "sha256": "c8abf7d753325df72c2b73b226ea73375f544174aa9c0a9ca3ee835040b1a0bc"
+    },
+    {
+      "itemId": "breach-core",
+      "file": "assets/items/breach-core.png",
+      "x": 96,
+      "y": 0,
+      "width": 32,
+      "height": 32,
+      "sha256": "857076c65d36c378852462bdc9d0ab4cf94da045d36e97967421c24ee2fd8c2c"
+    },
+    {
+      "itemId": "data-shard",
+      "file": "assets/items/data-shard.png",
+      "x": 0,
+      "y": 32,
+      "width": 32,
+      "height": 32,
+      "sha256": "e4552e6410df31f0c1f551173da87e5cd7656780eaa00bba6cebadde2a2ac677"
+    },
+    {
+      "itemId": "kernel-chip",
+      "file": "assets/items/kernel-chip.png",
+      "x": 32,
+      "y": 32,
+      "width": 32,
+      "height": 32,
+      "sha256": "68f5cba07d81ff61d49c2b1dcd9a26a24dc82cabe680fa025b9ba5c3a359a740"
+    },
+    {
+      "itemId": "field-vest",
+      "file": "assets/items/field-vest.png",
+      "x": 64,
+      "y": 32,
+      "width": 32,
+      "height": 32,
+      "sha256": "a9904c7c7b4c564de679d7df5a330649573f578802b272d51fce9e2af6c60cbb"
+    },
+    {
+      "itemId": "kernel-blade",
+      "file": "assets/items/kernel-blade.png",
+      "x": 96,
+      "y": 32,
+      "width": 32,
+      "height": 32,
+      "sha256": "e9d5437ab504c25b7b5f5cb6595025d30ebd84715b3028a2fa017981b927d4fc"
+    },
+    {
+      "itemId": "fiber-vest",
+      "file": "assets/items/fiber-vest.png",
+      "x": 0,
+      "y": 64,
+      "width": 32,
+      "height": 32,
+      "sha256": "29b9cd178b1160bb85941961a1a4730a13a5241616af77c09e8056194a228012"
+    },
+    {
+      "itemId": "rapid-boots",
+      "file": "assets/items/rapid-boots.png",
+      "x": 32,
+      "y": 64,
+      "width": 32,
+      "height": 32,
+      "sha256": "0029fd6e056fdf88cd4558772d6d5b1da9e64e96f2c5309502ec5e6ad6f7a526"
+    },
+    {
+      "itemId": "data-scanner",
+      "file": "assets/items/data-scanner.png",
+      "x": 64,
+      "y": 64,
+      "width": 32,
+      "height": 32,
+      "sha256": "c060431539cbeb844dd404e3dbf2ce9dc5f798bc2efca50526630239f6a4b3ed"
+    },
+    {
+      "itemId": "data-bomb",
+      "file": "assets/items/data-bomb.png",
+      "x": 96,
+      "y": 64,
+      "width": 32,
+      "height": 32,
+      "sha256": "d27889c7b798624dbd49c23d056da3b878d094d47354022cf30879838c6bf233"
+    },
+    {
+      "itemId": "field-serum",
+      "file": "assets/items/field-serum.png",
+      "x": 0,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "sha256": "5d39eebeaedee96ba204c80b5271dca7e442805b1439c7b4af4142ff908010cb"
+    },
+    {
+      "itemId": "bond-prism",
+      "file": "assets/items/bond-prism.png",
+      "x": 32,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "sha256": "bf1e3cd9fe733b35461edb2789593050a32085f6e151425a793f4e05c7b04412"
+    },
+    {
+      "itemId": "data-stabilizer",
+      "file": "assets/items/data-stabilizer.png",
+      "x": 64,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "sha256": "dacb0996e5ba866a88570da248dfb3e6e71f576b4f6f0e6ecf0a89d01bab8ad7"
+    },
+    {
+      "itemId": "tracking-beacon",
+      "file": "assets/items/tracking-beacon.png",
+      "x": 96,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "sha256": "890c9165d61a8812306ec46652d9ade4b0b88b13c0dec11dc3a323d6bf5b5c9c"
+    }
   ]
 }
