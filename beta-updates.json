@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.24",
+  "version": "0.1.0-beta.25",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.25-slower-combat-effects",
+      "date": "2026-11-24",
+      "type": "combate y animación",
+      "title": "Las técnicas tienen un recorrido más claro",
+      "body": "Los proyectiles elementales avanzan a velocidad constante y el daño se aplica cuando alcanzan al rival. Los ataques básicos siguen siendo más rápidos que las técnicas cargadas."
+    },
     {
       "id": "0.1.0-beta.24-element-attack-effects",
       "date": "2026-11-24",

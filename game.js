@@ -1773,13 +1773,16 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
   projectile.style.left = `${startX}px`;
   projectile.style.top = `${startY}px`;
   arena.append(projectile);
-  const duration = Math.max(210, Math.min(460, Math.hypot(endX - startX, endY - startY) * .48));
+  const travelDistance = Math.hypot(endX - startX, endY - startY);
+  const duration = element === "Físico"
+    ? Math.max(520, Math.min(780, travelDistance * .9))
+    : Math.max(820, Math.min(1280, travelDistance * 1.55));
   projectile.animate([
     { transform: "translate(-50%,-50%) scale(.38) rotate(-24deg)", opacity: 0, offset: 0 },
     { transform: "translate(-50%,-50%) scale(1.12) rotate(0deg)", opacity: 1, offset: .2 },
     { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(${critical ? 1.35 : .92}) rotate(34deg)`, opacity: 1, offset: .86 },
     { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(.55) rotate(52deg)`, opacity: 0, offset: 1 },
-  ], { duration, easing: "cubic-bezier(.18,.68,.26,1)", fill: "forwards" }).onfinish = () => {
+  ], { duration, easing: "linear", fill: "forwards" }).onfinish = () => {
     projectile.remove();
     const impact = document.createElement("span");
     impact.className = `attack-impact${guarded ? " guarded" : ""}${critical ? " critical" : ""}`;
@@ -1799,6 +1802,7 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
     }
     setTimeout(() => impact.remove(), 650);
   };
+  return duration;
 }
 
 function playCombatAnimation(id, element, semantic, duration = 600) {
@@ -1972,6 +1976,8 @@ function enemyTurn(text) {
   $("combatLog").textContent = text;
   animateOnce($("enemyVisual"), "action");
   const attackDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "attack", 450);
+  const enemyEffectDuration = launchAttackEffect($("enemyVisual"), document.querySelector(".battle-avatar"), state.enemyAttackElement || "Físico", false, state.guarding);
+  const impactDelay = Math.max(enemyEffectDuration, Math.round(attackDuration * .52));
   setTimeout(() => {
     if (!state.inCombat) return;
     const enemySpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
@@ -1985,7 +1991,6 @@ function enemyTurn(text) {
     const damage = guarded ? Math.max(1, Math.round(attackMatchup.damage * .5)) : attackMatchup.damage;
     if (guarded) window.dsoSfx?.play("guard");
     else window.dsoSfx?.attack(state.enemyAttackElement || "Físico");
-    launchAttackEffect($("enemyVisual"), document.querySelector(".battle-avatar"), state.enemyAttackElement || "Físico", false, guarded);
     let partnerHurtDuration = 0;
     if (!guarded) {
       animateOnce(document.querySelector(".battle-avatar"), "damaged");
@@ -2012,7 +2017,7 @@ function enemyTurn(text) {
       state.combatBusy = false;
       setCombatActions(false);
     }, Math.max(120, partnerHurtDuration));
-  }, Math.round(attackDuration * .68));
+  }, impactDelay);
 }
 
 function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
@@ -2054,8 +2059,8 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   const damage = matchup.damage;
   animateOnce(document.querySelector(".battle-avatar"), skill ? "skill" : "action");
   const partnerAttackDuration = playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "attack", 500);
-  const impactDelay = Math.max(160, Math.round(partnerAttackDuration * .48));
-  launchAttackEffect(document.querySelector(".battle-avatar"), $("enemyVisual"), skill ? moveElement : "Físico", critical);
+  const effectDuration = launchAttackEffect(document.querySelector(".battle-avatar"), $("enemyVisual"), skill ? moveElement : "Físico", critical);
+  const impactDelay = Math.max(effectDuration, Math.round(partnerAttackDuration * .52));
   setTimeout(() => {
     if (!state.inCombat) return;
     window.dsoSfx?.attack(skill ? moveElement : "Físico", critical);
