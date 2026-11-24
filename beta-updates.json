@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.6",
+  "version": "0.1.0-beta.7",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.7-music-toggle",
+      "date": "2026-11-23",
+      "type": "arreglo de audio",
+      "title": "La música vuelve a activarse correctamente",
+      "body": "Corregimos el fundido de salida para que no pause la pista después de volver a activar la música. También ignoramos los inicios de audio que terminan tarde si ya cambiaste de pista o la apagaste."
+    },
     {
       "id": "0.1.0-beta.6-sprite-mapping",
       "date": "2026-11-23",
