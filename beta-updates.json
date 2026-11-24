@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.30",
+  "version": "0.1.0-beta.31",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.31-hub-map-cache",
+      "date": "2026-11-24",
+      "type": "corrección de mapas",
+      "title": "Recarga del escenario del Nexo Central",
+      "body": "Se renovaron las rutas de las imágenes de la plaza, andén e interiores para evitar que el navegador reutilice una respuesta vacía anterior. La app registra en consola si no puede cargar alguno de los mapas."
+    },
     {
       "id": "0.1.0-beta.30-hub-map-assets",
       "date": "2026-11-24",

@@ -13,9 +13,15 @@ const HUB_INTERIOR_MAP = { x: 680, y: 608, width: 768 * HUB_SCALE, height: 384 *
 const HUB_SPAWN = { x: HUB_TOWN.x + 382 * HUB_SCALE, y: HUB_TOWN.y + 220 * HUB_SCALE };
 const HUB_TRAIN = { x: HUB_STATION.x + 624 * HUB_SCALE, y: HUB_STATION.y + 239 * HUB_SCALE };
 const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light: "#245a61", dark: "#0c242d", path: "#4a6e6a", stone: "#71918a", accent: "#74e4db", sky: "#71c9fa" };
-const HUB_TOWN_IMAGE = new Image(); HUB_TOWN_IMAGE.src = "./assets/world-maps/plaza-de-tamers.png";
-const HUB_STATION_IMAGE = new Image(); HUB_STATION_IMAGE.src = "./assets/world-maps/nexo-central.png";
-const HUB_INTERIOR_IMAGES = ["./assets/world-maps/interior-casa.png", "./assets/world-maps/interior-taller.png"].map((src) => { const image = new Image(); image.src = src; return image; });
+function loadHubMapImage(filename) {
+  const image = new Image();
+  image.onerror = () => console.error(`[Nexo Central] No se pudo cargar /assets/world-maps/${filename}`);
+  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.31`;
+  return image;
+}
+const HUB_TOWN_IMAGE = loadHubMapImage("plaza-de-tamers.png");
+const HUB_STATION_IMAGE = loadHubMapImage("nexo-central.png");
+const HUB_INTERIOR_IMAGES = [loadHubMapImage("interior-casa.png"), loadHubMapImage("interior-taller.png")];
 const HUB_HOUSES = [
   { id: "residence", name: "CASA DE TAMERS", role: "VIVIENDA", x: HUB_TOWN.x + 145 * HUB_SCALE, y: HUB_TOWN.y + 300 * HUB_SCALE, interior: 0 },
   { id: "armory", name: "ARMERÍA Y TALLER", role: "EQUIPO", x: HUB_TOWN.x + 630 * HUB_SCALE, y: HUB_TOWN.y + 300 * HUB_SCALE, interior: 1 },
