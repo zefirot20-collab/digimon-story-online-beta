@@ -73,13 +73,19 @@ async function getSession(req) {
 }
 
 function rateLimited(req) {
-  const key = req.socket.remoteAddress || "unknown";
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const key = forwarded || req.socket.remoteAddress || "unknown";
   const cutoff = Date.now() - 15 * 60_000;
   const recent = (loginAttempts.get(key) || []).filter((time) => time > cutoff);
   if (recent.length >= 10) { loginAttempts.set(key, recent); return true; }
   recent.push(Date.now());
   loginAttempts.set(key, recent);
   return false;
+}
+
+function clearRateLimit(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  loginAttempts.delete(forwarded || req.socket.remoteAddress || "unknown");
 }
 
 async function startSession(res, userId) {
@@ -116,7 +122,7 @@ async function handle(req, res, pathname) {
         "INSERT INTO tamers (id, username, username_key, password_salt, password_hash) VALUES ($1, $2, $3, $4, $5) RETURNING id, username",
         [id, username, usernameKey, salt, hash],
       );
-      loginAttempts.delete(req.socket.remoteAddress || "unknown");
+      clearRateLimit(req);
       await startSession(res, id);
       sessionCache.set(tokenHash(cookie({ headers: { cookie: res.getHeader("Set-Cookie") } }, "dso_session")), {
         user: { id, username }, until: Date.now() + 15_000,
@@ -140,7 +146,7 @@ async function handle(req, res, pathname) {
       if (!account || expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
         send(res, 401, { error: "Usuario o contraseña incorrectos." }); return;
       }
-      loginAttempts.delete(req.socket.remoteAddress || "unknown");
+      clearRateLimit(req);
       const oldToken = cookie(req, "dso_session");
       if (oldToken) await pool.query("DELETE FROM tamer_sessions WHERE token_hash = $1", [tokenHash(oldToken)]);
       await startSession(res, account.id);

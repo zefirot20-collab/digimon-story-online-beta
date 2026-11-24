@@ -128,6 +128,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   const accountPagePaths = new Set(["/account", "/account.js", "/styles.css"]);
+  const sessionOptionalPaths = new Set(["/api/beta/updates"]);
   if (pathname === "/account" && (req.method === "GET" || req.method === "HEAD")) {
     if (betaMode && await accounts.getSession(req)) {
       res.writeHead(303, { ...headers, Location: "/", "Cache-Control": "no-store" }).end();
@@ -148,7 +149,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (betaMode && !accountPagePaths.has(pathname) && !await accounts.getSession(req)) {
+  if (betaMode && !accountPagePaths.has(pathname) && !sessionOptionalPaths.has(pathname) && !await accounts.getSession(req)) {
     res.writeHead(303, { ...headers, Location: "/account", "Cache-Control": "no-store" }).end();
     return;
   }

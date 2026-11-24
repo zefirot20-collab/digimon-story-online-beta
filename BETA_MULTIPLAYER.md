@@ -16,7 +16,7 @@ La restricción del roster es una regla de interfaz del prototipo; no es control
 
 ## Antes de invitar testers
 
-1. Sincronizar en Render la Blueprint del repo privado para crear el servicio web y PostgreSQL. El servicio web sigue en plan gratuito; la base está configurada en el plan persistente más pequeño. Render apaga el servicio web gratuito tras 15 minutos sin actividad entrante y volver a iniciarlo puede tardar alrededor de un minuto.
+1. Sincronizar en Render la Blueprint del repo privado para crear el servicio web y conectar PostgreSQL. La base beta usa el plan gratuito: tiene 1 GB y Render la elimina a los 30 días si no se actualiza a un plan pago. El servicio web gratuito se suspende tras 15 minutos sin actividad entrante y puede tardar alrededor de un minuto en reactivarse.
 2. Probar el duelo por invitación en dos navegadores, incluyendo turnos simultáneos, victoria, empate, doble participación, desconexión y expiración.
 3. Añadir expiración clara y reconexión durante un margen de gracia.
 4. Si se agregan ranking o progreso PvP, guardar resultados en una base de datos y validar roster contra perfiles remotos.

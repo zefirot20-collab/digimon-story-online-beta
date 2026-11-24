@@ -33,6 +33,7 @@
   }
 
   async function load() {
+    if (window.DSO_RUNTIME?.betaMode === false) return true;
     try {
       const { user } = await request("/api/auth/me");
       const name = document.getElementById("accountName");
@@ -48,6 +49,7 @@
   }
 
   async function flush() {
+    if (window.DSO_RUNTIME?.betaMode === false) return;
     clearTimeout(pendingSave);
     pendingSave = 0;
     const save = currentSave();
@@ -65,6 +67,7 @@
   }
 
   function scheduleSave() {
+    if (window.DSO_RUNTIME?.betaMode === false) return;
     clearTimeout(pendingSave);
     pendingSave = setTimeout(flush, 1200);
   }
