@@ -12,6 +12,7 @@ COPY assets/battle-stages ./assets/battle-stages
 COPY assets/characters ./assets/characters
 COPY assets/digieggs ./assets/digieggs
 COPY assets/music ./assets/music
+COPY assets/world-maps ./assets/world-maps
 COPY assets/sheets_rebuilt ./assets/sheets_rebuilt
 COPY assets/sprite-manifest.json assets/LICENSES.json ./assets/
 COPY database/digimon_catalog.json ./database/digimon_catalog.json

@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.29",
+  "version": "0.1.0-beta.30",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.30-hub-map-assets",
+      "date": "2026-11-24",
+      "type": "corrección de mapas",
+      "title": "El Nexo Central ahora carga sus mapas completos",
+      "body": "Se corrigió la publicación del escenario: la imagen de la plaza, el andén y los interiores ya se incluyen en la aplicación de beta. Si aún ves el fondo vacío, recarga la página para descargar esta versión."
+    },
     {
       "id": "0.1.0-beta.29-central-town",
       "date": "2026-11-24",
