@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.36",
+  "version": "0.1.0-beta.37",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.37-tamer-foot-anchor",
+      "date": "2026-11-24",
+      "type": "exploración y movimiento",
+      "title": "Los pies del Tamer coinciden con su punto de apoyo",
+      "body": "Alineamos el sprite y su nombre con el punto que usa el movimiento para comprobar el suelo. Al cruzar las pasarelas, el Tamer queda centrado sobre las tablas."
+    },
     {
       "id": "0.1.0-beta.36-walkway-collision-alignment",
       "date": "2026-11-24",

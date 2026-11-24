@@ -1365,13 +1365,13 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
     const row = Math.min(directionRow, rows - 1);
     const drawHeight = 42, drawWidth = drawHeight * cell / cellHeight;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(walk, frame * cell, row * cellHeight, cell, cellHeight, x - drawWidth / 2, y - drawHeight + 5, drawWidth, drawHeight);
+    ctx.drawImage(walk, frame * cell, row * cellHeight, cell, cellHeight, x - drawWidth / 2, y - drawHeight, drawWidth, drawHeight);
     ctx.fillStyle = "#edf1df";
     ctx.font = "9px monospace";
     ctx.textAlign = "center";
-    if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 59); }
+    if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 64); }
     ctx.fillStyle = isOwner ? "#fff0bb" : "#edf1df"; ctx.font = "9px monospace";
-    ctx.fillText(name.toUpperCase(), x, y - 47);
+    ctx.fillText(name.toUpperCase(), x, y - 52);
     return;
   }
   ctx.save();
