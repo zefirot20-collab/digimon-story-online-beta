@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.47",
+  "version": "0.1.0-beta.48",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.48-casa-map",
+      "date": "2026-11-24",
+      "type": "mapa y exploración",
+      "title": "Mapa actualizado: Nexo · casa comunal",
+      "body": "Actualizamos el mapa y sus zonas caminables. Recarga el juego para ver los cambios."
+    },
     {
       "id": "0.1.0-beta.47-casa-map",
       "date": "2026-11-24",

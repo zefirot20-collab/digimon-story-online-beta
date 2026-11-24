@@ -17,8 +17,21 @@
     "preview": "assets/world-maps/map-previews/casa-preview.png",
     "walkmask": "assets/world-maps/interior-casa-walkmask.png"
   },
-  "spawn": null,
-  "markers": [],
+  "spawn": {
+    "id": "8023af2b-7475-4643-a931-9df69f9191b3",
+    "type": "spawn",
+    "x": 166,
+    "y": 343,
+    "name": ""
+  },
+  "markers": [
+    {
+      "type": "spawn",
+      "x": 166,
+      "y": 343,
+      "name": ""
+    }
+  ],
   "objects": [],
   "notes": "Las coordenadas son píxeles del lienzo. La máscara blanca marca suelo transitable; negro, bloqueo. La capa front se dibuja por encima de personajes."
 }
