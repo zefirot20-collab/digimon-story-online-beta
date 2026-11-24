@@ -541,6 +541,7 @@ function createDecoration() {
     const x = 3 + seeded(i * 41 + seedOffset) * (MAP_COLS - 6);
     const y = 3 + seeded(i * 73 + seedOffset + 7) * (MAP_ROWS - 6);
     if (Math.hypot(x - 40, y - 23) < 8 || Math.hypot(x - 40, y - 8) < 5
+      || Math.hypot(x - 40, y - 14) < 4.5
       || Math.hypot(x - 32, y - 16) < 4.5 || Math.hypot(x - 47, y - 18) < 4.5) continue;
     const roll = seeded(i * 29 + seedOffset);
     const type = regions[state.regionIndex].kind === "ruins" ? (roll > .72 ? "rock" : "ruin")
@@ -1333,12 +1334,30 @@ function interact() {
   if (state.dialogueOpen) { advanceDialogue(); return; }
   if (state.inCombat) return;
   if (distanceTo(40 * TILE, 8 * TILE) < 82) {
+    pressed.clear();
     state.regionIndex = (state.regionIndex + 1) % regions.length;
-    state.player.x = 40 * TILE;
-    state.player.y = 14 * TILE;
+    state.player.moving = false;
+    state.player.direction = "down";
+    updateRegionUI();
+    // The arrival tile must be clear in every region. Keep a safety search as
+    // a guard against future decorations or building changes around the exit.
+    const exit = { x: 40 * TILE, y: 14 * TILE };
+    if (blocked(exit.x, exit.y)) {
+      let found = null;
+      for (let radius = 1; radius <= 5 && !found; radius += 1) {
+        for (let step = 0; step < 16; step += 1) {
+          const angle = step * Math.PI / 8;
+          const x = exit.x + Math.cos(angle) * radius * TILE;
+          const y = exit.y + Math.sin(angle) * radius * TILE;
+          if (!blocked(x, y)) { found = { x, y }; break; }
+        }
+      }
+      if (found) { exit.x = found.x; exit.y = found.y; }
+    }
+    state.player.x = exit.x;
+    state.player.y = exit.y;
     camera.initialized = false;
     resetPartnerTrail();
-    updateRegionUI();
     showToastMessage(`Entraste a ${regions[state.regionIndex].name}`);
     saveProgress(false);
     return;
