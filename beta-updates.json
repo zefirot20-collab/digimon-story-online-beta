@@ -1,7 +1,21 @@
 {
-  "version": "0.1.0-beta.56",
+  "version": "0.1.0-beta.57",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.57-story-and-zones",
+      "date": "2026-11-24",
+      "type": "historia y exploración",
+      "title": "Primera misión de historia y dos zonas nuevas",
+      "body": "Habla con Iris en el Nexo Central, reúne residuos en Pradera de Datos y usa el estabilizador para revelar al Guardián de la Brecha. Derrotarlo entrega un núcleo para cerrar la investigación. También se abren Bosque de Raíces y Paso del Torrente, con recorridos y zonas caminables propios. Recarga la beta para jugar esta versión."
+    },
+    {
+      "id": "0.1.0-beta.57-usable-items",
+      "date": "2026-11-24",
+      "type": "inventario y combate",
+      "title": "Objetos con efectos de juego",
+      "body": "El parche de recuperación restaura HP fuera de combate, la celda nano repone carga durante la batalla y el chaleco inicial aporta defensa. El estabilizador activa el encuentro de historia en la zona indicada."
+    },
     {
       "id": "0.1.0-beta.56-battle-vfx-viewport-anchor",
       "date": "2026-11-24",

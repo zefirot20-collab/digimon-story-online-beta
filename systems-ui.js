@@ -6,22 +6,35 @@
   const CAPACITY = 24;
   const items = [
     { id: "medpatch", name: "Parche de recuperación", category: "consumable", icon: "✚", rarity: "común", qty: 3, desc: "Restaura 30 HP al compañero fuera de combate.", action: "USAR" },
+    { id: "nano-cell", name: "Celda nano", category: "consumable", icon: "▣", rarity: "inusual", qty: 2, desc: "En combate, restaura 1 carga de datos y consume el turno del compañero.", action: "USAR" },
+    { id: "signal-residue", name: "Residuo de señal", category: "material", icon: "⌁", rarity: "inusual", qty: 0, desc: "Rastro de la transmisión anómala de Pradera de Datos. Iris necesita 3.", action: "DETALLES" },
+    { id: "data-stabilizer", name: "Estabilizador de señal", category: "quest", icon: "◇", iconSrc: "assets/items/data-stabilizer.png", rarity: "épico", qty: 0, desc: "Actívalo en Pradera de Datos para hacer visible al Guardián de la Brecha.", action: "USAR" },
+    { id: "breach-core", name: "Núcleo de la brecha", category: "quest", icon: "✦", rarity: "legendario", qty: 0, desc: "Núcleo estabilizado del guardián. Prueba que la transmisión tenía un origen físico.", action: "DETALLES" },
     { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", rarity: "inusual", qty: 12, desc: "Material para estabilizar señales y activar digievoluciones.", action: "DETALLES" },
     { id: "kernel-chip", name: "Chip de Kernel", category: "material", icon: "▦", rarity: "raro", qty: 4, desc: "Componente recuperado de las Ruinas de Kernel.", action: "DETALLES" },
-    { id: "field-vest", name: "Chaleco de exploración", category: "equipment", icon: "⬡", rarity: "común", qty: 1, desc: "Equipo de campo. El sistema de estadísticas y espacios de equipo está pendiente.", action: "VER" },
+    { id: "field-vest", name: "Chaleco de exploración", category: "equipment", icon: "⬡", rarity: "común", qty: 1, desc: "Chaleco ligero del Archivo. DEF +4.", action: "EQUIPAR", slot: "armor" },
   ];
-  let save = { items, storage: [], scans: {}, ownedSpecies: [], equipment: {} };
+  let save = { items: items.filter((item) => item.qty > 0), storage: [], scans: {}, ownedSpecies: [], equipment: {} };
   const shopCatalog = [
+    { id: "field-vest", name: "Chaleco de exploración", slot: "armor", icon: "⬡", rarity: "común", cost: null, bonus: { def: 4 }, desc: "Chaleco ligero del Archivo. DEF +4." },
     { id: "kernel-blade", name: "Sable de Kernel", slot: "weapon", icon: "⚔", rarity: "raro", cost: 8, bonus: { atk: 8 }, desc: "Hoja de datos calibrada. ATQ +8." },
     { id: "fiber-vest", name: "Armadura de fibra", slot: "armor", icon: "⬡", rarity: "inusual", cost: 8, bonus: { def: 8 }, desc: "Chaleco reforzado para exploración. DEF +8." },
     { id: "rapid-boots", name: "Botas de impulso", slot: "boots", icon: "»", rarity: "inusual", cost: 6, bonus: { spd: 7 }, desc: "Ajuste de movimiento digital. VEL +7." },
   ];
   let category = "all", selected = "medpatch", query = "";
   const storageTab = document.createElement("button"); storageTab.className = "inventory-tab"; storageTab.dataset.category = "storage"; storageTab.textContent = "Almacén"; document.querySelector(".inventory-tabs").append(storageTab);
+  let loadedInventory = false;
   try {
     const stored = JSON.parse(localStorage.getItem(KEY));
-    if (stored && Array.isArray(stored.items)) save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [], equipment: stored.equipment || {} };
+    if (stored && Array.isArray(stored.items)) { save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [], equipment: stored.equipment || {} }; loadedInventory = true; }
   } catch (_) {}
+  if (loadedInventory && ![...save.items, ...save.storage].some((item) => item.id === "nano-cell")) {
+    const cell = items.find((item) => item.id === "nano-cell");
+    (save.items.length < CAPACITY ? save.items : save.storage).push({ ...cell, qty: 1 });
+  }
+  for (const item of [...save.items, ...save.storage]) if (item.id === "field-vest") {
+    item.desc = "Chaleco ligero del Archivo. DEF +4."; item.action = "EQUIPAR"; item.slot = "armor";
+  }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); window.dsoAccount?.scheduleSave(); } catch (_) {} };
   window.dsoGetEquipmentBonuses = () => Object.values(save.equipment || {}).reduce((total, id) => {
     const gear = shopCatalog.find((item) => item.id === id); if (gear) for (const [stat, amount] of Object.entries(gear.bonus)) total[stat] = (total[stat] || 0) + amount;
@@ -38,7 +51,7 @@
     const bagFull = save.items.length >= CAPACITY;
     $("shopBalance").textContent = balance;
     const offers = $("shopOffers"); offers.replaceChildren();
-    for (const gear of shopCatalog) {
+    for (const gear of shopCatalog.filter((item) => Number.isFinite(item.cost))) {
       const card = document.createElement("article"); card.className = "shop-offer";
       const icon = document.createElement("span"); icon.className = "shop-offer-icon"; icon.textContent = gear.icon;
       const info = document.createElement("div"); info.className = "shop-offer-info";
@@ -205,9 +218,11 @@
       $("inventoryHint").textContent = `${item.speciesName} eclosionó y se sumó a tu colección.`;
       return;
     }
-    if (item?.id === "medpatch" && item.qty > 0) {
-      if (window.dsoUseItem?.("medpatch")) { item.qty -= 1; if (!item.qty) save.items = save.items.filter((i) => i.id !== id); persist(); renderInventory(); }
-      else { $("inventoryHint").textContent = "No se puede usar durante un combate o con HP completo."; }
+    if (["medpatch", "nano-cell", "data-stabilizer"].includes(item?.id) && item.qty > 0) {
+      if (window.dsoUseItem?.(item.id)) { item.qty -= 1; if (!item.qty) save.items = save.items.filter((i) => i.id !== id); persist(); renderInventory(); }
+      else $("inventoryHint").textContent = item.id === "medpatch" ? "El parche no se usa durante un combate ni con HP completo."
+        : item.id === "nano-cell" ? "La celda solo sirve durante un combate y si falta carga de datos."
+          : "El estabilizador solo responde en Pradera de Datos, después de calibrarlo y fuera de combate.";
     } else $("inventoryHint").textContent = "Este objeto aún no tiene una acción de juego asignada.";
   });
   $("depositMaterials").addEventListener("click", () => {

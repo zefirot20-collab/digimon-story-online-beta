@@ -14,15 +14,15 @@ Abrir `http://localhost:3000`.
 
 ## Crear escenarios
 
-El editor local de mapas usa las composiciones existentes, permite importar arte propio, montar capas, trazar la máscara caminable y colocar puntos de spawn/NPC/puentes/entradas. Para abrirlo en otra ventana del navegador:
+El editor local de mapas usa las composiciones existentes, permite importar arte propio, montar capas, trazar la máscara caminable y colocar puntos de spawn/NPC/puentes/entradas. El selector recorre Nexo, sus interiores y los siete sectores. Sus ZIP conservan la carpeta `assets/world-maps` para revisar e incorporar el mapa elegido cuando tú lo decidas; el editor no publica en GitHub ni Render. Para abrirlo en otra ventana del navegador:
 
 ```powershell
 npm run editor:scenes
 ```
 
-Visita `http://127.0.0.1:4173`. La guía de edición y exportación está en [tools/SCENE_EDITOR.md](tools/SCENE_EDITOR.md). El editor exporta un paquete de diseño; integrar el escenario como zona jugable requiere conectarlo al runtime del juego.
+Visita `http://127.0.0.1:4173`. La guía de edición y exportación está en [tools/SCENE_EDITOR.md](tools/SCENE_EDITOR.md).
 
-La escena incluye movimiento continuo, cámara, cuatro regiones enlazadas por portales y encuentros por proximidad. Para volver a generar las hojas de los cinco juegos y las secuencias reales de animación:
+La escena incluye movimiento continuo, cámara, siete regiones conectadas y encuentros por proximidad. Para editar cualquiera de las zonas con el editor local, aplicar cambios en caliente a una partida local o enviarlos a los testers mediante Render, consulta `tools/SCENE_EDITOR.md`. Para volver a generar las hojas de los cinco juegos y las secuencias reales de animación:
 
 ```powershell
 npm run extract:sprites

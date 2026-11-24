@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-11-24",
+  "tool": "SpriteCook",
+  "projectId": "a041a620-f94b-42c3-868a-0098716725cc",
+  "assets": [
+    {
+      "id": "5a9a31f4-03d4-48e5-9844-c2897ca90566",
+      "jobId": "5dfb8f79-b877-417d-9265-693da0055ec0",
+      "file": "assets/items/data-stabilizer.png",
+      "sha256": "b07cae3c6ade19beb862b7e68b853b82e3bd46acb9612902f014a43d0c94e25e",
+      "width": 64,
+      "height": 64,
+      "label": "Estabilizador de señal · icono de inventario"
+    }
+  ]
+}

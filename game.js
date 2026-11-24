@@ -4,8 +4,9 @@ const MAP_COLS = 80;
 const MAP_ROWS = 56;
 const MAP_WIDTH = MAP_COLS * TILE;
 const MAP_HEIGHT = MAP_ROWS * TILE;
-const HUB_PRESENCE_REGION = 5;
-const HUB_INTERIOR_PRESENCE_START = 6;
+const APP_ASSET_VERSION = document.querySelector('meta[name="dso-version"]')?.content || "local";
+const HUB_PRESENCE_REGION = 7;
+const HUB_INTERIOR_PRESENCE_START = 8;
 const HUB_SCALE = 1.5;
 const HUB_TOWN = { x: 80, y: 560, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
 const HUB_INTERIOR_MAP = { x: 680, y: 608, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
@@ -15,7 +16,12 @@ const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light:
 function loadHubMapImage(filename) {
   const image = new Image();
   image.onerror = () => console.error(`[Nexo Central] No se pudo cargar /assets/world-maps/${filename}`);
-  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.40`;
+  image.src = `/assets/world-maps/${filename}?v=${encodeURIComponent(APP_ASSET_VERSION)}`;
+  return image;
+}
+function loadOptionalSceneImage(filename) {
+  const image = new Image();
+  image.src = `/assets/world-maps/${filename}?v=${encodeURIComponent(APP_ASSET_VERSION)}`;
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");
@@ -47,12 +53,76 @@ const regions = [
   { name: "Bosque Corrupto", kind: "corrupt", enemyAttribute: "Vaccine", weakElement: "Fuego", resistElement: "Oscuridad", enemyAttackElement: "Agua", partnerWeakElement: "Agua", partnerResistElement: "Fuego", base: "#283d37", light: "#3c5944", dark: "#1c302d", path: "#6f6848", stone: "#768070", accent: "#a4df61", sky: "#5ac49a", portal: { x: 65, y: 45, arrivalX: 57, arrivalY: 45, rgb: "195,123,255" } },
   { name: "Puerto de Comandos", kind: "harbor", enemyAttribute: "Virus", weakElement: "Planta", resistElement: "Agua", enemyAttackElement: "Acero", partnerWeakElement: "Acero", partnerResistElement: "Agua", base: "#304649", light: "#45676a", dark: "#24383c", path: "#8c7f5c", stone: "#778f8c", accent: "#e1b45e", sky: "#61c9d0", portal: { x: 68, y: 20, arrivalX: 60, arrivalY: 20, rgb: "255,181,83" } },
   { name: "Ciudad Espejo", kind: "city", enemyAttribute: "Data", weakElement: "Luz", resistElement: "Eléctrico", enemyAttackElement: "Oscuridad", partnerWeakElement: "Oscuridad", partnerResistElement: "Luz", base: "#35434b", light: "#526574", dark: "#202f3a", path: "#827d76", stone: "#8998a0", accent: "#df9f75", sky: "#7da9d3", portal: { x: 12, y: 39, arrivalX: 20, arrivalY: 39, rgb: "255,116,182" } },
+  { name: "Bosque de Raíces", kind: "meadow", sceneArt: true, enemyAttribute: "Data", weakElement: "Fuego", resistElement: "Agua", enemyAttackElement: "Planta", partnerWeakElement: "Fuego", partnerResistElement: "Planta", base: "#315e3d", light: "#5a8b50", dark: "#193528", path: "#c6c694", stone: "#668356", accent: "#9be776", sky: "#68b7a0", digimonSpawns: [[15,25],[20,40],[25,28],[30,30],[40,25],[50,30],[65,12]], portal: { x: 65, y: 12, arrivalX: 20, arrivalY: 40, rgb: "153,234,108" } },
+  { name: "Paso del Torrente", kind: "harbor", sceneArt: true, enemyAttribute: "Virus", weakElement: "Eléctrico", resistElement: "Agua", enemyAttackElement: "Agua", partnerWeakElement: "Tierra", partnerResistElement: "Agua", base: "#35636a", light: "#5ab2a0", dark: "#163b4b", path: "#c6c694", stone: "#668a83", accent: "#8ee6d2", sky: "#61c9d0", digimonSpawns: [[32,42],[25,42],[35,45],[30,12],[52,18],[60,20],[65,12]], portal: { x: 60, y: 20, arrivalX: 32, arrivalY: 42, rgb: "87,220,212" } },
 ];
+const FIELD_SCENE_IDS = ["pradera", "ruinas", "bosque", "puerto", "ciudad", "bosque-raices", "paso-torrente"];
+const FIELD_SCENE_FILES = FIELD_SCENE_IDS.map((id) => ({
+  ground: loadOptionalSceneImage(`field-${id}-ground.png`),
+  foreground: loadOptionalSceneImage(`field-${id}-foreground.png`),
+  walkmask: loadOptionalSceneImage(`field-${id}-walkmask.png`),
+}));
+const FIELD_WALK_MASK_PIXELS = Array(FIELD_SCENE_FILES.length).fill(null);
+FIELD_SCENE_FILES.forEach((scene, index) => {
+  scene.walkmask.onload = () => {
+    if (!scene.walkmask.naturalWidth) return;
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = scene.walkmask.naturalWidth; maskCanvas.height = scene.walkmask.naturalHeight;
+    const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
+    maskContext.drawImage(scene.walkmask, 0, 0);
+    FIELD_WALK_MASK_PIXELS[index] = { width: maskCanvas.width, height: maskCanvas.height,
+      data: maskContext.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data };
+  };
+});
+const HUB_INTERIOR_WALK_MASK_IMAGES = ["interior-casa-walkmask.png", "interior-taller-walkmask.png"].map(loadOptionalSceneImage);
+const HUB_INTERIOR_WALK_MASK_PIXELS = Array(HUB_INTERIOR_WALK_MASK_IMAGES.length).fill(null);
+HUB_INTERIOR_WALK_MASK_IMAGES.forEach((image, index) => {
+  image.onload = () => {
+    if (!image.naturalWidth) return;
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = image.naturalWidth; maskCanvas.height = image.naturalHeight;
+    const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
+    maskContext.drawImage(image, 0, 0);
+    HUB_INTERIOR_WALK_MASK_PIXELS[index] = { width: maskCanvas.width, height: maskCanvas.height,
+      data: maskContext.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data };
+  };
+});
+
+function reloadLocalSceneAssets(version) {
+  const reload = (image, filename) => {
+    image.src = `/assets/world-maps/${filename}?v=${encodeURIComponent(version)}`;
+  };
+  reload(HUB_TOWN_IMAGE, "nexo-central.png");
+  reload(HUB_TOWN_GROUND_IMAGE, "nexo-central-ground.png");
+  reload(HUB_TOWN_FOREGROUND_IMAGE, "nexo-central-foreground.png");
+  reload(HUB_WALK_MASK_IMAGE, "nexo-central-walkmask.png");
+  ["interior-casa.png", "interior-taller.png"].forEach((name, index) => reload(HUB_INTERIOR_IMAGES[index], name));
+  ["interior-casa-walkmask.png", "interior-taller-walkmask.png"].forEach((name, index) => reload(HUB_INTERIOR_WALK_MASK_IMAGES[index], name));
+  FIELD_SCENE_IDS.forEach((id, index) => {
+    reload(FIELD_SCENE_FILES[index].ground, `field-${id}-ground.png`);
+    reload(FIELD_SCENE_FILES[index].foreground, `field-${id}-foreground.png`);
+    reload(FIELD_SCENE_FILES[index].walkmask, `field-${id}-walkmask.png`);
+  });
+}
+
+if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+  let localSceneVersion = null;
+  window.setInterval(async () => {
+    try {
+      const response = await fetch("/api/local-map-version", { cache: "no-store" });
+      if (!response.ok) return;
+      const { version } = await response.json();
+      if (!version) return;
+      if (localSceneVersion !== null && localSceneVersion !== version) reloadLocalSceneAssets(version);
+      localSceneVersion = version;
+    } catch (_) { /* Local map hot reload is optional outside development. */ }
+  }, 1200);
+}
 const ATTRIBUTES = ["Vaccine", "Virus", "Data", "Free"];
 const ATTRIBUTE_ADVANTAGE = { Vaccine: "Virus", Virus: "Data", Data: "Vaccine" };
 const ELEMENTS = ["Fuego", "Agua", "Planta", "Hielo", "Viento", "Eléctrico", "Tierra", "Acero", "Luz", "Oscuridad", "Nulo"];
 const ELEMENT_COLORS = { Fuego: "#f08c65", Agua: "#65c4ec", Planta: "#95d76f", Hielo: "#a8e4ef", Viento: "#a2dbbb", Eléctrico: "#ebd36c", Tierra: "#d4a56e", Acero: "#aeb9c2", Luz: "#f2e6a1", Oscuridad: "#b58ad2", Nulo: "#d2d9c8" };
-const BATTLE_STAGES = ["data_meadow.png", "kernel_ruins.png", "corrupt_forest.png", "command_harbor.png", "dawn_training_arena.png"];
+const BATTLE_STAGES = ["data_meadow.png", "kernel_ruins.png", "corrupt_forest.png", "command_harbor.png", "dawn_training_arena.png", "corrupt_forest.png", "command_harbor.png"];
 const state = {
   player: { x: 40 * TILE, y: 29 * TILE, name: "Akira", level: 1, xp: 0, lookId: "dwds-hero-male", direction: "down" },
   regionIndex: 0,
@@ -68,6 +138,7 @@ const state = {
   enemyHp: 100,
   enemyMaxHp: 120,
   enemyIsBoss: false,
+  bossEnraged: false,
   partnerId: "digimon_world_dawn_battle_0001",
   skillMoveIndex: 0,
   partnerAttribute: "Vaccine",
@@ -87,8 +158,9 @@ const state = {
   dialogueEntityUid: null,
   dialogueLines: [],
   dialogueLineIndex: 0,
-  storyClues: Array(5).fill(false),
-  defeated: Array(5).fill(false),
+  storyClues: Array(regions.length).fill(false),
+  defeated: Array(regions.length).fill(false),
+  storyStage: 0,
   partnerLevel: 1,
   bond: 0,
 };
@@ -469,6 +541,7 @@ function loadProgress() {
         behavior: ["walking", "curioso", "tímido", "social"].includes(item.behavior) ? "idle" : item.behavior,
       }));
       if (Array.isArray(data.storyClues)) state.storyClues = Array.from({length: regions.length}, (_, index) => Boolean(data.storyClues[index]));
+      state.storyStage = Math.max(0, Math.min(5, Number(data.storyStage) || 0));
       if (saved) {
         if (Number.isFinite(data.x)) state.player.x = data.x;
         if (Number.isFinite(data.y)) state.player.y = data.y;
@@ -592,6 +665,7 @@ function saveProgress(showToast = true) {
     y: state.player.y,
     worldDigimon: state.worldDigimon,
     storyClues: state.storyClues,
+    storyStage: state.storyStage,
   })); } catch (_) {
     if (showToast) showToastMessage("No se pudo guardar en este navegador");
     return;
@@ -602,12 +676,25 @@ function saveProgress(showToast = true) {
 window.dsoSaveProgress = () => saveProgress(false);
 
 window.dsoUseItem = (itemId) => {
-  if (itemId !== "medpatch" || state.inCombat || state.partnerHp >= 100) return false;
-  state.partnerHp = Math.min(100, state.partnerHp + 30);
-  updateProgressUI();
-  saveProgress(false);
-  showToastMessage("Parche aplicado · +30 HP");
-  return true;
+  if (itemId === "medpatch") {
+    if (state.inCombat || state.partnerHp >= 100) return false;
+    state.partnerHp = Math.min(100, state.partnerHp + 30);
+    updateProgressUI(); saveProgress(false); showToastMessage("Parche aplicado · +30 HP"); return true;
+  }
+  if (itemId === "nano-cell") {
+    if (!state.inCombat || state.combatBusy || state.energy >= 3) return false;
+    state.energy = Math.min(3, state.energy + 1);
+    updateCombatUI(); enemyTurn("Celda nano usada · +1 carga de datos."); return true;
+  }
+  if (itemId === "data-stabilizer") {
+    if (state.inCombat || state.inHub || state.regionIndex !== 0 || state.storyStage !== 2) return false;
+    state.storyStage = 3;
+    const boss = state.worldDigimon.find((item) => item.uid === "r0-4-breach-guardian");
+    if (boss) { boss.isBoss = true; boss.respawnAt = 0; boss.behavior = "alert"; }
+    ensureWorldDigimon(); updateMissionUI(); saveProgress(false);
+    showToastMessage("Estabilizador activado · el guardián respondió a la señal."); return true;
+  }
+  return false;
 };
 
 function updateProgressUI() {
@@ -629,6 +716,7 @@ window.dsoProgressSnapshot = () => ({
   partnerSpeciesId: digimonRecord(sprites.find((item) => item.id === state.partnerId))?.id || "",
   defeated: [...state.defeated],
   storyClues: [...state.storyClues],
+  storyStage: state.storyStage,
   partner: $("partnerName")?.textContent || "Digimon compañero",
   tamer: state.player.name,
 });
@@ -696,7 +784,7 @@ function seeded(value) {
 
 function createDecoration() {
   deco = [];
-  if (state.inHub) return;
+  if (state.inHub || regions[state.regionIndex]?.sceneArt) return;
   const seedOffset = state.regionIndex * 7919;
   const portal = regions[state.regionIndex].portal;
   for (let i = 0; i < 220; i += 1) {
@@ -749,6 +837,14 @@ function hubLocalPoint(x, y, map = HUB_TOWN) {
 function hubWalkable(x, y) {
   if (state.interiorIndex >= 0) {
     const room = hubLocalPoint(x, y, HUB_INTERIOR_MAP);
+    const mask = HUB_INTERIOR_WALK_MASK_PIXELS[state.interiorIndex];
+    if (mask) {
+      return [[0,0],[-3,1],[3,1],[0,4]].every(([dx,dy]) => {
+        const px = Math.floor(room.x + dx), py = Math.floor(room.y + dy);
+        if (px < 0 || py < 0 || px >= mask.width || py >= mask.height) return false;
+        return mask.data[(py * mask.width + px) * 4] > 127;
+      });
+    }
     return room.x > 72 && room.x < 710 && room.y > 68 && room.y < 340;
   }
   if (!HUB_WALK_MASK_PIXELS) return false;
@@ -812,6 +908,12 @@ function drawHubForeground(cameraX, cameraY) {
   ctx.drawImage(HUB_TOWN_FOREGROUND_IMAGE, HUB_TOWN.x - cameraX, HUB_TOWN.y - cameraY, HUB_TOWN.width, HUB_TOWN.height);
 }
 
+function drawFieldForeground(cameraX, cameraY) {
+  if (state.inHub) return;
+  const foreground = FIELD_SCENE_FILES[state.regionIndex]?.foreground;
+  if (foreground?.complete && foreground.naturalWidth) ctx.drawImage(foreground, -cameraX, -cameraY, MAP_WIDTH, MAP_HEIGHT);
+}
+
 function drawHubCollisionDebug(cameraX, cameraY) {
   if (!showHubCollisionDebug || !state.inHub || state.interiorIndex >= 0) return;
   if (!HUB_WALK_MASK_IMAGE.complete || !HUB_WALK_MASK_IMAGE.naturalWidth) return;
@@ -864,6 +966,7 @@ function drawHubBuildings(cameraX, cameraY, now) {
   const town = [
     { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 170, y: 278 },
     { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 130, y: 287 },
+    { name: "IRIS · ANALISTA", lookId: "npc-fila-a-03", x: 345, y: 206 },
     { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 552, y: 218 },
   ];
   for (let i = 0; i < town.length; i += 1) {
@@ -935,6 +1038,12 @@ function drawMeadowRiver(cameraX, cameraY, now) {
 function drawTerrain(cameraX, cameraY, width, height, now) {
   if (state.inHub) { drawHubGround(cameraX, cameraY, width, height, now); return; }
   const palette = regions[state.regionIndex];
+  const customMap = FIELD_SCENE_FILES[state.regionIndex]?.ground;
+  if (customMap?.complete && customMap.naturalWidth) {
+    ctx.fillStyle = palette.dark; ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(customMap, -cameraX, -cameraY, MAP_WIDTH, MAP_HEIGHT);
+    return;
+  }
   const minX = Math.max(0, Math.floor(cameraX / TILE) - 1);
   const minY = Math.max(0, Math.floor(cameraY / TILE) - 1);
   const maxX = Math.min(MAP_COLS, Math.ceil((cameraX + width) / TILE) + 1);
@@ -1490,7 +1599,9 @@ function drawMinimap() {
   } else if (state.inHub) {
     if (HUB_TOWN_IMAGE.complete && HUB_TOWN_IMAGE.naturalWidth) mapCtx.drawImage(HUB_TOWN_IMAGE, HUB_TOWN.x * sx, HUB_TOWN.y * sy, HUB_TOWN.width * sx, HUB_TOWN.height * sy);
   } else if (!state.inHub) {
-    for (let y = 0; y < MAP_ROWS; y += 1) for (let x = 0; x < MAP_COLS; x += 1) {
+    const customMap = FIELD_SCENE_FILES[state.regionIndex]?.ground;
+    if (customMap?.complete && customMap.naturalWidth) mapCtx.drawImage(customMap, 0, 0, width, height);
+    else for (let y = 0; y < MAP_ROWS; y += 1) for (let x = 0; x < MAP_COLS; x += 1) {
       const wx = x * TILE + TILE / 2, wy = y * TILE + TILE / 2;
       const variation = seeded(x * 117 + y * 919 + state.regionIndex * 337);
       const water = (palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4))
@@ -1558,12 +1669,15 @@ function drawWorld(now, dt = 1 / 60) {
     const landmarks = [
       ["REFUGIO", "ARCHIVO"], ["NÚCLEO ROTO", "OBELISCO"],
       ["RAÍZ MADRE", "NIDO DIGITAL"], ["TORRE DE CARGA", "MUELLE 02"],
-      ["PLAZA ESPEJO", "ESTACIÓN HUMANA"],
+      ["PLAZA ESPEJO", "ESTACIÓN HUMANA"], ["ÁRBOL MADRE", "LABORATORIO"],
+      ["PUENTE VIEJO", "SANTUARIO"],
     ][state.regionIndex].map((label) => window.dsoT?.(label) || label);
-    drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
-    drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
+    if (!palette.sceneArt) {
+      drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
+      drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
+    }
     drawPortal(regions[state.regionIndex].portal, cameraX, cameraY, now, conditions);
-    for (const item of deco) drawTree(item, cameraX, cameraY);
+    if (!palette.sceneArt) for (const item of deco) drawTree(item, cameraX, cameraY);
   }
 
   for (const wild of state.inHub ? [] : state.worldDigimon) {
@@ -1580,7 +1694,7 @@ function drawWorld(now, dt = 1 / 60) {
     ctx.fillRect(sx - 47, sy - 37, 94, 13);
     ctx.fillStyle = wild.behavior === "alert" ? "#ffb17e" : "#edf3dc";
     const personality = window.dsoT?.(({ "curioso": "Curioso", "tímido": "Tímido", "errante": "Errante", "sociable": "Sociable", "territorial": "Territorial" })[wild.personality] || wild.personality) || wild.personality;
-    ctx.fillText(`${digimonDisplayName(spriteById.get(wild.spriteId))} · ${personality.toUpperCase()}`,
+    ctx.fillText(wild.isBoss ? "GUARDIÁN DE LA BRECHA · JEFE" : `${digimonDisplayName(spriteById.get(wild.spriteId))} · ${personality.toUpperCase()}`,
       sx, sy - 27, 92);
     if (wild.speechUntil > now && wild.speechText) {
       ctx.font = "8px monospace";
@@ -1622,6 +1736,7 @@ function drawWorld(now, dt = 1 / 60) {
     }
   }
   drawHubForeground(cameraX, cameraY);
+  drawFieldForeground(cameraX, cameraY);
   drawHubCollisionDebug(cameraX, cameraY);
   drawWeatherEffects(width, height, now, conditions);
   if (now - lastMinimapDraw > 100) { drawMinimap(); lastMinimapDraw = now; }
@@ -1650,13 +1765,13 @@ function updateRegionUI() {
   $("regionIndex").textContent = state.inHub ? "HQ" : String(state.regionIndex + 1).padStart(2, "0");
   document.documentElement.style.setProperty("--arena-accent", state.inHub ? HUB_PALETTE.accent : region.accent);
   document.documentElement.style.setProperty("--battle-scene", `url("./assets/battle-stages/${BATTLE_STAGES[state.regionIndex]}")`);
-  const chapterNames = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada"];
+  const chapterNames = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada", "El llamado de las raíces", "El puente sobre la grieta"];
   if (state.inHub) {
     updateHubLocationUI();
     $("missionTitle").textContent = state.interiorIndex === 1 ? "Taller de armas y armaduras" : state.interiorIndex === 0 ? "Casa comunal de Tamers" : "Nexo Central";
     $("missionText").textContent = state.interiorIndex >= 0
       ? "Habla con quien atiende el lugar. Pulsa E cerca de la salida para volver al muelle."
-      : "Recorre los muelles conectados. Pulsa E en las entradas del edificio o en la plataforma del tren para elegir una zona salvaje.";
+      : "Recorre los muelles conectados. Habla con Iris, la analista, para conocer la primera investigación.";
   } else {
     $("zoneLabel").textContent = region.name;
     $("zoneName").textContent = region.name;
@@ -1667,9 +1782,24 @@ function updateRegionUI() {
       : "Habla con los Digimon de la zona y pregunta qué servicio humano empezó a fallar.";
     $("trainBoardButton").hidden = true;
   }
+  updateMissionUI();
   createDecoration();
   if (sprites.length) ensureWorldDigimon();
   if (!state.inCombat) window.dsoMusic?.setScene(state.inHub ? "hub" : "explore");
+}
+
+function updateMissionUI() {
+  if (state.storyStage < 5) {
+    const quest = [
+      ["La señal bajo el muelle", "Habla con Iris en el Nexo Central para iniciar la investigación."],
+      ["La señal bajo el muelle", `Reúne residuos de señal en Pradera de Datos. ${Math.min(3, window.dsoGetItemAmount?.("signal-residue") || 0)} / 3.`],
+      ["El Guardián de la Brecha", "Vuelve a Pradera de Datos y usa el Estabilizador desde el inventario."],
+      ["El Guardián de la Brecha", "Encuentra al guardián que reveló la señal y véncelo."],
+      ["Informe de campo", "Regresa al Nexo Central y habla con Iris sobre el Guardián."],
+    ][state.storyStage];
+    $("missionTitle").textContent = quest[0];
+    $("missionText").textContent = quest[1];
+  }
 }
 
 function ensureWorldDigimon() {
@@ -1681,10 +1811,17 @@ function ensureWorldDigimon() {
     ["Planta", "Oscuridad", "Luz", "Viento", "Tierra"],
     ["Agua", "Hielo", "Viento", "Acero", "Eléctrico"],
     ["Luz", "Oscuridad", "Eléctrico", "Acero", "Viento"],
+    ["Planta", "Fuego", "Tierra", "Agua", "Luz", "Viento"],
+    ["Agua", "Hielo", "Eléctrico", "Planta", "Acero", "Viento"],
   ][regionIndex];
   let group = state.worldDigimon.filter((item) => item.regionIndex === regionIndex);
   group = group.filter((item) => sprites.some((sprite) => sprite.id === item.spriteId));
   if (group.length >= 7) {
+    if (regionIndex === 0 && group[4]) {
+      group[4].uid = "r0-4-breach-guardian";
+      group[4].isBoss = state.storyStage === 3;
+      if (state.storyStage >= 4) group[4].personality = "errante";
+    }
     state.worldDigimon = state.worldDigimon.filter((item) => item.regionIndex !== regionIndex).concat(group);
     return;
   }
@@ -1696,16 +1833,21 @@ function ensureWorldDigimon() {
   const candidates = pool.filter((item) => !used.has(item.id));
   const picks = candidates.length ? candidates : pool;
   const personalities = ["curioso", "tímido", "errante", "sociable", "territorial", "errante", "curioso"];
-  const anchors = [[35,27],[44,26],[48,33],[34,35],[54,28],[57,36],[41,39]];
+  const anchors = regions[regionIndex].digimonSpawns || [[35,27],[44,26],[48,33],[34,35],[54,28],[57,36],[41,39]];
   while (group.length < 7 && picks.length) {
     const i = group.length;
     const sprite = picks[(i * 7 + regionIndex * 13) % picks.length];
     const [tx, ty] = anchors[i];
-    const uid = `r${regionIndex}-${i}-${sprite.sourceIndex}`;
+    const uid = regionIndex === 0 && i === 4 ? "r0-4-breach-guardian" : `r${regionIndex}-${i}-${sprite.sourceIndex}`;
     group.push({ uid, regionIndex, spriteId: sprite.id, speciesId: digimonRecord(sprite)?.id || null,
       x: tx * TILE, y: ty * TILE, homeX: tx * TILE, homeY: ty * TILE, targetX: tx * TILE, targetY: ty * TILE,
-      direction: "down", personality: personalities[i], isBoss: personalities[i] === "territorial", behavior: "idle", wait: 1 + i * .3,
+      direction: "down", personality: personalities[i], isBoss: regionIndex === 0 && i === 4 && state.storyStage === 3, behavior: "idle", wait: 1 + i * .3,
       interactionUntil: 0, respawnAt: 0 });
+  }
+  if (regionIndex === 0 && group[4]) {
+    group[4].uid = "r0-4-breach-guardian";
+    group[4].isBoss = state.storyStage === 3;
+    if (state.storyStage >= 4) group[4].personality = "errante";
   }
   state.worldDigimon = state.worldDigimon.filter((item) => item.regionIndex !== regionIndex).concat(group);
   if (!state.activeWorldDigimonUid && group[0]) state.enemyId = group[0].spriteId;
@@ -1714,6 +1856,12 @@ function ensureWorldDigimon() {
 function blocked(x, y) {
   if (x < TILE || y < TILE * 4 || x > MAP_WIDTH - TILE || y > MAP_HEIGHT - TILE) return true;
   if (state.inHub) return !hubWalkable(x, y);
+  const sceneMask = FIELD_WALK_MASK_PIXELS[state.regionIndex];
+  if (sceneMask) {
+    const px = Math.floor(x / MAP_WIDTH * sceneMask.width), py = Math.floor(y / MAP_HEIGHT * sceneMask.height);
+    if (px < 0 || py < 0 || px >= sceneMask.width || py >= sceneMask.height) return true;
+    return sceneMask.data[(py * sceneMask.width + px) * 4] <= 127;
+  }
   if (regions[state.regionIndex].kind === "harbor"
     && (x < TILE * 4 || x > MAP_WIDTH - TILE * 4 || y < TILE * 4)) return true;
   const near = (px, py, radius) => Math.hypot(x - px, y - py) < radius;
@@ -1748,7 +1896,8 @@ function showDialogueLine() {
 
 function showDialogueChoices() {
   if (String(state.dialogueEntityUid || "").startsWith("hub:")) {
-    closeDialogue();
+    if (state.dialogueEntityUid === "hub:Iris") showIrisChoices();
+    else closeDialogue();
     return;
   }
   const wild = state.worldDigimon.find((item) => item.uid === state.dialogueEntityUid);
@@ -1775,6 +1924,54 @@ function showDialogueChoices() {
   }));
 }
 
+function showIrisChoices() {
+  const residue = window.dsoGetItemAmount?.("signal-residue") || 0;
+  const choices = state.storyStage === 0 ? [["start", "Ayudarte con la señal"]]
+    : state.storyStage === 1 ? [["check", `${residue >= 3 ? "Entregar residuos" : "Revisar residuos"} · ${Math.min(3, residue)} / 3`]]
+      : state.storyStage === 2 ? [["status", "Preguntar por el estabilizador"]]
+        : state.storyStage === 3 ? [["status", "Preguntar por la señal de la Pradera"]]
+          : state.storyStage === 4 ? [["report", "Informar que el Guardián fue derrotado"]]
+            : [["chapter", "Ver el próximo frente de investigación"]];
+  $("dialogueText").textContent = state.storyStage === 1
+    ? `Iris necesita 3 residuos de señal. Tienes ${Math.min(3, residue)} / 3.`
+    : "¿Qué necesitas?";
+  $("dialogueFooterHint").textContent = "INVESTIGACIÓN · PLAZA DE TAMERS";
+  $("dialogueContinue").hidden = true;
+  $("dialogueChoices").replaceChildren(...choices.map(([action, label]) => {
+    const button = document.createElement("button"); button.type = "button"; button.className = "dialogue-choice";
+    button.textContent = label; button.addEventListener("click", () => chooseIrisAction(action)); return button;
+  }));
+}
+
+function chooseIrisAction(action) {
+  const lines = {
+    start: ["Soy Iris, analista de señales del Nexo.", "Una transmisión bajo los muelles está alterando los datos de la Pradera. Trae tres residuos de señal; necesito calibrar un estabilizador antes de que la brecha se abra más."],
+    check: [`Registro actualizado: ${Math.min(3, window.dsoGetItemAmount?.("signal-residue") || 0)} de 3 residuos.`, "Los combates en Pradera de Datos dejan expuestos pequeños restos de esa transmisión."],
+    calibrate: ["Los residuos encajan. Ya calibré el estabilizador; actívalo en Pradera de Datos desde el inventario.", "La descarga debería atraer al Digimon que está anclando la brecha. No lo confundas con una señal común."],
+    status: ["La señal está activa. El guardián la está manteniendo abierta.", "Activa el estabilizador en la Pradera para obligarlo a mostrarse."],
+    report: ["Buen trabajo. El guardián dejó un núcleo estable y la señal dejó de expandirse hacia el mundo humano.", "Voy a enviar los datos al Archivo. Este registro abre la investigación del siguiente sector."],
+    chapter: ["El siguiente rastro apunta al centro de datos humano.", "Voy a preparar el expediente del capítulo siguiente mientras los equipos comparan los registros."],
+  };
+  if (action === "start" && state.storyStage === 0) state.storyStage = 1;
+  if (action === "check" && state.storyStage === 1 && (window.dsoGetItemAmount?.("signal-residue") || 0) >= 3) {
+    if (!window.dsoConsumeMaterials?.({ "signal-residue": 3 })) {
+      state.dialogueLines = ["Todavía faltan residuos. Vuelve cuando tengas los tres." ]; state.dialogueLineIndex = 0; showDialogueLine(); return;
+    }
+    state.storyStage = 2;
+    window.dsoGrantMaterial?.("data-stabilizer", 1);
+    window.dsoGrantMaterial?.("nano-cell", 1);
+  }
+  if (action === "report" && state.storyStage === 4) {
+    state.storyStage = 5;
+    window.dsoGrantMaterial?.("kernel-chip", 2);
+    window.dsoGrantMaterial?.("data-shard", 5);
+  }
+  const script = lines[action] || lines.status;
+  state.dialogueLines = script; state.dialogueLineIndex = 0;
+  $("dialogueMood").textContent = "NEXO CENTRAL · INVESTIGACIÓN";
+  showDialogueLine(); updateMissionUI(); saveProgress(false);
+}
+
 function chooseDialogueTopic(topic, wild) {
   if (topic === "bye") return closeDialogue();
   if (topic === "battle") { closeDialogue(); openCombat(wild); return; }
@@ -1785,6 +1982,8 @@ function chooseDialogueTopic(topic, wild) {
     [`Los sensores de energía humana registran pulsos con ritmo de corazón.`, `La corrupción se está colando por sistemas conectados: alarmas, redes eléctricas y señales de tránsito.`, `No es una invasión todavía. Es una puerta que se abre desde los dos lados.`],
     [`Un cable submarino empezó a transmitir datos aunque estaba desconectado.`, `El pulso se extiende por la costa y apunta a una terminal humana. Hay una Jogress antigua intentando contenerlo.`, `Si la señal llega a la red global, el mundo real verá lo que vive aquí… y también quedará expuesto.`],
     [`Las ventanas muestran calles de una ciudad humana que no está conectada a esta red.`, `Algunos Digimon reconocen sus casas del otro lado, pero los recuerdos aparecen mezclados con datos de este mundo.`, `La brecha ya no solo cruza mensajes: está copiando lugares enteros. Encontremos su origen antes de que alcance a quienes viven allí.`],
+    [`Los sensores de una reserva natural del mundo humano registraron pulsos bajo las raíces.`, `La señal aparece también aquí, en los senderos del bosque. Los Digimon creen que la brecha está copiando un ecosistema entero.`, `Sigamos el camino hasta el laboratorio abandonado y averigüemos qué empezó a transmitir.`],
+    [`Una estación meteorológica costera perdió contacto después de detectar una corriente de datos bajo el agua.`, `Este puente cruza una grieta que corta la ruta. El Digimon que lo construyó dejó marcas para mostrar dónde pisar.`, `Crucemos la pasarela y encontremos el origen antes de que la señal alcance la red humana.`],
   ][state.regionIndex];
   const friend = state.worldDigimon.find((other) => other !== wild && other.regionIndex === state.regionIndex
     && !other.respawnAt && Math.hypot(other.x - wild.x, other.y - wild.y) < 145);
@@ -1863,7 +2062,8 @@ function advanceDialogue() {
   if (!state.dialogueOpen) return;
   if (state.dialogueLineIndex < state.dialogueLines.length - 1) {
     state.dialogueLineIndex += 1; showDialogueLine();
-  } else if (String(state.dialogueEntityUid || "").startsWith("hub:")) closeDialogue();
+  } else if (state.dialogueEntityUid === "hub:Iris") showDialogueChoices();
+  else if (String(state.dialogueEntityUid || "").startsWith("hub:")) closeDialogue();
   else showDialogueChoices();
 }
 
@@ -1878,6 +2078,7 @@ function moveWorldDigimon(dt, now) {
   const quietHours = hour >= 22 || hour < 5;
   for (const wild of state.worldDigimon) {
     if (wild.regionIndex !== state.regionIndex) continue;
+    if (wild.isBoss) { wild.behavior = "alert"; wild.targetX = wild.x; wild.targetY = wild.y; continue; }
     if (wild.respawnAt && now >= wild.respawnAt) { wild.respawnAt = 0; wild.behavior = "idle"; wild.wait = 2; }
     if (wild.respawnAt) continue;
     if (wild.behavior === "alert" && wild.interactionUntil <= now) wild.behavior = "idle";
@@ -2110,11 +2311,19 @@ function interact() {
     const npc = [
       { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 170 * HUB_SCALE, y: HUB_TOWN.y + 278 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
       { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 130 * HUB_SCALE, y: HUB_TOWN.y + 287 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
-      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 625 * HUB_SCALE, y: HUB_TOWN.y + 180 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los cinco sectores de exploración." },
+      { name: "Iris", lookId: "npc-fila-a-03", x: HUB_TOWN.x + 345 * HUB_SCALE, y: HUB_TOWN.y + 206 * HUB_SCALE, text: "Estoy siguiendo una transmisión anómala bajo los muelles." },
+      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 625 * HUB_SCALE, y: HUB_TOWN.y + 180 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los siete sectores de exploración." },
       { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 552 * HUB_SCALE, y: HUB_TOWN.y + 218 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
     ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
       .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];
-    if (npc) { openHubDialogue(npc.name, npc.lookId, [npc.text, "Los muelles conectan a pie el centro, el taller y el andén."]); return; }
+    if (npc) {
+      if (npc.name === "Iris") {
+        openHubDialogue("Iris", npc.lookId, state.storyStage === 0
+          ? ["La señal de Pradera de Datos está afectando conexiones del mundo humano.", "¿Me ayudas a localizar su origen?"]
+          : ["Sigo la transmisión que viene de Pradera de Datos.", state.storyStage === 1 ? `Trae tres residuos para calibrar el estabilizador. Tienes ${Math.min(3, window.dsoGetItemAmount?.("signal-residue") || 0)}.` : state.storyStage === 2 ? "Ya calibré el estabilizador. Actívalo en la Pradera para revelar al guardián." : "Tenemos que cerrar la brecha antes de que alcance la red humana."]);
+      } else openHubDialogue(npc.name, npc.lookId, [npc.text, "Los muelles conectan a pie el centro, el taller y el andén."]);
+      return;
+    }
     if (distanceTo(HUB_TRAIN.x, HUB_TRAIN.y) < 150) { openTrainRoutes(); return; }
     showToastMessage("Recorre el muelle: pulsa E en una entrada, habla con el personal o acércate al andén.");
     return;
@@ -2380,7 +2589,8 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   if (!worldEntity) return;
   clearCombatPlayback();
   state.inCombat = true;
-  state.enemyIsBoss = Boolean(worldEntity.isBoss || worldEntity.personality === "territorial");
+  state.enemyIsBoss = Boolean(worldEntity.isBoss);
+  state.bossEnraged = false;
   partnerWorld.moving = false;
   state.activeWorldDigimonUid = worldEntity.uid;
   state.enemyId = worldEntity.spriteId;
@@ -2394,7 +2604,7 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   state.combatBusy = false;
   $("partnerAttribute").disabled = true;
   const enemy = sprites.find((item) => item.id === state.enemyId);
-  const enemyLabel = enemy ? digimonDisplayName(enemy) : "Digimon salvaje";
+  const enemyLabel = worldEntity.isBoss ? "Guardián de la Brecha" : enemy ? digimonDisplayName(enemy) : "Digimon salvaje";
   const enemySpecies = digimonRecord(enemy);
   state.enemyAttackName = "Ataque digital";
   state.enemyAttackElement = regions[state.regionIndex].enemyAttackElement;
@@ -2420,8 +2630,9 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
     state.enemyAttackElement = openingMove?.element || enemySpecies.element;
     state.enemyAttackPower = enemyTechniquePower(openingMove, 0, enemySpecies);
     state.enemyMoveIndex = 0;
-    state.enemyMaxHp = Math.max(70, Math.round(enemySpecies.stats.hp * 1.15));
+    state.enemyMaxHp = Math.max(70, Math.round(enemySpecies.stats.hp * (worldEntity.isBoss ? 2.35 : 1.15)));
     state.enemyHp = state.enemyMaxHp;
+    if (worldEntity.isBoss) state.enemyAttackPower = Math.round(state.enemyAttackPower * 1.25);
   }
   $("enemyBattleName").textContent = enemyLabel;
   $("enemyTypeLabel").textContent = `${state.enemyIsBoss ? "GUARDIÁN" : "SEÑAL"} · ${(enemySpecies?.element || firstEnemyMove?.element || state.enemyAttribute).toUpperCase()}`;
@@ -2479,6 +2690,7 @@ async function playDataAbsorption() {
 function closeCombat(victory, force = false) {
   if (!state.inCombat || (state.combatBusy && !force)) return;
   const worldEntity = state.worldDigimon.find((item) => item.uid === state.activeWorldDigimonUid);
+  const defeatedBoss = Boolean(worldEntity?.isBoss);
   combatModal.classList.remove("open");
   combatModal.setAttribute("aria-hidden", "true");
   state.inCombat = false;
@@ -2490,6 +2702,7 @@ function closeCombat(victory, force = false) {
     if (victory) {
       worldEntity.respawnAt = performance.now() + 15000;
       worldEntity.behavior = "idle";
+      if (defeatedBoss) { worldEntity.isBoss = false; worldEntity.personality = "errante"; }
     } else {
       worldEntity.interactionUntil = performance.now() + 5000;
       worldEntity.behavior = "alert";
@@ -2497,6 +2710,7 @@ function closeCombat(victory, force = false) {
   }
   state.activeWorldDigimonUid = null;
   if (victory) {
+    if (defeatedBoss) state.storyStage = 4;
     state.defeated[state.regionIndex] = true;
     state.objective = Math.min(regions.length, state.objective + 1);
     state.bond = Math.min(100, state.bond + 12);
@@ -2507,7 +2721,7 @@ function closeCombat(victory, force = false) {
       state.player.level += 1;
     }
     updateProgressUI();
-    $("missionTitle").textContent = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada"][state.regionIndex];
+    $("missionTitle").textContent = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada", "El llamado de las raíces", "El puente sobre la grieta"][state.regionIndex];
     $("missionText").textContent = state.storyClues[state.regionIndex]
       ? "Brecha estabilizada con una pista humana registrada. Explora la zona y contrasta lo que cuentan los Digimon."
       : "Brecha estabilizada. Habla con el grupo para averiguar qué cambió en la red humana.";
@@ -2515,13 +2729,18 @@ function closeCombat(victory, force = false) {
     const wildSpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
     const scanMessage = wildSpecies ? window.dsoAwardDigimonScan?.(wildSpecies) : "";
     window.dsoGrantMaterial?.("data-shard", 2);
+    if (defeatedBoss) window.dsoGrantMaterial?.("breach-core", 1);
+    if (!defeatedBoss && state.regionIndex === 0) window.dsoGrantMaterial?.("signal-residue", 1);
     if (state.regionIndex >= 1) window.dsoGrantMaterial?.("kernel-chip", 1);
     showToastMessage(`${scanMessage ? `${scanMessage} · ` : ""}+2 Fragmentos de datos · +35 EXP`);
+    updateMissionUI();
     saveProgress(false);
   }
 }
 
 function enemyTurn(text) {
+  const enrageStarted = state.enemyIsBoss && state.enemyHp <= state.enemyMaxHp * .5 && !state.bossEnraged;
+  if (enrageStarted) state.bossEnraged = true;
   const enemySpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
   const enemyMoves = techniquesFor(sprites.find((item) => item.id === state.enemyId), enemySpecies);
   if (enemyMoves.length) {
@@ -2530,13 +2749,13 @@ function enemyTurn(text) {
     state.enemyMoveIndex = (moveIndex + 1) % enemyMoves.length;
     state.enemyAttackName = move.name;
     state.enemyAttackElement = move.element || enemySpecies.element;
-    state.enemyAttackPower = enemyTechniquePower(move, moveIndex, enemySpecies);
+    state.enemyAttackPower = Math.round(enemyTechniquePower(move, moveIndex, enemySpecies) * (state.bossEnraged ? 1.4 : 1));
     $("enemyMoveReadout").textContent = `Técnica: ${move.name} · ${state.enemyAttackElement} · P ${state.enemyAttackPower}`;
   }
   state.combatBusy = true;
   setCombatActions(true);
-  $("turnLabel").textContent = "TURNO ENEMIGO";
-  $("combatLog").textContent = text;
+  $("turnLabel").textContent = state.bossEnraged ? "GUARDIÁN · SOBRECARGA" : "TURNO ENEMIGO";
+  $("combatLog").textContent = `${text}${enrageStarted ? " El núcleo entra en sobrecarga: sus ataques aumentan." : ""}`;
   window.dsoSfx?.attackWindup(state.enemyAttackElement || "Físico");
   animateOnce($("enemyVisual"), "action");
   const attackDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "attack", 450);
@@ -2579,7 +2798,7 @@ function enemyTurn(text) {
     const modifier = attackMatchup.attribute > 1 ? " · ventaja de atributo" : attackMatchup.attribute < 1 ? " · desventaja de atributo" : "";
     const elementEffect = attackMatchup.elemental > 1 ? ` · debilidad a ${state.enemyAttackElement}` : attackMatchup.elemental < 1 ? ` · resistencia a ${state.enemyAttackElement}` : "";
     const multiplierText = totalMultiplier !== 1 ? ` · ×${formatMultiplier(totalMultiplier)}` : "";
-    $("combatLog").textContent = `${$("enemyBattleName").textContent} usa ${state.enemyAttackName || state.enemyAttackElement}: ${damage} de daño${multiplierText}${modifier}${elementEffect}${guarded ? " · defensa redujo el golpe" : ""}.`;
+    $("combatLog").textContent = `${$("enemyBattleName").textContent} usa ${state.enemyAttackName || state.enemyAttackElement}: ${damage} de daño${multiplierText}${modifier}${elementEffect}${guarded ? " · defensa redujo el golpe" : ""}.${enrageStarted ? " El núcleo entra en sobrecarga y fortalece sus técnicas." : ""}`;
     $("turnLabel").textContent = "TU TURNO";
     setTimeout(() => {
       if (!state.inCombat) return;

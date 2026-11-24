@@ -2,6 +2,7 @@
 node_modules
 _out_test
 assets/sheets
+assets/map-objects
 tools
 *.nds
 **/*.nds

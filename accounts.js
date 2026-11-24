@@ -207,7 +207,7 @@ async function handle(req, res, pathname) {
       const lookId = String(body.lookId || "").slice(0, 48);
       const partnerSpriteId = /^[a-zA-Z0-9_-]{1,80}$/.test(String(body.partnerSpriteId || "")) ? String(body.partnerSpriteId) : "";
       const direction = ["up", "down", "left", "right"].includes(body.direction) ? body.direction : "down";
-      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 2560 || y < 0 || y > 1792 || !Number.isInteger(region) || region < 0 || region > 7) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 2560 || y < 0 || y > 1792 || !Number.isInteger(region) || region < 0 || region > 9) {
         send(res, 400, { error: "Posición de mundo inválida." }); return;
       }
       await pool.query(`INSERT INTO world_presence (tamer_id, region_index, x, y, look_id, partner_sprite_id, direction, updated_at)
@@ -224,7 +224,7 @@ async function handle(req, res, pathname) {
     if (pathname === "/api/world/chat" && req.method === "GET") {
       const region = Number(new URL(req.url, "http://localhost").searchParams.get("regionIndex"));
       const after = Number(new URL(req.url, "http://localhost").searchParams.get("after") || 0);
-      if (!Number.isInteger(region) || region < 0 || region > 5 || !Number.isSafeInteger(after) || after < 0) {
+      if (!Number.isInteger(region) || region < 0 || region > 9 || !Number.isSafeInteger(after) || after < 0) {
         send(res, 400, { error: "Canal de chat inválido." }); return;
       }
       const result = after > 0
@@ -246,7 +246,7 @@ async function handle(req, res, pathname) {
       const body = await readJson(req, 4096);
       const region = Number(body.regionIndex);
       const message = String(body.message || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").replace(/\s+/g, " ").trim();
-      if (!Number.isInteger(region) || region < 0 || region > 5 || !message || message.length > 180) {
+      if (!Number.isInteger(region) || region < 0 || region > 9 || !message || message.length > 180) {
         send(res, 400, { error: "El mensaje debe tener entre 1 y 180 caracteres." }); return;
       }
       const now = Date.now();

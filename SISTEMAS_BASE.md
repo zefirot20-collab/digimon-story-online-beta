@@ -8,7 +8,7 @@ Este documento fija la primera arquitectura de progresión para que el prototipo
 - Las categorías separan consumibles, materiales, equipo y almacén. La vista admite búsqueda, cantidad, rareza, inspector de detalle y acciones contextuales.
 - El almacén acepta depósito de todos los materiales y permite retirarlos individualmente; el depósito conserva la pila por ID. El contrato persistente está versionado como `dso-inventory-v1`.
 - Cada definición debe tener `id` estable, nombre localizado, categoría, rareza, pila máxima, icono, descripción y reglas de vinculación. La instancia del objeto guarda cantidad, propietario/alcance y procedencia; no se debe guardar la definición duplicada al migrar a datos de servidor.
-- Las acciones de descarte, venta, desmantelado y transferencia necesitan confirmación y registro de auditoría una vez que los objetos tengan valor económico. La primera capa solo permite usar el parche de HP y ordenar materiales.
+- Las acciones de descarte, venta, desmantelado y transferencia necesitan confirmación y registro de auditoría una vez que los objetos tengan valor económico. Las primeras acciones jugables son curar al compañero fuera de combate, recuperar carga durante combate, activar el estabilizador de misión, equipar el chaleco y entregar materiales a NPCs.
 
 ### Colección y Digieggs (primera mecánica jugable)
 
@@ -46,7 +46,21 @@ Las especies no deben inferirse por número de sprite: varios bancos y juegos pu
 
 ## Historia y evolución
 
-La crónica del prototipo conecta las cuatro regiones ya explorables con una sola trama original: una señal está borrando recuerdos del Mundo Digital. Pradera → Ruinas de Kernel → Bosque Corrupto → Puerto de Comandos. Cada episodio cierra al estabilizar la señal de su región; la pantalla de historia refleja el progreso de la partida.
+La crónica del prototipo conecta siete zonas explorables con una trama original: una transmisión nacida en una brecha digital empieza a replicar lugares y afectar servicios del mundo humano. Pradera → Ruinas de Kernel → Bosque Corrupto → Puerto de Comandos → Ciudad Reflejada → Reserva de Raíces → Paso Torrente. Cada episodio investiga un efecto distinto de la misma señal; el primer cierre narrativo jugable y sus objetos ya están integrados, los capítulos posteriores siguen como estructura de campaña.
+
+### Primer capítulo jugable: La señal bajo el muelle
+
+- **Premisa:** una transmisión bajo los muelles del Nexo Central aparece también en los sistemas de comunicación del mundo humano. Iris, analista de señales, rastrea la emisión hasta Pradera de Datos.
+- **NPC principal:** Iris entrega el encargo, cuenta el contexto y recibe los residuos; sus opciones cambian según el estado de la misión. Los NPC de servicios conservan sus roles de archivo, taller y tren.
+- **Bucle:** hablar con Iris → ganar combates en Pradera y recoger 3 residuos de señal → entregar los materiales y recibir el Estabilizador → usarlo en Pradera → derrotar al Guardián de la Brecha → regresar a Iris y registrar el Núcleo de la Brecha.
+- **Jefe:** entidad visible de la zona que queda quieta mientras la misión está activa; usa el sprite de la especie que ocupa ese punto del encuentro, pero recibe un nombre de historia, más HP, mayor potencia y música de jefe. Al bajar de la mitad de HP entra en sobrecarga y fortalece sus técnicas. Huir no cierra ni consume la misión.
+- **Recompensas:** fragmentos y EXP por combate; residuo por encuentro normal en la Pradera; Núcleo de la Brecha por el jefe; chips y fragmentos por cerrar el capítulo.
+- **Objetos iniciales con efecto:** Parche de recuperación (+30 HP fuera de combate), Celda nano (+1 carga y consume el turno en combate), Chaleco de exploración (DEF +4), Estabilizador de señal (revela al jefe en la zona correcta).
+- **Persistencia:** el estado de capítulo se guarda junto al progreso local; inventario y progreso de historia siguen siendo locales. Para compartir progreso entre testers, los estados de misión, objetos y recompensas deben moverse a transacciones autoritativas del servidor.
+
+### Estructura para capítulos siguientes
+
+Cada encargo declara `questId`, NPC inicial y de cierre, prerequisitos, pasos, región, condición de encuentro/jefe, recompensas y texto por estado. Los jefes se definen por ID de encuentro y estado persistente, no por una personalidad aleatoria. Los consumibles declaran fase de uso, objetivo, efecto, coste de turno y reglas de acumulación. Las recompensas deben ser idempotentes para evitar entregas duplicadas al reconectar.
 
 La dirección de la evolución combina los sistemas del documento base: **Dominio evolutivo** (nivel, entrenamiento y ramas), **Afinidad** (vínculo ganado en combate y misiones), **Investigación de datos** (materiales y escaneos) y evolución/Jogress como hitos de historia. Propuesta de coste para revisar con balance:
 
