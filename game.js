@@ -15,7 +15,7 @@ const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light:
 function loadHubMapImage(filename) {
   const image = new Image();
   image.onerror = () => console.error(`[Nexo Central] No se pudo cargar /assets/world-maps/${filename}`);
-  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.39`;
+  image.src = `/assets/world-maps/${filename}?v=0.1.0-beta.40`;
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");

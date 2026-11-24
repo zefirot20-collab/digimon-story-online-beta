@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.39",
+  "version": "0.1.0-beta.40",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.40-combat-presence-chat",
+      "date": "2026-11-24",
+      "type": "mejoras de juego en línea",
+      "title": "Combate y conexión más estables",
+      "body": "Mejoramos la estabilidad del combate al impedir abandonar una pelea mientras se resuelve el turno. Si el chat no está disponible, el juego lo indica y vuelve a intentarlo automáticamente. También mejoramos la sincronización entre Tamers conectados."
+    },
     {
       "id": "0.1.0-beta.39-structure-only-walkmesh",
       "date": "2026-11-24",

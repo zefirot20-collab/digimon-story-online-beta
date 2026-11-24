@@ -12,6 +12,16 @@ npm start
 
 Abrir `http://localhost:3000`.
 
+## Crear escenarios
+
+El editor local de mapas usa las composiciones existentes, permite importar arte propio, montar capas, trazar la máscara caminable y colocar puntos de spawn/NPC/puentes/entradas. Para abrirlo en otra ventana del navegador:
+
+```powershell
+npm run editor:scenes
+```
+
+Visita `http://127.0.0.1:4173`. La guía de edición y exportación está en [tools/SCENE_EDITOR.md](tools/SCENE_EDITOR.md). El editor exporta un paquete de diseño; integrar el escenario como zona jugable requiere conectarlo al runtime del juego.
+
 La escena incluye movimiento continuo, cámara, cuatro regiones enlazadas por portales y encuentros por proximidad. Para volver a generar las hojas de los cinco juegos y las secuencias reales de animación:
 
 ```powershell
