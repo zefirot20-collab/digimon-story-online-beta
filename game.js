@@ -13,12 +13,13 @@ const regions = [
   { name: "Ruinas de Kernel", kind: "ruins", enemyAttribute: "Data", weakElement: "Eléctrico", resistElement: "Acero", enemyAttackElement: "Tierra", partnerWeakElement: "Tierra", partnerResistElement: "Eléctrico", base: "#344252", light: "#465c68", dark: "#263340", path: "#8a836a", stone: "#7f9698", accent: "#70d8df", sky: "#45b7d9" },
   { name: "Bosque Corrupto", kind: "corrupt", enemyAttribute: "Vaccine", weakElement: "Fuego", resistElement: "Oscuridad", enemyAttackElement: "Agua", partnerWeakElement: "Agua", partnerResistElement: "Fuego", base: "#283d37", light: "#3c5944", dark: "#1c302d", path: "#6f6848", stone: "#768070", accent: "#a4df61", sky: "#5ac49a" },
   { name: "Puerto de Comandos", kind: "harbor", enemyAttribute: "Virus", weakElement: "Planta", resistElement: "Agua", enemyAttackElement: "Acero", partnerWeakElement: "Acero", partnerResistElement: "Agua", base: "#304649", light: "#45676a", dark: "#24383c", path: "#8c7f5c", stone: "#778f8c", accent: "#e1b45e", sky: "#61c9d0" },
+  { name: "Ciudad Espejo", kind: "city", enemyAttribute: "Data", weakElement: "Luz", resistElement: "Eléctrico", enemyAttackElement: "Oscuridad", partnerWeakElement: "Oscuridad", partnerResistElement: "Luz", base: "#35434b", light: "#526574", dark: "#202f3a", path: "#827d76", stone: "#8998a0", accent: "#df9f75", sky: "#7da9d3" },
 ];
 const ATTRIBUTES = ["Vaccine", "Virus", "Data", "Free"];
 const ATTRIBUTE_ADVANTAGE = { Vaccine: "Virus", Virus: "Data", Data: "Vaccine" };
 const ELEMENTS = ["Fuego", "Agua", "Planta", "Hielo", "Viento", "Eléctrico", "Tierra", "Acero", "Luz", "Oscuridad", "Nulo"];
 const ELEMENT_COLORS = { Fuego: "#f08c65", Agua: "#65c4ec", Planta: "#95d76f", Hielo: "#a8e4ef", Viento: "#a2dbbb", Eléctrico: "#ebd36c", Tierra: "#d4a56e", Acero: "#aeb9c2", Luz: "#f2e6a1", Oscuridad: "#b58ad2", Nulo: "#d2d9c8" };
-const BATTLE_STAGES = ["data_meadow.png", "kernel_ruins.png", "corrupt_forest.png", "command_harbor.png"];
+const BATTLE_STAGES = ["data_meadow.png", "kernel_ruins.png", "corrupt_forest.png", "command_harbor.png", "dawn_training_arena.png"];
 const state = {
   player: { x: 40 * TILE, y: 29 * TILE, name: "Akira", level: 1, xp: 0, lookId: "dwds-hero-male", direction: "down" },
   regionIndex: 0,
@@ -48,8 +49,8 @@ const state = {
   dialogueEntityUid: null,
   dialogueLines: [],
   dialogueLineIndex: 0,
-  storyClues: [false, false, false, false],
-  defeated: [false, false, false, false],
+  storyClues: Array(5).fill(false),
+  defeated: Array(5).fill(false),
   partnerLevel: 1,
   bond: 0,
 };
@@ -360,12 +361,12 @@ function loadProgress() {
       state.bond = Math.max(0, Math.min(100, Number(data.bond) || 0));
       state.partnerHp = Math.max(1, Math.min(100, Number(data.partnerHp) || 100));
       state.regionIndex = Math.min(regions.length - 1, Math.max(0, data.regionIndex || 0));
-      state.defeated = data.defeated || state.defeated;
+      if (Array.isArray(data.defeated)) state.defeated = Array.from({length: regions.length}, (_, index) => Boolean(data.defeated[index]));
       if (Array.isArray(data.worldDigimon)) state.worldDigimon = data.worldDigimon.map((item) => ({
         ...item, respawnAt: 0, interactionUntil: 0,
         behavior: ["walking", "curioso", "tímido", "social"].includes(item.behavior) ? "idle" : item.behavior,
       }));
-      if (Array.isArray(data.storyClues)) state.storyClues = [0, 1, 2, 3].map((index) => Boolean(data.storyClues[index]));
+      if (Array.isArray(data.storyClues)) state.storyClues = Array.from({length: regions.length}, (_, index) => Boolean(data.storyClues[index]));
       if (saved) {
         if (Number.isFinite(data.x)) state.player.x = data.x;
         if (Number.isFinite(data.y)) state.player.y = data.y;
@@ -489,7 +490,7 @@ window.dsoUseItem = (itemId) => {
 };
 
 function updateProgressUI() {
-  $("objectiveCount").textContent = Math.min(4, state.objective);
+  $("objectiveCount").textContent = Math.min(regions.length, state.objective);
   $("tamerLevel").textContent = state.player.level;
   $("partnerLevel").textContent = `LV. ${state.partnerLevel}`;
   const xpNeeded = state.player.level * 50;
@@ -504,11 +505,49 @@ window.dsoProgressSnapshot = () => ({
   level: state.player.level,
   partnerLevel: state.partnerLevel,
   bond: state.bond,
+  partnerSpeciesId: digimonRecord(sprites.find((item) => item.id === state.partnerId))?.id || "",
   defeated: [...state.defeated],
   storyClues: [...state.storyClues],
   partner: $("partnerName")?.textContent || "Digimon compañero",
   tamer: state.player.name,
 });
+
+const EVOLUTION_LINES = {
+  Chicchimon: ["Penguinmon", "Muchomon"], Penguinmon: ["Ikkakumon", "Dolphmon"], Muchomon: ["Akatorimon"],
+};
+const EVOLUTION_DEPTH = { Penguinmon: 1, Muchomon: 1, Ikkakumon: 2, Dolphmon: 2, Akatorimon: 2 };
+window.dsoEvolutionSnapshot = () => {
+  const species = digimonRecord(sprites.find((item) => item.id === state.partnerId));
+  const names = EVOLUTION_LINES[species?.name] || [];
+  const options = names.map((name) => {
+    const target = [...(window.digimonCatalog?.values?.() || [])].find((item) => item.name === name);
+    const spriteId = target && sprites.find((item) => hasCombatClips(item)
+      && item.id.startsWith("digimon_world_dawn_battle_") && item.sourceIndex === target.sourceIndex)?.id;
+    const depth = EVOLUTION_DEPTH[name] || 1;
+    const chapter = Math.min(depth - 1, regions.length - 1);
+    const reqs = [
+      { label: `Nivel de compañero ${depth === 1 ? 3 : 6}`, met: state.partnerLevel >= (depth === 1 ? 3 : 6) },
+      { label: `Vínculo ${depth === 1 ? 10 : 25}`, met: state.bond >= (depth === 1 ? 10 : 25) },
+      { label: `Pista del capítulo ${String(chapter + 1).padStart(2, "0")}`, met: Boolean(state.storyClues[chapter]) },
+      { label: `Señal del capítulo ${String(chapter + 1).padStart(2, "0")} estabilizada`, met: Boolean(state.defeated[chapter]) },
+      { label: `${depth === 1 ? 2 : 4} Fragmentos de datos`, met: (window.dsoGetItemAmount?.("data-shard") || 0) >= (depth === 1 ? 2 : 4) },
+      ...(depth > 1 ? [{ label: "1 Chip de Kernel", met: (window.dsoGetItemAmount?.("kernel-chip") || 0) >= 1 }] : []),
+    ];
+    return { name, speciesId: target?.id, spriteId, reqs, ready: reqs.every((r) => r.met) && Boolean(spriteId) };
+  });
+  return { current: species?.name || "Compañero", options };
+};
+window.dsoEvolvePartner = (speciesId) => {
+  const option = window.dsoEvolutionSnapshot().options.find((item) => item.speciesId === speciesId);
+  if (!option?.ready || !window.dsoConsumeMaterials?.({ "data-shard": (EVOLUTION_DEPTH[option.name] || 1) === 1 ? 2 : 4,
+    ...(EVOLUTION_DEPTH[option.name] > 1 ? { "kernel-chip": 1 } : {}) })) return false;
+  const sprite = sprites.find((item) => item.id === option.spriteId);
+  if (!sprite || !window.dsoGrantEvolutionSpecies?.(speciesId)) return false;
+  setPartner(sprite.id);
+  updateProgressUI(); saveProgress(false);
+  showToastMessage(`${option.name} · ¡Digievolución completada!`);
+  return true;
+};
 
 function updateCombatUI() {
   $("enemyHpBar").style.width = `${state.enemyHp / state.enemyMaxHp * 100}%`;
@@ -546,7 +585,8 @@ function createDecoration() {
     const roll = seeded(i * 29 + seedOffset);
     const type = regions[state.regionIndex].kind === "ruins" ? (roll > .72 ? "rock" : "ruin")
       : regions[state.regionIndex].kind === "corrupt" ? (roll > .75 ? "crystal" : roll > .32 ? "spore" : "tree")
-        : regions[state.regionIndex].kind === "harbor" ? (roll > .68 ? "rock" : roll > .3 ? "dock" : "beacon")
+      : regions[state.regionIndex].kind === "harbor" ? (roll > .68 ? "rock" : roll > .3 ? "dock" : "beacon")
+          : regions[state.regionIndex].kind === "city" ? (roll > .78 ? "beacon" : roll > .42 ? "ruin" : "tree")
           : roll > .18 ? "tree" : "rock";
     deco.push({ x: x * TILE + 16, y: y * TILE + 16, scale: .7 + seeded(i * 19 + seedOffset) * .65, type });
   }
@@ -566,10 +606,12 @@ function onPath(x, y) {
     ? [[40, 7, 40, 45], [17, 25, 63, 25], [27, 12, 40, 25], [53, 25, 64, 39]]
     : zone === "corrupt"
       ? [[40, 8, 42, 19], [42, 19, 31, 28], [31, 28, 38, 38], [38, 38, 53, 44], [42, 19, 55, 14]]
+      : zone === "city"
+        ? [[40, 7, 40, 45], [17, 25, 63, 25], [25, 12, 40, 25], [40, 25, 56, 40]]
       : zone === "harbor"
         ? [[40, 7, 40, 46], [26, 16, 54, 16], [22, 32, 40, 32], [40, 39, 58, 39]]
         : [[40, 8, 40, 22], [40, 22, 50, 30], [40, 22, 30, 27], [40, 22, 28, 15], [40, 22, 49, 17]];
-  const radius = zone === "ruins" || zone === "harbor" ? 1.9 : 1.45;
+  const radius = zone === "ruins" || zone === "harbor" || zone === "city" ? 1.9 : 1.45;
   return segments.some(([ax, ay, bx, by]) => pointSegmentDistance(x / TILE, y / TILE, ax, ay, bx, by) < radius);
 }
 
@@ -1007,6 +1049,7 @@ function drawWorld(now, dt = 1 / 60) {
   const landmarks = [
     ["REFUGIO", "ARCHIVO"], ["NÚCLEO ROTO", "OBELISCO"],
     ["RAÍZ MADRE", "NIDO DIGITAL"], ["TORRE DE CARGA", "MUELLE 02"],
+    ["PLAZA ESPEJO", "ESTACIÓN HUMANA"],
   ][state.regionIndex];
   drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
   drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
@@ -1091,7 +1134,7 @@ function updateRegionUI() {
   document.documentElement.style.setProperty("--arena-accent", region.accent);
   document.documentElement.style.setProperty("--battle-scene", `url("./assets/battle-stages/${BATTLE_STAGES[state.regionIndex]}")`);
   $("worldStatus").textContent = state.defeated[state.regionIndex] ? "SEÑAL ESTABILIZADA" : "SEÑAL SALVAJE ACTIVA";
-  const chapterNames = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar"];
+  const chapterNames = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada"];
   $("missionTitle").textContent = chapterNames[state.regionIndex];
   $("missionText").textContent = state.storyClues[state.regionIndex]
     ? "Pista registrada. Investiga la brecha y conversa con el grupo antes de estabilizar la señal."
@@ -1108,6 +1151,7 @@ function ensureWorldDigimon() {
     ["Acero", "Eléctrico", "Tierra", "Agua", "Nulo"],
     ["Planta", "Oscuridad", "Luz", "Viento", "Tierra"],
     ["Agua", "Hielo", "Viento", "Acero", "Eléctrico"],
+    ["Luz", "Oscuridad", "Eléctrico", "Acero", "Viento"],
   ][regionIndex];
   let group = state.worldDigimon.filter((item) => item.regionIndex === regionIndex);
   group = group.filter((item) => sprites.some((sprite) => sprite.id === item.spriteId));
@@ -1182,6 +1226,10 @@ function showDialogueChoices() {
     ["name", "¿Quién eres?"],
     ["human", "¿Qué está pasando en el mundo humano?"],
     ["friends", "¿Qué hacen los otros Digimon?"],
+    ["memory", "¿Qué recuerdas de antes de la grieta?"],
+    ["bond", "Quedémonos un rato juntos"],
+    ...(["sociable", "curioso"].includes(wild.personality)
+      ? [[wild.scanInvited ? "scanstatus" : "recruit", wild.scanInvited ? "Ya compartiste tus datos" : "¿Quieres unirte a mi equipo?"]] : []),
     ["battle", "Proponer combate"],
     ["bye", "Despedirse"],
   ];
@@ -1202,6 +1250,7 @@ function chooseDialogueTopic(topic, wild) {
     [`Un centro de datos del mundo humano está respondiendo a consultas que nadie envió.`, `Cada respuesta trae coordenadas de estas ruinas. Los técnicos creen que es una falla; nosotros sentimos que alguien busca una salida.`, `Hay que seguir los fragmentos de Kernel antes de que el error alcance servicios esenciales.`],
     [`Los sensores de energía humana registran pulsos con ritmo de corazón.`, `La corrupción se está colando por sistemas conectados: alarmas, redes eléctricas y señales de tránsito.`, `No es una invasión todavía. Es una puerta que se abre desde los dos lados.`],
     [`Un cable submarino empezó a transmitir datos aunque estaba desconectado.`, `El pulso se extiende por la costa y apunta a una terminal humana. Hay una Jogress antigua intentando contenerlo.`, `Si la señal llega a la red global, el mundo real verá lo que vive aquí… y también quedará expuesto.`],
+    [`Las ventanas muestran calles de una ciudad humana que no está conectada a esta red.`, `Algunos Digimon reconocen sus casas del otro lado, pero los recuerdos aparecen mezclados con datos de este mundo.`, `La brecha ya no solo cruza mensajes: está copiando lugares enteros. Encontremos su origen antes de que alcance a quienes viven allí.`],
   ][state.regionIndex];
   const friend = state.worldDigimon.find((other) => other !== wild && other.regionIndex === state.regionIndex
     && !other.respawnAt && Math.hypot(other.x - wild.x, other.y - wild.y) < 145);
@@ -1210,7 +1259,17 @@ function chooseDialogueTopic(topic, wild) {
     human: regionLines,
     friends: friend ? [`${name} mira a ${digimonDisplayName(spriteById.get(friend.spriteId))}. «Nos encontramos siguiendo el mismo pulso.»`, `«Si nos movemos juntos, podemos avisarnos cuando cambie la señal. La grieta afecta a todos, no solo a los humanos.»`]
       : [`${name} baja la voz. «Los otros están dispersos, pero algunos se acercan cuando sienten que alguien los escucha.»`, `«Fíjate en quienes se reúnen cerca. Están intercambiando fragmentos de memoria para entender qué pasó.»`],
+    memory: [`${name} cierra los ojos. «Antes de la grieta, seguía una ruta que olía a lluvia y cables calientes.»`, `«No recuerdo todo, pero alguien del mundo humano intentó responder a nuestra señal. Por eso todavía tengo esperanza.»`],
+    bond: [`${name} se acomoda a tu lado, atento al bosque.`, `«A veces alcanza con quedarse y escuchar. Voy a recordar que no me dejaste solo.»`],
+    recruit: (wild.trust || 0) >= 2 ? [`${name} sonríe. «Sí. Quiero conocer el mundo que estás intentando proteger.»`, `«Te confiaré mis datos. Completa mi escaneo en un combate y podré renacer en tu laboratorio.»`] : [`${name} duda. «Todavía no te conozco lo suficiente.»`, `«Habla conmigo otra vez y ayúdame a entender qué buscas.»`],
+    scanstatus: [`${name} ya compartió la mitad de sus datos contigo.`, `«Un combate amistoso terminará el escaneo. Después podrás incubar mi Digiegg en el laboratorio.»`],
   };
+  if (topic === "recruit" && !wild.scanInvited && (wild.trust || 0) >= 2) {
+    const species = digimonRecord(spriteById.get(wild.spriteId));
+    const message = species ? window.dsoAwardDigimonScan?.(species) : "";
+    wild.scanInvited = true;
+    if (message) showToastMessage(message);
+  }
   if (topic === "human" && !state.storyClues[state.regionIndex]) {
     state.storyClues[state.regionIndex] = true;
     $("missionText").textContent = "Pista humana registrada. Conversa con el grupo y luego decide si vas a desafiar a un Digimon.";
@@ -1222,7 +1281,7 @@ function chooseDialogueTopic(topic, wild) {
   if (!wild.talkedTopics.includes(topic)) {
     wild.talkedTopics.push(topic);
     wild.trust = (wild.trust || 0) + 1;
-    state.bond = Math.min(100, state.bond + 1);
+    state.bond = Math.min(100, state.bond + (topic === "bond" ? 5 : 2));
     saveProgress(false);
     updateProgressUI();
   }
@@ -1242,7 +1301,9 @@ function openWildDialogue(wild) {
   window.activateSprite?.(portrait, wild.spriteId, semanticAnimation(wild.spriteId, "idle"));
   const intro = wild.personality === "tímido" ? `«No te acerques de golpe… ¿querías hablar, ${state.player.name}?»`
     : wild.personality === "territorial" ? `«Te vi seguir la señal. Dime qué buscas, ${state.player.name}.»`
-      : `«Hola, ${state.player.name}. Esa grieta también está haciendo ruido en tu mundo, ¿verdad?»`;
+      : wild.personality === "sociable" ? `«${state.player.name}! Justo estaba contando historias. ¿Te quedas un rato?»`
+        : wild.personality === "curioso" ? `«¡Un humano! ¿Tu mundo también tiene lunas, lluvia y caminos? Quiero saberlo todo.»`
+          : `«Hola, ${state.player.name}. Esa grieta también está haciendo ruido en tu mundo, ¿verdad?»`;
   state.dialogueLines = [intro]; state.dialogueLineIndex = 0;
   showDialogueLine();
   $("dialogueModal").classList.add("open");
@@ -1568,7 +1629,7 @@ function closeCombat(victory) {
   state.activeWorldDigimonUid = null;
   if (victory) {
     state.defeated[state.regionIndex] = true;
-    state.objective = Math.min(4, state.objective + 1);
+    state.objective = Math.min(regions.length, state.objective + 1);
     state.bond = Math.min(100, state.bond + 12);
     state.player.xp += 35;
     state.partnerLevel = Math.max(state.partnerLevel, state.partnerLevel + 1);
@@ -1577,14 +1638,16 @@ function closeCombat(victory) {
       state.player.level += 1;
     }
     updateProgressUI();
-    $("missionTitle").textContent = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar"][state.regionIndex];
+    $("missionTitle").textContent = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada"][state.regionIndex];
     $("missionText").textContent = state.storyClues[state.regionIndex]
       ? "Brecha estabilizada con una pista humana registrada. Explora la zona y contrasta lo que cuentan los Digimon."
       : "Brecha estabilizada. Habla con el grupo para averiguar qué cambió en la red humana.";
     $("worldStatus").textContent = "SEÑAL ESTABILIZADA";
     const wildSpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
     const scanMessage = wildSpecies ? window.dsoAwardDigimonScan?.(wildSpecies) : "";
-    showToastMessage(scanMessage ? `${scanMessage} · +35 EXP` : "Señal estabilizada · +35 EXP");
+    window.dsoGrantMaterial?.("data-shard", 2);
+    if (state.regionIndex >= 1) window.dsoGrantMaterial?.("kernel-chip", 1);
+    showToastMessage(`${scanMessage ? `${scanMessage} · ` : ""}+2 Fragmentos de datos · +35 EXP`);
     saveProgress(false);
   }
 }

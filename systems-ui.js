@@ -6,7 +6,7 @@
   const CAPACITY = 24;
   const items = [
     { id: "medpatch", name: "Parche de recuperación", category: "consumable", icon: "✚", rarity: "común", qty: 3, desc: "Restaura 30 HP al compañero fuera de combate.", action: "USAR" },
-    { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", rarity: "inusual", qty: 12, desc: "Material digital sin procesar. Su uso en evolución requiere una receta validada.", action: "DETALLES" },
+    { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", rarity: "inusual", qty: 12, desc: "Material para estabilizar señales y activar digievoluciones.", action: "DETALLES" },
     { id: "kernel-chip", name: "Chip de Kernel", category: "material", icon: "▦", rarity: "raro", qty: 4, desc: "Componente recuperado de las Ruinas de Kernel.", action: "DETALLES" },
     { id: "field-vest", name: "Chaleco de exploración", category: "equipment", icon: "⬡", rarity: "común", qty: 1, desc: "Equipo de campo. El sistema de estadísticas y espacios de equipo está pendiente.", action: "VER" },
   ];
@@ -24,6 +24,35 @@
   };
   window.dsoIsSpeciesOwned = (speciesId) => save.ownedSpecies.includes(speciesId);
   window.dsoGetOwnedSpecies = () => [...save.ownedSpecies];
+  window.dsoGetItemAmount = (id) => [...save.items, ...save.storage].find((item) => item.id === id)?.qty || 0;
+  window.dsoGrantMaterial = (id, qty = 1) => {
+    const item = [...save.items, ...save.storage].find((entry) => entry.id === id);
+    if (item) item.qty += qty;
+    else {
+      const source = items.find((entry) => entry.id === id);
+      if (!source) return false;
+      (save.items.length < CAPACITY ? save.items : save.storage).push({ ...source, qty });
+    }
+    persist(); renderInventory(); return true;
+  };
+  window.dsoConsumeMaterials = (costs) => {
+    if (Object.entries(costs).some(([id, qty]) => window.dsoGetItemAmount(id) < qty)) return false;
+    for (const [id, qty] of Object.entries(costs)) {
+      let remaining = qty;
+      for (const list of [save.items, save.storage]) {
+        const item = list.find((entry) => entry.id === id);
+        if (!item) continue;
+        const used = Math.min(item.qty, remaining); item.qty -= used; remaining -= used;
+      }
+    }
+    save.items = save.items.filter((item) => item.qty > 0); save.storage = save.storage.filter((item) => item.qty > 0);
+    persist(); renderInventory(); return true;
+  };
+  window.dsoGrantEvolutionSpecies = (speciesId) => {
+    if (!speciesId) return false;
+    if (!save.ownedSpecies.includes(speciesId)) save.ownedSpecies.push(speciesId);
+    persist(); window.dispatchEvent(new Event("dso-species-hatched")); return true;
+  };
   window.dsoAwardDigimonScan = (species) => {
     if (!species?.id || !species?.name) return "";
     if (save.ownedSpecies.includes(species.id)) return `${species.name} ya está en tu equipo.`;

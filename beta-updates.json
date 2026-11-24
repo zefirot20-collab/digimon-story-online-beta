@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.12",
+  "version": "0.1.0-beta.13",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.13-wild-bonds-evolution-city",
+      "date": "2026-11-23",
+      "type": "aventura y Digimon",
+      "title": "Nuevos diálogos, vínculos y rutas de evolución",
+      "body": "Los Digimon curiosos y sociables pueden acercarse a tu equipo; conversa con ellos, gana su confianza y completa sus escaneos. Las señales estabilizadas entregan materiales. La campaña continúa en Ciudad Espejo, donde una ciudad humana aparece dentro del Mundo Digital."
+    },
     {
       "id": "0.1.0-beta.12-portal-movement",
       "date": "2026-11-23",

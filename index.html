@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101815" />
-    <meta name="dso-version" content="0.1.0-beta.12" />
+    <meta name="dso-version" content="0.1.0-beta.13" />
     <title>Digimon Story — Pradera de Datos</title>
-    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.12" />
+    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.13" />
   </head>
   <body>
     <main class="game-shell">
@@ -47,7 +47,7 @@
             <details class="roster-select"><summary>CAMBIAR DIGIMON</summary><label id="spritePickerLabel" class="sprite-picker-label" for="spriteSearch">BUSCAR EN LAS HOJAS EXTRAÍDAS</label><input id="spriteSearch" class="sprite-search" type="search" placeholder="Buscar por nombre o elemento…" autocomplete="off"/><select id="partnerSelector" class="sprite-picker" disabled><option>Cargando hojas…</option></select></details>
           </section>
 
-          <section class="mission-card"><div class="section-heading"><span>OBJETIVO DE CAMPO</span><span class="mission-mark">◆</span></div><strong id="missionTitle">Una señal en la ciudad</strong><p id="missionText">Acércate a un Digimon y pulsa E para conversar. Pregunta qué anomalía llegó al mundo humano.</p><div class="objective"><span class="objective-dot"></span><span id="objectiveCount">0</span><span>/ 4 señales estabilizadas</span></div></section>
+          <section class="mission-card"><div class="section-heading"><span>OBJETIVO DE CAMPO</span><span class="mission-mark">◆</span></div><strong id="missionTitle">Una señal en la ciudad</strong><p id="missionText">Acércate a un Digimon y pulsa E para conversar. Pregunta qué anomalía llegó al mundo humano.</p><div class="objective"><span class="objective-dot"></span><span id="objectiveCount">0</span><span>/ 5 señales estabilizadas</span></div></section>
 
           <div class="hud-footer"><span>PROGRESO GUARDADO EN ESTE DISPOSITIVO</span><span>VERSIÓN DE DESARROLLO</span></div>
         </aside>
@@ -74,11 +74,11 @@
         } catch (_) {}
       })();
     </script>
-    <script src="./account-client.js?v=0.1.0-beta.12"></script>
+    <script src="./account-client.js?v=0.1.0-beta.13"></script>
     <script>
       (async () => {
         if (!await window.dsoAccount.load()) return;
-        for (const source of ["./sprite-animator.js?v=0.1.0-beta.12", "./music-manager.js?v=0.1.0-beta.12", "./game.js?v=0.1.0-beta.12", "./systems-ui.js?v=0.1.0-beta.12", "./story-ui.js?v=0.1.0-beta.12", "./character-ui.js?v=0.1.0-beta.12", "./pvp-ui.js?v=0.1.0-beta.12"]) {
+        for (const source of ["./sprite-animator.js?v=0.1.0-beta.13", "./music-manager.js?v=0.1.0-beta.13", "./game.js?v=0.1.0-beta.13", "./systems-ui.js?v=0.1.0-beta.13", "./story-ui.js?v=0.1.0-beta.13", "./character-ui.js?v=0.1.0-beta.13", "./pvp-ui.js?v=0.1.0-beta.13"]) {
           await new Promise((resolve, reject) => {
             const script = document.createElement("script");
             script.src = source;

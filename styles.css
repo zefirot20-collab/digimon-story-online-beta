@@ -90,3 +90,4 @@
 
 .owner-identity{color:#ffe18a!important;text-shadow:0 0 7px #e8b8439c,0 0 18px #e8b84355;font-weight:700!important}.top-actions .owner-identity{padding:5px 8px;border:1px solid #c7a54988;background:#493b1b55}.pvp-tamer-name{display:block;min-height:12px;color:#aab8a9;font:8px var(--mono);letter-spacing:.25px}.pvp-tamer-name.owner-identity{color:#ffe18a}
 
+.evolution-action{margin-top:9px;width:100%;padding:9px;border:1px solid #779b67;background:#263b2a;color:#d9edc9;font:8px var(--mono);letter-spacing:.5px;cursor:pointer}.evolution-action:hover:not(:disabled){background:#38583d;border-color:#b5d486}.evolution-action:disabled{opacity:.42;cursor:not-allowed}
