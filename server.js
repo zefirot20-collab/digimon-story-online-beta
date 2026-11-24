@@ -102,7 +102,7 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/healthz") {
     const accessConfigured = !betaMode || Boolean(betaAccessCode && databaseReady);
-    const hubMaps = ["plaza-de-tamers.png", "nexo-central.png", "nexo-central-ground.png", "nexo-central-foreground.png", "interior-casa.png", "interior-taller.png"];
+    const hubMaps = ["plaza-de-tamers.png", "nexo-central.png", "nexo-central-ground.png", "nexo-central-foreground.png", "nexo-central-walkmask.png", "interior-casa.png", "interior-taller.png"];
     const hubAssetsReady = hubMaps.every((name) => fs.existsSync(path.join(root, "assets", "world-maps", name)));
     const status = accessConfigured && hubAssetsReady ? 200 : 503;
     res.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
