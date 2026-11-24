@@ -48,6 +48,6 @@ Las cinco regiones salvajes se dibujan en `game.js` con terreno procedural de 80
 
 Los conteos se obtuvieron leyendo las tablas FAT/FNT de las ROM locales. Los nombres visuales de los cinco ejemplos describen lo que muestra el render; no son nombres oficiales de mapa.
 
-## Nexo Central (beta.29)
+## Nexo Central
 
-Se exportaron y revisaron visualmente las dos capas de los 265 grupos de mapa de Dawn. La plaza de Tamers toma como base compuesta el grupo 16a/16b; el andén y el anexo de pasarelas usan 10a/10b. Los interiores de la casa comunal y el taller usan 6a/6b y 7a/7b. Los nombres describen el uso elegido para el prototipo, no nombres oficiales de los mapas. `tools/extract_spawn_hub.py` reproduce las exportaciones en `assets/world-maps/`. En el juego se conectan la plaza y el andén con una pasarela caminable; las construcciones residenciales pequeñas son utilería pixelada propia colocada sobre el terreno extraído.
+La plaza de Tamers usa el grupo 16a/16b y el andén sobre el agua usa 10a/10b; los interiores usan 6a/6b y 7a/7b. Los nombres describen el uso elegido, no nombres oficiales de los mapas. `tools/extract_spawn_hub.py` conserva el PNG compuesto y exporta para el grupo 10 las capas separadas `nexo-central-ground.png` y `nexo-central-foreground.png`. El cliente dibuja el terreno primero y el techo/barandas después de los personajes, para que la escena tenga profundidad. Estos recursos son capas visuales, no datos de colisión: las zonas transitables aún necesitan una máscara alineada y revisión dentro del mapa.

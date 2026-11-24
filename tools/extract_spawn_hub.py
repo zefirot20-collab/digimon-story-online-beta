@@ -53,17 +53,26 @@ def export_layer(rom: ndspy.rom.NintendoDSRom, map_id: str, layer: str) -> Image
     return image
 
 
+def clear_black_transparency(image: Image.Image) -> None:
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            red, green, blue, alpha = pixels[x, y]
+            if alpha and red == green == blue == 0:
+                pixels[x, y] = (0, 0, 0, 0)
+
+
 def export_map(rom: ndspy.rom.NintendoDSRom, map_id: str, output_name: str) -> None:
     map_base, map_roof = export_layer(rom, map_id, "a"), export_layer(rom, map_id, "b")
     if map_base.size != map_roof.size:
         raise SystemExit(f"Las capas {map_id}a/{map_id}b no coinciden: {map_base.size} y {map_roof.size}")
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    clear_black_transparency(map_base)
+    clear_black_transparency(map_roof)
+    if map_id == "10":
+        map_base.save(OUTPUT_DIR / "nexo-central-ground.png", optimize=True)
+        map_roof.save(OUTPUT_DIR / "nexo-central-foreground.png", optimize=True)
     map_base.alpha_composite(map_roof)
-    pixels = map_base.load()
-    for y in range(map_base.height):
-        for x in range(map_base.width):
-            red, green, blue, alpha = pixels[x, y]
-            if alpha and red == green == blue == 0:
-                pixels[x, y] = (0, 0, 0, 0)
     output = OUTPUT_DIR / output_name
     output.parent.mkdir(parents=True, exist_ok=True)
     map_base.save(output, optimize=True)

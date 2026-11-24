@@ -19,6 +19,8 @@ function loadHubMapImage(filename) {
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");
+const HUB_TOWN_GROUND_IMAGE = loadHubMapImage("nexo-central-ground.png");
+const HUB_TOWN_FOREGROUND_IMAGE = loadHubMapImage("nexo-central-foreground.png");
 const HUB_INTERIOR_IMAGES = [loadHubMapImage("interior-casa.png"), loadHubMapImage("interior-taller.png")];
 const HUB_HOUSES = [
   { id: "residence", name: "ARCHIVO DE TAMERS", role: "SERVICIOS", x: HUB_TOWN.x + 312 * HUB_SCALE, y: HUB_TOWN.y + 224 * HUB_SCALE, interior: 0 },
@@ -797,8 +799,17 @@ function drawHubGround(cameraX, cameraY, width, height, now) {
     return;
   }
   ctx.fillStyle = "#168cba"; ctx.fillRect(0, 0, width, height);
-  if (HUB_TOWN_IMAGE.complete && HUB_TOWN_IMAGE.naturalWidth) ctx.drawImage(HUB_TOWN_IMAGE, HUB_TOWN.x - cameraX, HUB_TOWN.y - cameraY, HUB_TOWN.width, HUB_TOWN.height);
+  const ground = HUB_TOWN_GROUND_IMAGE.complete && HUB_TOWN_GROUND_IMAGE.naturalWidth
+    ? HUB_TOWN_GROUND_IMAGE : HUB_TOWN_IMAGE;
+  if (ground.complete && ground.naturalWidth) ctx.drawImage(ground, HUB_TOWN.x - cameraX, HUB_TOWN.y - cameraY, HUB_TOWN.width, HUB_TOWN.height);
   else { ctx.fillStyle = "#0d2830"; ctx.fillRect(HUB_TOWN.x - cameraX, HUB_TOWN.y - cameraY, HUB_TOWN.width, HUB_TOWN.height); }
+}
+
+function drawHubForeground(cameraX, cameraY) {
+  if (!state.inHub || state.interiorIndex >= 0
+    || !HUB_TOWN_GROUND_IMAGE.complete || !HUB_TOWN_GROUND_IMAGE.naturalWidth
+    || !HUB_TOWN_FOREGROUND_IMAGE.complete || !HUB_TOWN_FOREGROUND_IMAGE.naturalWidth) return;
+  ctx.drawImage(HUB_TOWN_FOREGROUND_IMAGE, HUB_TOWN.x - cameraX, HUB_TOWN.y - cameraY, HUB_TOWN.width, HUB_TOWN.height);
 }
 
 function drawHubTrain(now, cameraX, cameraY) {
@@ -1595,6 +1606,7 @@ function drawWorld(now, dt = 1 / 60) {
       drawDigimon(partnerId, px - cameraX, py - cameraY, 45, now, other.moving ? "walk" : "idle", `remote-partner-${other.username}`);
     }
   }
+  drawHubForeground(cameraX, cameraY);
   drawWeatherEffects(width, height, now, conditions);
   if (now - lastMinimapDraw > 100) { drawMinimap(); lastMinimapDraw = now; }
 
