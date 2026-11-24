@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.10",
+  "version": "0.1.0-beta.11",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.11-owner-refresh",
+      "date": "2026-11-23",
+      "type": "identidad del propietario",
+      "title": "Rango OWNER visible en el Tamer correcto",
+      "body": "La identidad del rango se toma de la cuenta conectada (LOLOKPOO12), no del nombre de personaje. Esta versión actualiza las rutas de los archivos del juego para que el navegador descargue el código nuevo."
+    },
     {
       "id": "0.1.0-beta.10-shared-world-owner",
       "date": "2026-11-23",
