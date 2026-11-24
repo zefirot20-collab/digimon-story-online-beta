@@ -1775,8 +1775,8 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
   arena.append(projectile);
   const travelDistance = Math.hypot(endX - startX, endY - startY);
   const duration = element === "Físico"
-    ? Math.max(520, Math.min(780, travelDistance * .9))
-    : Math.max(820, Math.min(1280, travelDistance * 1.55));
+    ? Math.max(1000, Math.min(1400, travelDistance * 1.65))
+    : Math.max(2200, Math.min(3000, travelDistance * 3.25));
   projectile.animate([
     { transform: "translate(-50%,-50%) scale(.38) rotate(-24deg)", opacity: 0, offset: 0 },
     { transform: "translate(-50%,-50%) scale(1.12) rotate(0deg)", opacity: 1, offset: .2 },
@@ -1800,7 +1800,7 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
       spark.style.setProperty("--attack-color", color);
       impact.append(spark);
     }
-    setTimeout(() => impact.remove(), 650);
+    setTimeout(() => impact.remove(), 1100);
   };
   return duration;
 }
