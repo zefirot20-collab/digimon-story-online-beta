@@ -131,6 +131,26 @@ function digimonRecord(sprite) {
   return window.digimonCatalog?.get(sprite.sourceIndex) || null;
 }
 
+const GENERIC_TECHNIQUES = {
+  Fuego: ["Brasa Relámpago", "Garra Ígnea", "Llamarada", "Estallido Carmesí"],
+  Agua: ["Burbuja", "Marea Cortante", "Chorro Acuático", "Oleaje Profundo"],
+  Planta: ["Semilla Veloz", "Látigo Verde", "Ráfaga de Polen", "Raíces Salvajes"],
+  Hielo: ["Fragmento Frío", "Colmillo Glacial", "Ventisca", "Prisión de Hielo"],
+  Viento: ["Ráfaga", "Corte de Aire", "Tornado", "Vendaval"],
+  Eléctrico: ["Chispa", "Garra Voltio", "Descarga", "Tormenta Eléctrica"],
+  Tierra: ["Piedra Veloz", "Golpe Sísmico", "Avalancha", "Falla Terrestre"],
+  Acero: ["Fragmento Metálico", "Corte de Acero", "Lluvia de Clavos", "Impacto Blindado"],
+  Luz: ["Destello", "Rayo Sagrado", "Lanza de Luz", "Prisma Radiante"],
+  Oscuridad: ["Sombra Errante", "Garra Oscura", "Esfera Umbría", "Noche Profunda"],
+  Nulo: ["Pulso Digital", "Onda de Datos", "Ráfaga Binaria", "Sobrecarga"],
+};
+function techniquesFor(sprite, species = digimonRecord(sprite), fallbackElement = "") {
+  if (Array.isArray(species?.attacks) && species.attacks.length) return species.attacks;
+  const element = ELEMENTS.includes(fallbackElement) ? fallbackElement
+    : ELEMENTS[(Math.abs(Number(sprite?.sourceIndex) || 0)) % ELEMENTS.length];
+  return (GENERIC_TECHNIQUES[element] || GENERIC_TECHNIQUES.Nulo).map((name) => ({ name, element, role: "technique" }));
+}
+
 function digimonDisplayName(sprite) {
   const species = digimonRecord(sprite);
   return species?.name || `Digimon ${String(sprite?.sourceIndex ?? 0).padStart(3, "0")}`;
@@ -159,27 +179,35 @@ function calculateDamage(base, attackerAttribute, defenderAttribute, element, we
 function updateSkillPresentation() {
   const sprite = spriteById.get(state.partnerId);
   const species = digimonRecord(sprite);
-  const moves = species?.attacks || [];
+  const nativeMoves = Array.isArray(species?.attacks) && species.attacks.length > 0;
+  const moves = techniquesFor(sprite, species, state.partnerAttackElement || state.skillElement);
   const selector = $("skillElement");
   const grid = $("techniqueGrid");
-  if (moves.length && (selector.options.length !== moves.length
+  selector.classList.toggle("fallback-visible", !nativeMoves);
+  selector.setAttribute("aria-hidden", String(nativeMoves));
+  selector.setAttribute("aria-label", nativeMoves ? "Técnica seleccionada" : "Elemento de las técnicas del compañero");
+  selector.title = nativeMoves ? "Técnicas registradas para este Digimon" : "Elegí el elemento de las técnicas de este compañero";
+  selector.tabIndex = nativeMoves ? -1 : 0;
+  if (nativeMoves && (selector.options.length !== moves.length
       || moves.some((move, index) => selector.options[index]?.textContent !== `${move.name} · ${move.element}`))) {
     selector.replaceChildren(...moves.map((move, index) => new Option(`${move.name} · ${move.element}`, String(index))));
     state.skillMoveIndex = 0;
-  } else if (!moves.length && selector.options[0]?.value !== ELEMENTS[0]) {
+  } else if (!nativeMoves && (selector.options.length !== ELEMENTS.length || selector.options[0]?.value !== ELEMENTS[0])) {
     selector.replaceChildren(...ELEMENTS.map((value) => new Option(value, value)));
   }
   const chosen = moves[state.skillMoveIndex] || moves[0];
-  const element = chosen?.element || species?.element || $("skillElement").value;
+  const element = nativeMoves ? (chosen?.element || species?.element || state.skillElement)
+    : (state.partnerAttackElement || chosen?.element || "Nulo");
   const names = { Fuego: "Llama digital", Agua: "Marea de datos", Planta: "Látigo de brotes", Hielo: "Pulso glacial", Viento: "Corte de viento", Eléctrico: "Rayo de datos", Tierra: "Impacto sísmico", Acero: "Filo de acero", Luz: "Destello", Oscuridad: "Pulso oscuro", Nulo: "Onda nula" };
   state.skillElement = element;
   if (chosen) $("skillActionName").textContent = chosen.name;
   else $("skillActionName").textContent = names[element] || "Ataque elemental";
-  selector.value = moves.length ? String(state.skillMoveIndex) : element;
+  const skillCostLabel = $("skillButton").querySelector("small");
+  if (skillCostLabel && chosen) skillCostLabel.textContent = `CARGA ${techniqueCost(chosen, state.skillMoveIndex)}`;
+  selector.value = nativeMoves ? String(state.skillMoveIndex) : element;
   selector.disabled = false;
   grid.replaceChildren();
-  if (moves.length) {
-    moves.forEach((move, index) => {
+  moves.forEach((move, index) => {
       const cost = techniqueCost(move, index);
       const button = document.createElement("button");
       button.type = "button";
@@ -191,15 +219,9 @@ function updateSkillPresentation() {
       button.querySelector(".technique-element").textContent = `${move.element} · P ${techniquePower(move, index)} · ${move.role === "signature" ? "PROPIA" : "TÉCNICA"}`;
       button.addEventListener("click", () => playerAttack(true, index));
       grid.append(button);
-    });
-  } else {
-    const empty = document.createElement("p");
-    empty.className = "technique-empty";
-    empty.textContent = "Este sprite no tiene técnicas vinculadas en el catálogo. Usa Ataque básico, Defender o Huir.";
-    grid.append(empty);
-  }
+  });
   const techniques = $("partnerTechniques");
-  if (techniques) techniques.textContent = species?.attacks?.map((attack) => attack.name).join(" · ") || "Técnicas aún no identificadas para este sprite";
+  if (techniques) techniques.textContent = moves.map((attack) => attack.name).join(" · ");
   document.documentElement.style.setProperty("--skill-color", ELEMENT_COLORS[element] || ELEMENT_COLORS.Nulo);
 }
 
@@ -350,7 +372,8 @@ function setPartner(id) {
   const species = digimonRecord(sprite);
   state.partnerWeakElement = species?.weakElement || regions[state.regionIndex].partnerWeakElement;
   state.partnerResistElement = species?.resistElement || regions[state.regionIndex].partnerResistElement;
-  state.partnerAttackElement = species?.element || state.skillElement;
+  state.partnerAttackElement = species?.element || ELEMENTS[Math.abs(Number(sprite.sourceIndex) || 0) % ELEMENTS.length];
+  if (!species) state.skillElement = state.partnerAttackElement;
   state.partnerStats = species?.stats || null;
   state.skillMoveIndex = 0;
   if (species) {
@@ -1673,10 +1696,14 @@ function clearCombatPlayback() {
 
 function setCombatActions(disabled) {
   document.querySelectorAll(".combat-actions button").forEach((button) => { button.disabled = disabled; });
-  $("skillButton").disabled = disabled || state.energy < 2;
+  const partnerSprite = sprites.find((item) => item.id === state.partnerId);
+  const partnerMoves = techniquesFor(partnerSprite, digimonRecord(partnerSprite), state.partnerAttackElement);
+  const selectedMove = partnerMoves[state.skillMoveIndex] || partnerMoves[0];
+  $("skillButton").disabled = disabled || !selectedMove || state.energy < techniqueCost(selectedMove, state.skillMoveIndex);
   document.querySelectorAll("[data-technique]").forEach((button) => {
     const index = Number(button.dataset.technique);
-    const move = digimonRecord(sprites.find((item) => item.id === state.partnerId))?.attacks?.[index];
+    const partnerSprite = sprites.find((item) => item.id === state.partnerId);
+    const move = techniquesFor(partnerSprite, digimonRecord(partnerSprite), state.partnerAttackElement)[index];
     button.disabled = disabled || !move || state.energy < techniqueCost(move, index);
   });
   $("skillElement").disabled = disabled;
@@ -1707,7 +1734,12 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   state.enemyAttackElement = regions[state.regionIndex].enemyAttackElement;
   state.enemyAttackPower = enemyTechniquePower(null, 0, null);
   state.enemyMoveIndex = 0;
-  $("enemyTechniqueList").replaceChildren(...(enemySpecies?.attacks || []).map((move) => {
+  const enemyTechniques = techniquesFor(enemy, enemySpecies);
+  const firstEnemyMove = enemyTechniques[0];
+  state.enemyAttackName = firstEnemyMove?.name || "Ataque digital";
+  state.enemyAttackElement = firstEnemyMove?.element || regions[state.regionIndex].enemyAttackElement;
+  state.enemyAttackPower = enemyTechniquePower(firstEnemyMove, 0, enemySpecies);
+  $("enemyTechniqueList").replaceChildren(...enemyTechniques.map((move) => {
     const chip = document.createElement("span");
     chip.className = "enemy-technique-chip";
     chip.textContent = `${move.name} · ${move.element}`;
@@ -1717,7 +1749,7 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   if (enemySpecies) {
     state.enemyWeakElement = enemySpecies.weakElement;
     state.enemyResistElement = enemySpecies.resistElement;
-    const openingMove = enemySpecies.attacks?.[0];
+    const openingMove = enemyTechniques[0];
     state.enemyAttackName = openingMove?.name || "Ataque elemental";
     state.enemyAttackElement = openingMove?.element || enemySpecies.element;
     state.enemyAttackPower = enemyTechniquePower(openingMove, 0, enemySpecies);
@@ -1726,8 +1758,8 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
     state.enemyHp = state.enemyMaxHp;
   }
   $("enemyBattleName").textContent = enemyLabel;
-  $("enemyTypeLabel").textContent = `${state.enemyIsBoss ? "GUARDIÁN" : "SEÑAL"} · ${(enemySpecies?.element || state.enemyAttribute).toUpperCase()}`;
-  $("partnerTypeLabel").textContent = `COMPAÑERO · ${(digimonRecord(sprites.find((item) => item.id === state.partnerId))?.element || state.partnerAttribute).toUpperCase()}`;
+  $("enemyTypeLabel").textContent = `${state.enemyIsBoss ? "GUARDIÁN" : "SEÑAL"} · ${(enemySpecies?.element || firstEnemyMove?.element || state.enemyAttribute).toUpperCase()}`;
+  $("partnerTypeLabel").textContent = `COMPAÑERO · ${(digimonRecord(sprites.find((item) => item.id === state.partnerId))?.element || state.partnerAttackElement || state.partnerAttribute).toUpperCase()}`;
   $("weaknessLabel").textContent = `DÉBIL A ${state.enemyWeakElement.toUpperCase()} · RESISTE ${state.enemyResistElement.toUpperCase()}`;
   $("enemyMoveReadout").textContent = `Técnica: ${state.enemyAttackName} · ${state.enemyAttackElement} · P ${state.enemyAttackPower || 18}`;
   $("partnerAffinityLabel").textContent = `DÉBIL A ${state.partnerWeakElement.toUpperCase()} · RESISTE ${state.partnerResistElement.toUpperCase()}`;
@@ -1794,7 +1826,7 @@ function closeCombat(victory) {
 
 function enemyTurn(text) {
   const enemySpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
-  const enemyMoves = enemySpecies?.attacks || [];
+  const enemyMoves = techniquesFor(sprites.find((item) => item.id === state.enemyId), enemySpecies);
   if (enemyMoves.length) {
     const moveIndex = (state.enemyMoveIndex || 0) % enemyMoves.length;
     const move = enemyMoves[moveIndex];
@@ -1852,10 +1884,11 @@ function enemyTurn(text) {
 
 function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   if (!state.inCombat || state.combatBusy) return;
-  const partnerSpecies = digimonRecord(sprites.find((item) => item.id === state.partnerId));
-  const chosenMove = skill ? partnerSpecies?.attacks?.[techniqueIndex] : null;
+  const partnerSprite = sprites.find((item) => item.id === state.partnerId);
+  const partnerSpecies = digimonRecord(partnerSprite);
+  const chosenMove = skill ? techniquesFor(partnerSprite, partnerSpecies, state.partnerAttackElement)[techniqueIndex] : null;
   if (skill && !chosenMove) {
-    $("combatLog").textContent = "Este Digimon no tiene técnicas registradas en el catálogo.";
+    $("combatLog").textContent = "No hay una técnica seleccionada. Elegí una del arsenal.";
     return;
   }
   const cost = skill ? techniqueCost(chosenMove, techniqueIndex) : 0;
@@ -1874,6 +1907,11 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
     state.skillMoveIndex = techniqueIndex;
     state.skillElement = moveElement;
     $("skillActionName").textContent = moveName;
+    const selector = $("skillElement");
+    if (selector.classList.contains("fallback-visible")) selector.value = moveElement;
+    else selector.value = String(techniqueIndex);
+    const costLabel = $("skillButton").querySelector("small");
+    if (costLabel) costLabel.textContent = `CARGA ${cost}`;
   }
   const basePower = skill
     ? techniquePower(chosenMove, techniqueIndex)
@@ -1982,6 +2020,11 @@ $("partnerAttribute").addEventListener("change", (event) => {
 });
 $("skillElement").addEventListener("change", (event) => {
   if (Number.isInteger(Number(event.target.value))) state.skillMoveIndex = Number(event.target.value);
+  else if (ELEMENTS.includes(event.target.value)) {
+    state.partnerAttackElement = event.target.value;
+    state.skillElement = event.target.value;
+    state.skillMoveIndex = 0;
+  }
   updateSkillPresentation(); saveProgress(false);
 });
 $("saveButton").addEventListener("click", () => saveProgress(true));

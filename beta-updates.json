@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.14",
+  "version": "0.1.0-beta.15",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.15-companion-techniques",
+      "date": "2026-11-23",
+      "type": "combate",
+      "title": "Cada compañero puede usar técnicas elementales",
+      "body": "El arsenal ahora ofrece cuatro técnicas con potencia y coste de carga, incluso al elegir sprites sin ficha de ataques propia. En esos casos puedes escoger su elemento; las técnicas registradas de las especies Dawn y Dusk se mantienen."
+    },
     {
       "id": "0.1.0-beta.14-world-atmosphere",
       "date": "2026-11-23",
