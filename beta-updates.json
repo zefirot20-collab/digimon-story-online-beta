@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.54",
+  "version": "0.1.0-beta.55",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.55-battle-sprite-anchors",
+      "date": "2026-11-24",
+      "type": "combate",
+      "title": "Ataques conectados al sprite del Digimon",
+      "body": "Ajustamos el punto de salida y el impacto para anclarlos al sprite animado, no al recuadro que lo contiene."
+    },
     {
       "id": "0.1.0-beta.54-battle-effect-alignment",
       "date": "2026-11-24",

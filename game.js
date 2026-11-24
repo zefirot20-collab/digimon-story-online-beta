@@ -2205,9 +2205,13 @@ function combatPoint(arena, target, heightRatio = .38) {
   };
 }
 
+function combatSprite(side) {
+  return side === "ally" ? $("battlePartnerSprite") || document.querySelector(".battle-avatar") : $("enemyVisual");
+}
+
 function popDamage(target, amount) {
   const arena = document.querySelector(".battlefield");
-  const targetElement = document.querySelector(target === "ally" ? ".battle-avatar" : "#enemyVisual");
+  const targetElement = combatSprite(target);
   const point = combatPoint(arena, targetElement, .34);
   if (!arena || !point) return;
   const number = document.createElement("span");
@@ -2539,7 +2543,7 @@ function enemyTurn(text) {
   const attackDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "attack", 450);
   const effectMatchup = calculateDamage(state.enemyAttackPower || 20, state.enemyAttribute, state.partnerAttribute,
     state.enemyAttackElement, state.partnerWeakElement, state.partnerResistElement);
-  const enemyEffectDuration = launchAttackEffect($("enemyVisual"), document.querySelector(".battle-avatar"),
+  const enemyEffectDuration = launchAttackEffect($("enemyVisual"), combatSprite("ally"),
     state.enemyAttackElement || "Físico", false, state.guarding, state.enemyAttackPower || 20, effectMatchup.combined);
   const impactDelay = Math.max(enemyEffectDuration, Math.round(attackDuration * .52));
   setTimeout(() => {
@@ -2566,7 +2570,7 @@ function enemyTurn(text) {
     $("partnerHpText").textContent = `${state.partnerHp} / 100`;
     popDamage("ally", damage);
     const totalMultiplier = attackMatchup.combined * (guarded ? .5 : 1);
-    showCombatBadge(document.querySelector(".battle-avatar"), totalMultiplier, { element: state.enemyAttackElement, guarded });
+    showCombatBadge(combatSprite("ally"), totalMultiplier, { element: state.enemyAttackElement, guarded });
     if (state.partnerHp <= 0) {
       $("combatLog").textContent = `${$("partnerName").textContent} perdió el combate.`;
       setTimeout(() => closeCombat(false, true), 700);
@@ -2626,7 +2630,7 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   const damage = matchup.damage;
   animateOnce(document.querySelector(".battle-avatar"), skill ? "skill" : "action");
   const partnerAttackDuration = playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "attack", 500);
-  const effectDuration = launchAttackEffect(document.querySelector(".battle-avatar"), $("enemyVisual"),
+  const effectDuration = launchAttackEffect(combatSprite("ally"), $("enemyVisual"),
     skill ? moveElement : "Físico", critical, false, basePower, matchup.combined);
   const impactDelay = Math.max(effectDuration, Math.round(partnerAttackDuration * .52));
   setTimeout(() => {
