@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.37",
+  "version": "0.1.0-beta.38",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.38-route-matched-walkmask",
+      "date": "2026-11-24",
+      "type": "exploración y movimiento",
+      "title": "Pasarelas del Nexo trazadas sobre la estructura",
+      "body": "Ajustamos el camino transitable siguiendo el recorrido visible de las tablas y plataformas. El Tamer y su compañero permanecen sobre la estructura al cruzar hacia el andén; ya no pueden atajar por el mar."
+    },
     {
       "id": "0.1.0-beta.37-tamer-foot-anchor",
       "date": "2026-11-24",
