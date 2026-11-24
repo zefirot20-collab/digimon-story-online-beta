@@ -72,6 +72,37 @@ const camera = { x: 0, y: 0, initialized: false };
 const partnerWorld = { x: 0, y: 0, direction: "down", moving: false };
 let partnerTrail = [];
 let worldZoom = 1;
+const WEATHER_SETS = {
+  meadow: ["clear", "clear", "clear", "rain", "rain", "mist"],
+  ruins: ["clear", "clear", "mist", "mist", "rain"],
+  corrupt: ["spores", "spores", "mist", "mist", "rain"],
+  harbor: ["clear", "clear", "rain", "mist", "storm"],
+  city: ["clear", "clear", "rain", "mist", "wind"],
+};
+const WEATHER_LABELS = { clear: ["DESPEJADO", "☀"], rain: ["LLUVIA", "☂"], mist: ["NIEBLA", "≋"], storm: ["TORMENTA", "ϟ"], spores: ["ESPORAS", "✦"], wind: ["VIENTO", "〰"] };
+function worldConditions() {
+  const epochSeconds = Math.floor(Date.now() / 1000);
+  const minuteOfDay = epochSeconds % (24 * 60);
+  const hour = Math.floor(minuteOfDay / 60);
+  const minute = minuteOfDay % 60;
+  const palette = regions[state.regionIndex];
+  const weatherSet = WEATHER_SETS[palette.kind] || WEATHER_SETS.meadow;
+  const weatherBlock = Math.floor(epochSeconds / 480);
+  const weather = weatherSet[Math.floor(seeded(weatherBlock + state.regionIndex * 947) * weatherSet.length)];
+  const timeOfDay = hour < 5 || hour >= 21 ? "NOCHE" : hour < 8 ? "AMANECER" : hour < 17 ? "DÍA" : hour < 20 ? "ATARDECER" : "NOCHE";
+  return { epochSeconds, hour, minute, timeOfDay, weather, night: (1 + Math.cos(((hour + minute / 60 - 12) / 12) * Math.PI)) / 2 };
+}
+
+function updateAtmosphereHud(conditions) {
+  const clock = $("worldClock"), phase = $("worldPhase"), label = $("weatherLabel"), icon = $("weatherIcon");
+  if (!clock || !phase || !label || !icon) return;
+  const time = `${String(conditions.hour).padStart(2, "0")}:${String(conditions.minute).padStart(2, "0")}`;
+  const weatherInfo = WEATHER_LABELS[conditions.weather] || WEATHER_LABELS.clear;
+  if (clock.textContent !== time) clock.textContent = time;
+  if (phase.textContent !== conditions.timeOfDay) phase.textContent = conditions.timeOfDay;
+  if (label.textContent !== weatherInfo[0]) label.textContent = weatherInfo[0];
+  if (icon.textContent !== weatherInfo[1]) icon.textContent = weatherInfo[1];
+}
 
 function setWorldZoom(value) {
   worldZoom = Math.max(.75, Math.min(2, Math.round(value * 4) / 4));
@@ -814,26 +845,127 @@ function drawBuilding(x, y, label, cameraX, cameraY, accent) {
   ctx.fillText(label, x, y + 41);
 }
 
-function drawPortal(x, y, cameraX, cameraY, now) {
+function drawPortal(x, y, cameraX, cameraY, now, conditions = worldConditions()) {
   x -= cameraX;
   y -= cameraY;
-  const pulse = .7 + .3 * Math.sin(now / 280);
-  ctx.fillStyle = `rgba(82,226,215,${.12 * pulse})`;
-  ctx.fillRect(x - 38, y - 44, 76, 72);
-  ctx.fillStyle = "#223e3c";
-  ctx.fillRect(x - 25, y - 38, 50, 51);
-  ctx.fillStyle = "#65d8d1";
-  ctx.fillRect(x - 18, y - 33, 36, 40);
-  ctx.fillStyle = `rgba(18,46,50,${.72 + .18 * pulse})`;
-  ctx.fillRect(x - 11, y - 27, 22, 31);
-  ctx.fillStyle = "#b4e89a";
-  ctx.fillRect(x - 31, y - 43, 7, 9);
-  ctx.fillRect(x + 24, y - 43, 7, 9);
+  const pulse = .5 + .5 * Math.sin(now / (conditions.weather === "storm" ? 180 : 360));
+  const breathe = .5 + .5 * Math.sin(now / 1150 + .8);
+  const stormSurge = conditions.weather === "storm" ? .18 : 0;
+  ctx.save();
+  ctx.fillStyle = `rgba(70,218,221,${.07 + pulse * .09 + stormSurge})`;
+  ctx.beginPath(); ctx.ellipse(x, y + 7, 58 + breathe * 7, 20 + pulse * 3, 0, 0, Math.PI * 2); ctx.fill();
+  for (let ring = 0; ring < 3; ring += 1) {
+    ctx.strokeStyle = `rgba(${ring === 1 ? "210,239,191" : "91,228,225"},${.28 - ring * .055 + pulse * .12})`;
+    ctx.lineWidth = ring === 0 ? 2 : 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, 47 + ring * 5 + Math.sin(now / 430 + ring) * 2, 10 + ring * 2,
+      Math.sin(now / 1300 + ring) * .18, now / (ring % 2 ? -760 : 760) + ring, now / (ring % 2 ? -760 : 760) + ring + Math.PI * 1.55);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(95,232,226,.12)";
+  ctx.fillRect(x - 36, y - 53, 72, 76);
+  ctx.fillStyle = "#182d31";
+  ctx.fillRect(x - 26, y - 42, 52, 53);
+  ctx.fillStyle = "#668782";
+  ctx.fillRect(x - 23, y - 39, 46, 48);
+  ctx.fillStyle = "#b3c8a3";
+  ctx.fillRect(x - 28, y - 44, 56, 7);
+  ctx.fillRect(x - 25, y - 39, 7, 49);
+  ctx.fillRect(x + 18, y - 39, 7, 49);
+  ctx.fillStyle = `rgba(79,218,218,${.42 + pulse * .32 + stormSurge})`;
+  ctx.fillRect(x - 17, y - 32, 34, 39);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - 13, y - 28, 26, 33); ctx.clip();
+  const portalLight = ctx.createLinearGradient(x - 12, y - 28, x + 12, y + 6);
+  portalLight.addColorStop(0, `rgba(207,255,203,${.52 + pulse * .22})`);
+  portalLight.addColorStop(.45, `rgba(50,173,190,${.8 + pulse * .15})`);
+  portalLight.addColorStop(1, "rgba(17,45,64,.94)");
+  ctx.fillStyle = portalLight; ctx.fillRect(x - 13, y - 28, 26, 34);
+  for (let ray = 0; ray < 6; ray += 1) {
+    const offset = (now * .035 + ray * 13) % 38;
+    ctx.fillStyle = `rgba(229,255,214,${.22 + pulse * .2})`;
+    ctx.fillRect(x - 13 + ((ray * 9 + Math.floor(now / 400)) % 28), y + 5 - offset, 2, 5 + (ray % 3) * 3);
+  }
+  ctx.restore();
+  for (let spark = 0; spark < 8; spark += 1) {
+    const phase = (now / (530 + spark * 31) + spark * .137) % 1;
+    const sx = x + Math.sin(now / (430 + spark * 19) + spark * 2.1) * (20 + (spark % 3) * 5);
+    const sy = y + 10 - phase * (61 + (spark % 4) * 8);
+    const size = 1 + ((spark + Math.floor(now / 300)) % 3 === 0 ? 1 : 0);
+    ctx.fillStyle = spark % 3 === 0 ? "rgba(231,249,182,.9)" : "rgba(129,244,230,.82)";
+    ctx.fillRect(sx, sy, size, size);
+  }
+  ctx.fillStyle = `rgba(221,243,185,${.65 + pulse * .3})`;
+  ctx.fillRect(x - 31, y - 45, 8, 10);
+  ctx.fillRect(x + 23, y - 45, 8, 10);
+  ctx.fillStyle = `rgba(117,226,217,${.45 + pulse * .5})`;
+  ctx.fillRect(x - 32, y - 48, 10, 3); ctx.fillRect(x + 22, y - 48, 10, 3);
+  ctx.restore();
   ctx.fillStyle = "#e7f3dd";
   ctx.font = "8px monospace";
   ctx.textAlign = "center";
   ctx.fillText("PORTAL", x, y + 25);
   ctx.fillText("E", x, y + 37);
+}
+
+function drawWeatherEffects(width, height, now, conditions) {
+  const nightStrength = Math.max(0, Math.min(.4, conditions.night * .39));
+  if (nightStrength > .01) {
+    ctx.fillStyle = `rgba(8,16,43,${nightStrength})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+  const dawnGlow = Math.max(0, 1 - Math.abs(conditions.hour + conditions.minute / 60 - 6.5) / 1.4);
+  const duskGlow = Math.max(0, 1 - Math.abs(conditions.hour + conditions.minute / 60 - 18.5) / 1.6);
+  const twilight = Math.max(dawnGlow, duskGlow);
+  if (twilight > .02) {
+    const glow = ctx.createLinearGradient(0, 0, 0, height);
+    glow.addColorStop(0, `rgba(237,151,96,${twilight * .11})`);
+    glow.addColorStop(.5, `rgba(235,133,105,${twilight * .035})`);
+    glow.addColorStop(1, "rgba(237,151,96,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+  }
+  if (conditions.weather === "mist") {
+    for (let bank = 0; bank < 5; bank += 1) {
+      const y = (bank * 173 + now * (.009 + bank * .001)) % (height + 110) - 55;
+      const x = Math.sin(now / 2600 + bank * 2) * 65;
+      const fog = ctx.createLinearGradient(x, y, x + width * .72, y + 44);
+      fog.addColorStop(0, "rgba(206,222,209,0)"); fog.addColorStop(.45, "rgba(206,222,209,.075)"); fog.addColorStop(1, "rgba(206,222,209,0)");
+      ctx.fillStyle = fog; ctx.fillRect(0, y - 20, width, 62);
+    }
+  } else if (conditions.weather === "rain" || conditions.weather === "storm") {
+    const storm = conditions.weather === "storm";
+    ctx.strokeStyle = storm ? "rgba(191,222,229,.32)" : "rgba(190,222,217,.23)";
+    ctx.lineWidth = 1;
+    for (let drop = 0; drop < (storm ? 105 : 72); drop += 1) {
+      const x = (drop * 79 + now * (storm ? .22 : .13)) % (width + 36) - 18;
+      const y = (drop * 137 + now * (storm ? .34 : .23)) % (height + 28) - 14;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (storm ? 4 : 2), y + (storm ? 11 : 8)); ctx.stroke();
+    }
+    if (storm && Math.sin(now / 3900) > .994) {
+      ctx.fillStyle = "rgba(211,229,247,.12)"; ctx.fillRect(0, 0, width, height);
+    }
+  } else if (conditions.weather === "wind") {
+    for (let leaf = 0; leaf < 24; leaf += 1) {
+      const x = (leaf * 103 + now * .12) % (width + 28) - 14;
+      const y = (leaf * 71 + now * .025 + Math.sin(now / 500 + leaf) * 12) % (height + 20) - 10;
+      ctx.fillStyle = leaf % 2 ? "rgba(238,188,130,.54)" : "rgba(193,220,167,.62)";
+      ctx.save(); ctx.translate(x, y); ctx.rotate(now / 500 + leaf); ctx.fillRect(-2, -1, 5, 2); ctx.restore();
+    }
+  } else if (conditions.weather === "spores") {
+    for (let mote = 0; mote < 32; mote += 1) {
+      const x = (mote * 89 + Math.sin(now / 1100 + mote) * 13) % width;
+      const y = (mote * 127 - now * (.008 + (mote % 4) * .002)) % height;
+      ctx.fillStyle = `rgba(195,233,121,${.25 + ((mote % 4) * .12)})`;
+      ctx.fillRect(x, y < 0 ? y + height : y, 2, 2);
+    }
+  } else if (nightStrength > .12) {
+    for (let mote = 0; mote < 22; mote += 1) {
+      const x = (mote * 137 + Math.sin(now / 800 + mote * 3) * 18) % width;
+      const y = (mote * 83 + Math.cos(now / 1100 + mote) * 14) % height;
+      const alpha = .2 + (.5 + .5 * Math.sin(now / 250 + mote)) * .6;
+      ctx.fillStyle = `rgba(223,245,149,${alpha})`; ctx.fillRect(x, y, 2, 2);
+    }
+  }
 }
 
 function spriteFrame(sprite, animationName, elapsed, kind) {
@@ -1042,6 +1174,8 @@ function drawWorld(now, dt = 1 / 60) {
   ctx.imageSmoothingEnabled = false;
   const width = rect.width / worldZoom;
   const height = rect.height / worldZoom;
+  const conditions = worldConditions();
+  updateAtmosphereHud(conditions);
   const { x: cameraX, y: cameraY } = updateCamera(width, height, dt);
   drawTerrain(cameraX, cameraY, width, height, now);
 
@@ -1053,7 +1187,7 @@ function drawWorld(now, dt = 1 / 60) {
   ][state.regionIndex];
   drawBuilding(32 * TILE, 16 * TILE, landmarks[0], cameraX, cameraY, palette.accent);
   drawBuilding(47 * TILE, 18 * TILE, landmarks[1], cameraX, cameraY, palette.sky);
-  drawPortal(40 * TILE, 8 * TILE, cameraX, cameraY, now);
+  drawPortal(40 * TILE, 8 * TILE, cameraX, cameraY, now, conditions);
   for (const item of deco) drawTree(item, cameraX, cameraY);
 
   for (const wild of state.worldDigimon) {
@@ -1082,7 +1216,7 @@ function drawWorld(now, dt = 1 / 60) {
     if (distanceTo(wild.x, wild.y) < 100) {
       ctx.fillStyle = wild.behavior === "alert" ? "#ffb17e" : "#f5de83";
       ctx.font = "bold 11px monospace";
-      ctx.fillText(wild.behavior === "alert" ? "!" : wild.personality === "sociable" ? "♥" : "…", sx, sy - 43);
+      ctx.fillText(wild.behavior === "alert" ? "!" : wild.behavior === "sleeping" ? "Zz" : wild.personality === "sociable" ? "♥" : "…", sx, sy - 43);
     }
   }
 
@@ -1101,6 +1235,7 @@ function drawWorld(now, dt = 1 / 60) {
     drawTamer(other.drawX, other.drawY, other.username, "#79c7dc", cameraX, cameraY,
       { isOwner: other.isOwner, lookId: other.look_id, direction: other.direction, moving: false });
   }
+  drawWeatherEffects(width, height, now, conditions);
   const mapMarker = document.querySelector(".map-you");
   if (mapMarker) {
     mapMarker.style.left = `${12 + state.player.x / MAP_WIDTH * 76}%`;
@@ -1324,6 +1459,8 @@ function closeDialogue() {
 }
 
 function moveWorldDigimon(dt, now) {
+  const { hour } = worldConditions();
+  const quietHours = hour >= 22 || hour < 5;
   for (const wild of state.worldDigimon) {
     if (wild.regionIndex !== state.regionIndex) continue;
     if (wild.respawnAt && now >= wild.respawnAt) { wild.respawnAt = 0; wild.behavior = "idle"; wild.wait = 2; }
@@ -1336,7 +1473,10 @@ function moveWorldDigimon(dt, now) {
     const playerDistance = distanceTo(wild.x, wild.y);
     let desiredX = wild.targetX;
     let desiredY = wild.targetY;
-    if (wild.personality === "curioso" && playerDistance < 150 && playerDistance > 62 && !state.inCombat) {
+    if (wild.personality === "sociable" && quietHours) {
+      desiredX = wild.homeX; desiredY = wild.homeY;
+      wild.behavior = Math.hypot(wild.x - wild.homeX, wild.y - wild.homeY) > 16 ? "walking" : "sleeping";
+    } else if (wild.personality === "curioso" && playerDistance < 150 && playerDistance > 62 && !state.inCombat) {
       desiredX = state.player.x; desiredY = state.player.y; wild.behavior = "curioso";
     } else if (wild.personality === "tímido" && playerDistance < 125 && !state.inCombat) {
       const angle = Math.atan2(wild.y - state.player.y, wild.x - state.player.x);

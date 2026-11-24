@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101815" />
-    <meta name="dso-version" content="0.1.0-beta.13" />
+    <meta name="dso-version" content="0.1.0-beta.14" />
     <title>Digimon Story — Pradera de Datos</title>
-    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.13" />
+    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.14" />
   </head>
   <body>
     <main class="game-shell">
@@ -24,6 +24,7 @@
             <canvas id="worldCanvas" aria-label="Pradera de Datos, mapa explorable"></canvas>
             <div class="world-vignette"></div>
             <div class="world-heading"><span class="location-pin">⌖</span><span><small>UBICACIÓN ACTUAL</small><strong id="zoneLabel">Pradera de Datos</strong></span></div>
+            <div class="atmosphere-hud" aria-live="off"><span class="atmosphere-chip"><i>◷</i><b id="worldClock">--:--</b><small id="worldPhase">DÍA</small></span><span class="atmosphere-chip weather-chip"><i id="weatherIcon">☀</i><b id="weatherLabel">DESPEJADO</b></span></div>
             <div class="world-status"><i></i><span id="worldStatus">DATOS ESTABLES</span></div>
             <div class="map-frame"><span class="map-label">MAPA DE ZONA</span><span class="map-you">●</span></div>
             <div class="world-zoom" aria-label="Zoom del mapa"><button id="zoomOut" type="button" aria-label="Alejar">−</button><output id="zoomReadout">100%</output><button id="zoomIn" type="button" aria-label="Acercar">+</button><button id="zoomReset" type="button" aria-label="Restablecer zoom">⌂</button></div>
@@ -74,11 +75,11 @@
         } catch (_) {}
       })();
     </script>
-    <script src="./account-client.js?v=0.1.0-beta.13"></script>
+    <script src="./account-client.js?v=0.1.0-beta.14"></script>
     <script>
       (async () => {
         if (!await window.dsoAccount.load()) return;
-        for (const source of ["./sprite-animator.js?v=0.1.0-beta.13", "./music-manager.js?v=0.1.0-beta.13", "./game.js?v=0.1.0-beta.13", "./systems-ui.js?v=0.1.0-beta.13", "./story-ui.js?v=0.1.0-beta.13", "./character-ui.js?v=0.1.0-beta.13", "./pvp-ui.js?v=0.1.0-beta.13"]) {
+        for (const source of ["./sprite-animator.js?v=0.1.0-beta.14", "./music-manager.js?v=0.1.0-beta.14", "./game.js?v=0.1.0-beta.14", "./systems-ui.js?v=0.1.0-beta.14", "./story-ui.js?v=0.1.0-beta.14", "./character-ui.js?v=0.1.0-beta.14", "./pvp-ui.js?v=0.1.0-beta.14"]) {
           await new Promise((resolve, reject) => {
             const script = document.createElement("script");
             script.src = source;

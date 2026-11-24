@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.13",
+  "version": "0.1.0-beta.14",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.14-world-atmosphere",
+      "date": "2026-11-23",
+      "type": "mundo digital",
+      "title": "El portal y el clima cambian con la hora",
+      "body": "El portal ahora brilla, gira y deja escapar partículas. En cada zona cambian la hora, el clima, la iluminación y los efectos del ambiente; algunos Digimon también descansan durante la noche."
+    },
     {
       "id": "0.1.0-beta.13-wild-bonds-evolution-city",
       "date": "2026-11-23",
