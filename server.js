@@ -3,15 +3,18 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const pvp = require("./pvp");
+const accounts = require("./accounts");
 
 const root = __dirname;
 const betaMode = process.env.BETA_MODE !== "false";
 const betaAccessCode = process.env.BETA_ACCESS_CODE || "";
 const failedAttempts = new Map();
+let databaseReady = false;
 const publicFiles = new Set([
   "/index.html", "/styles.css", "/game.js", "/sprite-animator.js", "/music-manager.js",
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
   "/pvp-ui.js",
+  "/account.js", "/account-client.js",
   "/database/digimon_catalog.json", "/runtime-config.js",
 ]);
 const mimeTypes = {
@@ -97,10 +100,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/healthz") {
-    const accessConfigured = !betaMode || Boolean(betaAccessCode);
+    const accessConfigured = !betaMode || Boolean(betaAccessCode && databaseReady);
     const status = accessConfigured ? 200 : 503;
     res.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured ? "ok" : "beta_access_unconfigured", mode: betaMode ? "beta" : "owner", accessConfigured, multiplayer: true, sharedWorld: false, pvp: "unranked-invite" }));
+    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured ? "ok" : "beta_services_unconfigured", mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: false, pvp: "unranked-invite" }));
     return;
   }
 
@@ -114,13 +117,39 @@ const server = http.createServer(async (req, res) => {
     res.end(req.method === "HEAD" ? undefined : gatePage({ invalid: url.searchParams.get("invalid") === "1", missingCode, next: url.searchParams.get("next") || "/" }));
     return;
   }
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    res.writeHead(405, { ...headers, Allow: "GET, HEAD, POST" }).end("Method not allowed");
+  if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "POST" && req.method !== "PUT") {
+    res.writeHead(405, { ...headers, Allow: "GET, HEAD, POST, PUT" }).end("Method not allowed");
     return;
   }
   if (betaMode && !hasBetaCookie(req)) {
     const next = `${url.pathname}${url.search}`.slice(0, 500);
     res.writeHead(303, { ...headers, Location: `/beta-login?next=${encodeURIComponent(next)}`, "Cache-Control": "no-store" }).end();
+    return;
+  }
+
+  const accountPagePaths = new Set(["/account", "/account.js", "/styles.css"]);
+  if (pathname === "/account" && (req.method === "GET" || req.method === "HEAD")) {
+    if (betaMode && await accounts.getSession(req)) {
+      res.writeHead(303, { ...headers, Location: "/", "Cache-Control": "no-store" }).end();
+      return;
+    }
+    const accountPage = fs.readFileSync(path.join(root, "account.html"));
+    res.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(req.method === "HEAD" ? undefined : accountPage);
+    return;
+  }
+
+  if (pathname.startsWith("/api/auth/") || pathname === "/api/player/save") {
+    if (pathname !== "/api/auth/register" && pathname !== "/api/auth/login" && req.method !== "GET" && req.method !== "POST" && req.method !== "PUT") {
+      res.writeHead(405, { ...headers, "Content-Type": "application/json; charset=utf-8", Allow: "GET, POST, PUT" }).end(JSON.stringify({ error: "Método no permitido." }));
+      return;
+    }
+    await accounts.handle(req, res, pathname);
+    return;
+  }
+
+  if (betaMode && !accountPagePaths.has(pathname) && !await accounts.getSession(req)) {
+    res.writeHead(303, { ...headers, Location: "/account", "Cache-Control": "no-store" }).end();
     return;
   }
 
@@ -172,4 +201,9 @@ const server = http.createServer(async (req, res) => {
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "0.0.0.0";
-server.listen(port, host, () => console.log(`Digimon Story Online: http://${host}:${port}`));
+accounts.initialize().then((ready) => {
+  databaseReady = ready;
+  if (!ready && betaMode) console.error("DATABASE_URL no está configurada; el login beta queda deshabilitado.");
+}).catch((error) => console.error("No se pudo preparar la base de cuentas:", error.message)).finally(() => {
+  server.listen(port, host, () => console.log(`Digimon Story Online: http://${host}:${port}`));
+});

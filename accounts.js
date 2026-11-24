@@ -1,0 +1,185 @@
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { promisify } = require("util");
+const { Pool } = require("pg");
+
+const scrypt = promisify(crypto.scrypt);
+const pool = process.env.DATABASE_URL
+  ? new Pool({ connectionString: process.env.DATABASE_URL, max: 8, idleTimeoutMillis: 30_000 })
+  : null;
+const SESSION_TTL_DAYS = 30;
+const sessionCache = new Map();
+const loginAttempts = new Map();
+const fakeSalt = "dso-invalid-user-salt";
+const fakeHash = crypto.scryptSync("invalid-password", fakeSalt, 64).toString("hex");
+
+function send(res, status, body, extraHeaders = {}) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    ...extraHeaders,
+  });
+  res.end(JSON.stringify(body));
+}
+
+function cookie(req, name) {
+  return (req.headers.cookie || "").split(";").map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1) || "";
+}
+
+function tokenHash(token) { return crypto.createHash("sha256").update(token).digest("hex"); }
+
+function sessionCookie(token, maxAge) {
+  const secure = process.env.NODE_ENV === "production";
+  return `dso_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
+}
+
+async function readJson(req, limit = 96_000) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > limit) throw Object.assign(new Error("La solicitud es demasiado grande."), { status: 413 });
+  }
+  try { return body ? JSON.parse(body) : {}; }
+  catch (_) { throw Object.assign(new Error("Formato JSON inválido."), { status: 400 }); }
+}
+
+async function initialize() {
+  if (!pool) return false;
+  const migration = fs.readFileSync(path.join(__dirname, "database", "migrations", "001_accounts.sql"), "utf8");
+  await pool.query(migration);
+  await pool.query("DELETE FROM tamer_sessions WHERE expires_at <= NOW()");
+  return true;
+}
+
+function available() { return Boolean(pool); }
+
+async function getSession(req) {
+  const raw = cookie(req, "dso_session");
+  if (!raw || !pool) return null;
+  const hash = tokenHash(raw);
+  const cached = sessionCache.get(hash);
+  if (cached && cached.until > Date.now()) return cached.user;
+  try {
+    const result = await pool.query(
+      "SELECT t.id, t.username FROM tamer_sessions s JOIN tamers t ON t.id = s.tamer_id WHERE s.token_hash = $1 AND s.expires_at > NOW()",
+      [hash],
+    );
+    const user = result.rows[0] ? { id: result.rows[0].id, username: result.rows[0].username } : null;
+    if (user) sessionCache.set(hash, { user, until: Date.now() + 15_000 });
+    return user;
+  } catch (_) { return null; }
+}
+
+function rateLimited(req) {
+  const key = req.socket.remoteAddress || "unknown";
+  const cutoff = Date.now() - 15 * 60_000;
+  const recent = (loginAttempts.get(key) || []).filter((time) => time > cutoff);
+  if (recent.length >= 10) { loginAttempts.set(key, recent); return true; }
+  recent.push(Date.now());
+  loginAttempts.set(key, recent);
+  return false;
+}
+
+async function startSession(res, userId) {
+  const token = crypto.randomBytes(32).toString("base64url");
+  const hash = tokenHash(token);
+  const seconds = SESSION_TTL_DAYS * 24 * 60 * 60;
+  await pool.query(
+    "INSERT INTO tamer_sessions (token_hash, tamer_id, expires_at) VALUES ($1, $2, NOW() + ($3 * INTERVAL '1 second'))",
+    [hash, userId, seconds],
+  );
+  res.setHeader("Set-Cookie", sessionCookie(token, seconds));
+  return hash;
+}
+
+async function handle(req, res, pathname) {
+  if (!pool) { send(res, 503, { error: "La base de datos de jugadores todavía no está conectada." }); return; }
+  try {
+    if (pathname === "/api/auth/register" && req.method === "POST") {
+      if (rateLimited(req)) { send(res, 429, { error: "Demasiados intentos. Esperá quince minutos." }); return; }
+      const body = await readJson(req, 4096);
+      const username = String(body.username || "").trim();
+      const usernameKey = username.toLocaleLowerCase("en-US");
+      const password = String(body.password || "");
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+        send(res, 400, { error: "El usuario debe tener 3–20 letras, números o guion bajo." }); return;
+      }
+      if (password.length < 10 || password.length > 128) {
+        send(res, 400, { error: "La contraseña debe tener entre 10 y 128 caracteres." }); return;
+      }
+      const salt = crypto.randomBytes(16).toString("hex");
+      const hash = (await scrypt(password, salt, 64)).toString("hex");
+      const id = crypto.randomUUID();
+      const result = await pool.query(
+        "INSERT INTO tamers (id, username, username_key, password_salt, password_hash) VALUES ($1, $2, $3, $4, $5) RETURNING id, username",
+        [id, username, usernameKey, salt, hash],
+      );
+      loginAttempts.delete(req.socket.remoteAddress || "unknown");
+      await startSession(res, id);
+      sessionCache.set(tokenHash(cookie({ headers: { cookie: res.getHeader("Set-Cookie") } }, "dso_session")), {
+        user: { id, username }, until: Date.now() + 15_000,
+      });
+      send(res, 201, { user: result.rows[0] }); return;
+    }
+
+    if (pathname === "/api/auth/login" && req.method === "POST") {
+      if (rateLimited(req)) { send(res, 429, { error: "Demasiados intentos. Esperá quince minutos." }); return; }
+      const body = await readJson(req, 4096);
+      const usernameKey = String(body.username || "").trim().toLocaleLowerCase("en-US");
+      const password = String(body.password || "");
+      const result = await pool.query(
+        "SELECT id, username, password_salt, password_hash FROM tamers WHERE username_key = $1",
+        [usernameKey],
+      );
+      const account = result.rows[0];
+      const salt = account?.password_salt || fakeSalt;
+      const expected = Buffer.from(account?.password_hash || fakeHash, "hex");
+      const actual = await scrypt(password, salt, 64);
+      if (!account || expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+        send(res, 401, { error: "Usuario o contraseña incorrectos." }); return;
+      }
+      loginAttempts.delete(req.socket.remoteAddress || "unknown");
+      const oldToken = cookie(req, "dso_session");
+      if (oldToken) await pool.query("DELETE FROM tamer_sessions WHERE token_hash = $1", [tokenHash(oldToken)]);
+      await startSession(res, account.id);
+      const sessionHash = tokenHash(cookie({ headers: { cookie: res.getHeader("Set-Cookie") } }, "dso_session"));
+      sessionCache.set(sessionHash, { user: { id: account.id, username: account.username }, until: Date.now() + 15_000 });
+      send(res, 200, { user: { id: account.id, username: account.username } }); return;
+    }
+
+    const user = await getSession(req);
+    if (pathname === "/api/auth/logout" && req.method === "POST") {
+      const raw = cookie(req, "dso_session");
+      if (raw) {
+        const hash = tokenHash(raw);
+        sessionCache.delete(hash);
+        await pool.query("DELETE FROM tamer_sessions WHERE token_hash = $1", [hash]);
+      }
+      send(res, 200, { ok: true }, { "Set-Cookie": sessionCookie("", 0) }); return;
+    }
+    if (!user) { send(res, 401, { error: "Iniciá sesión para continuar." }); return; }
+    if (pathname === "/api/auth/me" && req.method === "GET") {
+      send(res, 200, { user }); return;
+    }
+    if (pathname === "/api/player/save" && req.method === "GET") {
+      const result = await pool.query("SELECT save_data FROM tamers WHERE id = $1", [user.id]);
+      send(res, 200, { save: result.rows[0]?.save_data || {} }); return;
+    }
+    if (pathname === "/api/player/save" && req.method === "PUT") {
+      const body = await readJson(req);
+      if (!body.save || typeof body.save !== "object" || Array.isArray(body.save)) {
+        send(res, 400, { error: "El guardado tiene un formato inválido." }); return;
+      }
+      await pool.query("UPDATE tamers SET save_data = $1, updated_at = NOW() WHERE id = $2", [JSON.stringify(body.save), user.id]);
+      send(res, 200, { ok: true }); return;
+    }
+    send(res, 404, { error: "Ruta de cuenta no encontrada." });
+  } catch (error) {
+    if (error.code === "23505") { send(res, 409, { error: "Ese nombre de Tamer ya está en uso." }); return; }
+    send(res, error.status || 500, { error: error.status ? error.message : "No se pudo completar la operación de cuenta." });
+  }
+}
+
+module.exports = { available, getSession, handle, initialize };

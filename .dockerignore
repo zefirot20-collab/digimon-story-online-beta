@@ -7,3 +7,5 @@ tools
 **/*.nds
 database/*
 !database/digimon_catalog.json
+!database/migrations/
+!database/migrations/**

@@ -1,0 +1,82 @@
+(() => {
+  const keys = {
+    game: "dso-prototype-v2",
+    legacyGame: "dso-prototype",
+    partner: "dso-partner-sprite",
+    inventory: "dso-inventory-v1",
+  };
+  let pendingSave = 0;
+  let lastSaved = "";
+
+  function replaceLocalSave(save) {
+    for (const key of [keys.game, keys.legacyGame, keys.partner, keys.inventory]) localStorage.removeItem(key);
+    if (save?.game && typeof save.game === "object") localStorage.setItem(keys.game, JSON.stringify(save.game));
+    if (typeof save?.partner === "string" && save.partner) localStorage.setItem(keys.partner, save.partner);
+    if (save?.inventory && typeof save.inventory === "object") localStorage.setItem(keys.inventory, JSON.stringify(save.inventory));
+  }
+
+  function currentSave() {
+    const parse = (value) => { try { return value ? JSON.parse(value) : null; } catch (_) { return null; } };
+    return {
+      game: parse(localStorage.getItem(keys.game)),
+      partner: localStorage.getItem(keys.partner) || "",
+      inventory: parse(localStorage.getItem(keys.inventory)),
+    };
+  }
+
+  async function request(path, options = {}) {
+    const response = await fetch(path, { credentials: "same-origin", cache: "no-store", ...options });
+    if (response.status === 401) { window.location.replace("/account"); throw new Error("Sesión vencida."); }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Error de cuenta.");
+    return data;
+  }
+
+  async function load() {
+    try {
+      const { user } = await request("/api/auth/me");
+      const name = document.getElementById("accountName");
+      if (name) name.textContent = user.username.toUpperCase();
+      const { save } = await request("/api/player/save");
+      replaceLocalSave(save);
+      lastSaved = JSON.stringify(currentSave());
+      return true;
+    } catch (error) {
+      if (error.message !== "Sesión vencida.") console.error("No se pudo cargar la partida de la cuenta", error);
+      return false;
+    }
+  }
+
+  async function flush() {
+    clearTimeout(pendingSave);
+    pendingSave = 0;
+    const save = currentSave();
+    const serialized = JSON.stringify(save);
+    if (serialized === lastSaved) return;
+    try {
+      await request("/api/player/save", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ save }),
+        keepalive: document.visibilityState === "hidden",
+      });
+      lastSaved = serialized;
+    } catch (error) { console.error("No se pudo sincronizar la partida", error); }
+  }
+
+  function scheduleSave() {
+    clearTimeout(pendingSave);
+    pendingSave = setTimeout(flush, 1200);
+  }
+
+  window.addEventListener("dso-progress-updated", scheduleSave);
+  window.addEventListener("pagehide", flush);
+  document.getElementById("accountLogout")?.addEventListener("click", async () => {
+    try { await request("/api/auth/logout", { method: "POST" }); }
+    finally {
+      replaceLocalSave({});
+      window.location.replace("/account");
+    }
+  });
+  window.dsoAccount = { load, flush, scheduleSave };
+})();

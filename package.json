@@ -1,6 +1,6 @@
 {
   "name": "digimon-story-online-prototype",
-  "version": "0.1.0-beta.8",
+  "version": "0.1.0-beta.9",
   "private": true,
   "scripts": {
     "start": "node server.js",
@@ -10,5 +10,8 @@
     "extract:tamers": "uv run --with pillow python tools/extract_user_npc_sheet.py",
     "build:digimon-catalog": "uv run python tools/build_digimon_catalog.py",
     "extract:digieggs": "uv run --with pillow python tools/extract_digiegg_icons.py"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

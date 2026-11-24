@@ -17,7 +17,7 @@
     const stored = JSON.parse(localStorage.getItem(KEY));
     if (stored && Array.isArray(stored.items)) save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [] };
   } catch (_) {}
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); window.dsoAccount?.scheduleSave(); } catch (_) {} };
   const hasEgg = (speciesId) => [...save.items, ...save.storage].some((item) => item.speciesId === speciesId && item.category === "digiegg");
   window.dsoEnsureStarterSpecies = (speciesId) => {
     if (speciesId && !save.ownedSpecies.includes(speciesId)) { save.ownedSpecies.push(speciesId); persist(); }

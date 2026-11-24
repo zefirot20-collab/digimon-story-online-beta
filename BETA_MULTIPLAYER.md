@@ -6,9 +6,9 @@
 - El puerto y la interfaz de escucha se configuran con `PORT` y `HOST`, como esperan los hosts de contenedores.
 - `Dockerfile`, `.dockerignore` y `render.yaml` dejan configurado un preview de beta en Render. `autoDeploy: true` publica los commits de `main` y actualiza el canal de novedades.
 - Render arranca con `BETA_MODE=true` y genera `BETA_ACCESS_CODE`: el servidor exige ese código para entrar y entrega una cookie HttpOnly por 24 horas. Si la clave no está configurada, el health check falla y el juego no se publica abierto. Oculta reinicio/diagnóstico de propietario y restringe el selector a especies Dawn/Dusk registradas en el roster del tester. El modo propietario local se activa con `$env:BETA_MODE='false'; npm start`.
-- El código beta es compartido por testers, no una cuenta individual; no hay perfiles remotos ni permisos de cuenta hasta implementar autenticación real.
+- El código beta compartido habilita el registro/inicio de sesión individual. Las cuentas tienen usuario y contraseña (sin correo ni recuperación automática todavía); la contraseña se deriva con `scrypt`, las sesiones usan tokens aleatorios en cookie `HttpOnly` y PostgreSQL guarda la partida JSONB por Tamer.
 - El botón **Novedades** consulta `/api/beta/updates` cada dos minutos con la sesión beta autenticada. El feed vive en `beta-updates.json`; cada push puede anunciar la build y pedir recarga si cambia el cliente.
-- La historia, el mundo y el inventario siguen siendo **locales a cada navegador**. Hay un duelo PvP 1v1 por código, pero todavía no hay mundo compartido, cuentas, ranking, WebSocket ni progreso remoto.
+- El avance local anterior se borra una sola vez al cargar la beta. Desde entonces el servidor carga y guarda progreso de cuenta en PostgreSQL. La población del mapa aún no es compartida; tampoco hay ranking ni WebSocket.
 - `pvp.js` mantiene salas de duelo temporales en memoria, valida especies, técnicas, energía, atributos y daño contra el catálogo del servidor; los clientes consultan el resultado por HTTP cada 1,4 segundos. No es matchmaking competitivo ni persiste salas tras reiniciar el servicio.
 - `assets/music/` contiene tres pistas MP3 del proyecto. El botón `♪` cambia entre exploración, combate y los encuentros de Digimon territoriales, funde las transiciones y recuerda el estado de silencio en el navegador. El audio empieza tras interacción del tester para cumplir las políticas de autoplay.
 
@@ -16,7 +16,7 @@ La restricción del roster es una regla de interfaz del prototipo; no es control
 
 ## Antes de invitar testers
 
-1. Conectar el repo privado a Render y desplegar el servicio beta. La configuración usa el plan gratuito, útil para revisar el sitio pero no para una prueba continua: Render apaga servicios gratuitos tras 15 minutos sin actividad entrante y volver a iniciarlos puede tardar alrededor de un minuto.
+1. Sincronizar en Render la Blueprint del repo privado para crear el servicio web y PostgreSQL. El servicio web sigue en plan gratuito; la base está configurada en el plan persistente más pequeño. Render apaga el servicio web gratuito tras 15 minutos sin actividad entrante y volver a iniciarlo puede tardar alrededor de un minuto.
 2. Probar el duelo por invitación en dos navegadores, incluyendo turnos simultáneos, victoria, empate, doble participación, desconexión y expiración.
 3. Añadir expiración clara y reconexión durante un margen de gracia.
 4. Si se agregan ranking o progreso PvP, guardar resultados en una base de datos y validar roster contra perfiles remotos.

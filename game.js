@@ -474,6 +474,7 @@ function saveProgress(showToast = true) {
     if (showToast) showToastMessage("No se pudo guardar en este navegador");
     return;
   }
+  window.dsoAccount?.scheduleSave();
   if (showToast) showToastMessage("Progreso guardado");
 }
 window.dsoSaveProgress = () => saveProgress(false);

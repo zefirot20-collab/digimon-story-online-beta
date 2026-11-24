@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101815" />
-    <meta name="dso-version" content="0.1.0-beta.8" />
+    <meta name="dso-version" content="0.1.0-beta.9" />
     <title>Digimon Story — Pradera de Datos</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -15,7 +15,7 @@
           <span class="brand-mark">D</span><span><strong>DIGIMON STORY</strong><small>AVENTURA LOCAL · PROTOTIPO JUGABLE</small></span>
         </a>
         <div class="zone-title"><span class="eyebrow">SECTOR 01 / MUNDO DIGITAL</span><strong id="zoneName">Pradera de Datos</strong></div>
-        <div class="top-actions"><button class="menu-button" id="inventoryOpen">INVENTARIO <kbd>I</kbd></button><button class="menu-button" id="jogressOpen">JOGRESS <kbd>J</kbd></button><button class="menu-button" id="pvpOpen">DUELO</button><button class="menu-button music-toggle" id="musicToggle" type="button" aria-pressed="false" title="Activar música de fondo">♪ OFF</button><button class="menu-button updates-button" id="updatesOpen" aria-label="Abrir novedades beta">NOVEDADES <i id="updateDot" hidden></i></button><span class="local-status" id="environmentBadge"><i></i> PARTIDA LOCAL</span><button class="menu-button reset-local-button" id="resetLocalButton" data-owner-only title="Borrar y reiniciar esta partida">REINICIAR</button><button id="saveButton" class="save-button" title="Guardar progreso">GUARDAR <b>↵</b></button></div>
+        <div class="top-actions"><button class="menu-button" id="inventoryOpen">INVENTARIO <kbd>I</kbd></button><button class="menu-button" id="jogressOpen">JOGRESS <kbd>J</kbd></button><button class="menu-button" id="pvpOpen">DUELO</button><button class="menu-button music-toggle" id="musicToggle" type="button" aria-pressed="false" title="Activar música de fondo">♪ OFF</button><button class="menu-button updates-button" id="updatesOpen" aria-label="Abrir novedades beta">NOVEDADES <i id="updateDot" hidden></i></button><span class="local-status" id="accountName">TAMER</span><button class="menu-button" id="accountLogout" type="button">SALIR</button><span class="local-status" id="environmentBadge"><i></i> PARTIDA EN CUENTA</span><button class="menu-button reset-local-button" id="resetLocalButton" data-owner-only title="Borrar y reiniciar esta partida">REINICIAR</button><button id="saveButton" class="save-button" title="Guardar progreso">GUARDAR <b>↵</b></button></div>
       </header>
 
       <section class="game-grid">
@@ -60,6 +60,32 @@
     <section class="system-modal" id="jogressModal" aria-hidden="true"><div class="system-panel jogress-panel"><header class="system-header"><div><span class="eyebrow">LABORATORIO / FUSIÓN DE DATOS</span><h2>Jogress</h2></div><button class="close-system" data-close-system aria-label="Cerrar">×</button></header><p class="system-intro">Una fusión permanente debe tener receta, compatibilidad y resultado registrados. Esta vista prepara esa operación sin consumir Digimon ni materiales.</p><div class="jogress-slots"><label><span>BASE A</span><select id="jogressA"><option value="">Selecciona del roster…</option></select></label><span class="jogress-plus">+</span><label><span>BASE B</span><select id="jogressB"><option value="">Selecciona del roster…</option></select></label></div><div class="recipe-state" id="recipeState"><span class="recipe-icon">⌁</span><div><strong>Compatibilidad sin verificar</strong><p>Faltan registros de especie, etapa, atributo y recetas Jogress validadas.</p></div><b>—</b></div><div class="jogress-cost"><span>COSTE DE DATOS</span><strong>—</strong><small>Se mostrará el coste solo con una receta válida.</small></div><button class="primary-system-button" id="jogressCommit" disabled>RECETA NO DISPONIBLE</button><small class="system-note">El catálogo de sprites extraídos no contiene por sí solo nombres, etapas ni reglas de evolución. No se deducirán esos datos de la apariencia.</small></div></section>
     <section class="system-modal" id="updatesModal" aria-hidden="true"><div class="system-panel updates-panel"><header class="system-header"><div><span class="eyebrow">CANAL DE PRUEBA / EN VIVO</span><h2>Novedades beta</h2></div><button class="close-system" data-close-system aria-label="Cerrar">×</button></header><p class="system-intro">Cambios publicados en esta versión. La lista se actualiza mientras jugás cuando llega una nueva build.</p><div id="newBuildBanner" class="new-build-banner" hidden><span>Hay una nueva versión lista.</span><button id="reloadBuildButton" type="button">ACTUALIZAR JUEGO</button></div><div id="updatesFeed" class="updates-feed" aria-live="polite"><p class="updates-empty">Conectando con el canal beta…</p></div><footer class="system-footer"><span id="updatesVersion">Buscando versión…</span><span>La partida y el progreso siguen guardados en este navegador.</span></footer></div></section>
     <section class="system-modal" id="pvpModal" aria-hidden="true"><div class="system-panel pvp-panel"><header class="system-header"><div><span class="eyebrow">ARENA DE TAMERS / BETA SIN RANKING</span><h2>Duelo PvP</h2></div><button class="close-system" data-close-system aria-label="Cerrar">×</button></header><div id="pvpLobby" class="pvp-lobby"><p class="system-intro">Invitá a otro tester por código. Cada jugador usa un Digimon de su roster; el servidor resuelve el daño y los turnos.</p><label class="pvp-field"><span>TU DIGIMON</span><select id="pvpSpecies"></select></label><div class="pvp-lobby-actions"><button id="pvpCreate" class="primary-system-button">CREAR DUELO</button><label class="pvp-join-field"><span>CÓDIGO DE SALA</span><input id="pvpJoinCode" maxlength="6" autocomplete="off" placeholder="A1B2C3"></label><button id="pvpJoin" class="primary-system-button">UNIRSE</button></div><p id="pvpMessage" class="pvp-message" role="status">Elige tu Digimon para crear o aceptar una invitación.</p></div><div id="pvpRoom" class="pvp-room" hidden><div class="pvp-room-bar"><span id="pvpRoomCode">SALA —</span><button id="pvpCopyInvite" class="subtle-button">COPIAR INVITACIÓN</button><span id="pvpTurn">ESPERANDO RIVAL</span></div><p id="pvpRoomStatus" class="pvp-message" role="status">Esperando al rival…</p><div class="pvp-arena"><article class="pvp-contestant"><div id="pvpRivalSprite" data-sprite-scale="1.55" class="digimon ears pvp-sprite"></div><small id="pvpRivalElement">RIVAL</small><strong id="pvpRivalName">Esperando Tamer…</strong><div class="meter"><i id="pvpRivalHpBar" style="width:100%"></i></div><span id="pvpRivalHp">— / 100 HP</span></article><b class="pvp-vs">VS</b><article class="pvp-contestant"><div id="pvpYourSprite" data-sprite-scale="1.55" class="digimon ears pvp-sprite"></div><small id="pvpYourElement">TU DIGIMON</small><strong id="pvpYourName">—</strong><div class="meter"><i id="pvpYourHpBar" style="width:100%"></i></div><span id="pvpYourHp">100 / 100 HP</span><span id="pvpYourEnergy">CARGA 2 / 3</span></article></div><div id="pvpLog" class="pvp-log" aria-live="polite">El duelo comenzará cuando se una el rival.</div><div id="pvpMoves" class="pvp-moves"></div><div class="pvp-room-footer"><button id="pvpBasic" class="action-button primary">Ataque básico</button><button id="pvpGuard" class="action-button">Defender</button><button id="pvpLeave" class="subtle-button">VOLVER AL JUEGO</button></div></div></div></section>
-    <script src="./runtime-config.js"></script><script src="./sprite-animator.js"></script><script src="./music-manager.js"></script><script src="./game.js"></script><script src="./systems-ui.js"></script><script src="./story-ui.js"></script><script src="./character-ui.js"></script><script src="./pvp-ui.js"></script>
+    <script>
+      (() => {
+        const resetKey = "dso-save-reset-v1";
+        const resetVersion = "account-beta-2026-11";
+        try {
+          if (localStorage.getItem(resetKey) !== resetVersion) {
+            for (const key of ["dso-prototype-v2", "dso-prototype", "dso-partner-sprite", "dso-inventory-v1"]) localStorage.removeItem(key);
+            localStorage.setItem(resetKey, resetVersion);
+          }
+        } catch (_) {}
+      })();
+    </script>
+    <script src="./account-client.js"></script>
+    <script>
+      (async () => {
+        if (!await window.dsoAccount.load()) return;
+        for (const source of ["./runtime-config.js", "./sprite-animator.js", "./music-manager.js", "./game.js", "./systems-ui.js", "./story-ui.js", "./character-ui.js", "./pvp-ui.js"]) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = source;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error(`No se pudo cargar ${source}`));
+            document.body.append(script);
+          });
+        }
+      })().catch((error) => console.error("No se pudo iniciar Digimon Story", error));
+    </script>
   </body>
 </html>
