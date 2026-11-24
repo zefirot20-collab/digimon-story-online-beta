@@ -6,6 +6,7 @@ const pvp = require("./pvp");
 const accounts = require("./accounts");
 
 const root = __dirname;
+const appVersion = require("./package.json").version;
 const betaMode = process.env.BETA_MODE !== "false";
 const betaAccessCode = process.env.BETA_ACCESS_CODE || "";
 const failedAttempts = new Map();
@@ -101,9 +102,11 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/healthz") {
     const accessConfigured = !betaMode || Boolean(betaAccessCode && databaseReady);
-    const status = accessConfigured ? 200 : 503;
+    const hubMaps = ["plaza-de-tamers.png", "nexo-central.png", "interior-casa.png", "interior-taller.png"];
+    const hubAssetsReady = hubMaps.every((name) => fs.existsSync(path.join(root, "assets", "world-maps", name)));
+    const status = accessConfigured && hubAssetsReady ? 200 : 503;
     res.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured ? "ok" : "beta_services_unconfigured", mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: databaseReady ? "presence" : false, pvp: "unranked-invite" }));
+    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured && hubAssetsReady ? "ok" : "degraded", version: appVersion, mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: databaseReady ? "presence" : false, pvp: "unranked-invite", hubAssetsReady }));
     return;
   }
 
