@@ -1974,6 +1974,7 @@ function enemyTurn(text) {
   setCombatActions(true);
   $("turnLabel").textContent = "TURNO ENEMIGO";
   $("combatLog").textContent = text;
+  window.dsoSfx?.attackWindup(state.enemyAttackElement || "Físico");
   animateOnce($("enemyVisual"), "action");
   const attackDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "attack", 450);
   const enemyEffectDuration = launchAttackEffect($("enemyVisual"), document.querySelector(".battle-avatar"), state.enemyAttackElement || "Físico", false, state.guarding);
@@ -2034,6 +2035,7 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
     $("combatLog").textContent = `Falta carga: ${chosenMove.name} necesita ${cost} punto${cost === 1 ? "" : "s"}. Ataca o defiende para recuperarla.`;
     return;
   }
+  window.dsoSfx?.attackWindup(skill ? moveElement : "Físico");
   state.combatBusy = true;
   setCombatActions(true);
   state.energy = skill ? state.energy - cost : Math.min(3, state.energy + 1);

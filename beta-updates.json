@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.26",
+  "version": "0.1.0-beta.27",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.27-attack-audio-windup",
+      "date": "2026-11-24",
+      "type": "combate y sonido",
+      "title": "El sonido de técnica empieza junto con el ataque",
+      "body": "El audio de preparación se activa al elegir una técnica, dentro de la interacción del jugador. El golpe de impacto suena al llegar el proyectil."
+    },
     {
       "id": "0.1.0-beta.26-slower-skill-projectiles",
       "date": "2026-11-24",

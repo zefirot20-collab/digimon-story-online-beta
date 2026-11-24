@@ -192,5 +192,29 @@
   function attack(element = "Nulo", critical = false) {
     play(critical ? "critical" : "hit", true, element);
   }
-  window.dsoSfx = { play, attack, unlock, test, ready: (name) => buffers.has(name) || fallback.has(name), pending };
+  function attackWindup(element = "Nulo") {
+    unlock().then((ready) => {
+      if (!ready || !context) return;
+      const [baseFrequency, wave] = ELEMENT_AUDIO[element] || [320, "triangle"];
+      const now = context.currentTime;
+      const oscillator = context.createOscillator();
+      const filter = context.createBiquadFilter();
+      const gain = context.createGain();
+      oscillator.type = wave;
+      oscillator.frequency.setValueAtTime(Math.max(70, baseFrequency * .55), now);
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(110, baseFrequency * 1.45), now + .42);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(500, now);
+      filter.frequency.exponentialRampToValueAtTime(4200, now + .42);
+      gain.gain.setValueAtTime(.0001, now);
+      gain.gain.exponentialRampToValueAtTime(.5, now + .13);
+      gain.gain.exponentialRampToValueAtTime(.0001, now + .48);
+      oscillator.connect(filter);
+      filter.connect(gain);
+      gain.connect(master || context.destination);
+      oscillator.start(now);
+      oscillator.stop(now + .49);
+    });
+  }
+  window.dsoSfx = { play, attack, attackWindup, unlock, test, ready: (name) => buffers.has(name) || fallback.has(name), pending };
 })();
