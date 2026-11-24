@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.55",
+  "version": "0.1.0-beta.56",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.56-battle-vfx-viewport-anchor",
+      "date": "2026-11-24",
+      "type": "combate",
+      "title": "Efectos unidos a la posición visible del Digimon",
+      "body": "Reubicamos los efectos de combate respecto a la pantalla y al sprite animado para que salgan del personaje y conecten con el objetivo."
+    },
     {
       "id": "0.1.0-beta.55-battle-sprite-anchors",
       "date": "2026-11-24",

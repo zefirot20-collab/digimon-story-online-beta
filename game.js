@@ -2197,11 +2197,10 @@ function animateOnce(element, className) {
 
 function combatPoint(arena, target, heightRatio = .38) {
   if (!arena || !target) return null;
-  const arenaRect = arena.getBoundingClientRect();
   const targetRect = target.getBoundingClientRect();
   return {
-    x: targetRect.left + targetRect.width / 2 - arenaRect.left,
-    y: targetRect.top + targetRect.height * heightRatio - arenaRect.top,
+    x: targetRect.left + targetRect.width / 2,
+    y: targetRect.top + targetRect.height * heightRatio,
   };
 }
 
@@ -2220,7 +2219,7 @@ function popDamage(target, amount) {
   number.style.left = `${point.x}px`;
   number.style.top = `${point.y}px`;
   number.style.transform = "translate(-50%, -50%)";
-  arena.append(number);
+  document.body.append(number);
   setTimeout(() => number.remove(), 900);
 }
 
@@ -2266,7 +2265,7 @@ function showCombatBadge(target, multiplier, { element = "Nulo", critical = fals
   text.className = "combat-result-copy";
   text.append(label, value);
   badge.append(icon, text);
-  arena.append(badge);
+  document.body.append(badge);
   setTimeout(() => badge.remove(), 1050);
 }
 
@@ -2299,7 +2298,7 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
   projectileImage.alt = "";
   projectileImage.setAttribute("aria-hidden", "true");
   projectile.append(projectileImage);
-  arena.append(projectile);
+  document.body.append(projectile);
   const travelDistance = Math.hypot(endX - startX, endY - startY);
   const duration = element === "Físico"
     ? Math.max(400, Math.min(680, 360 + travelDistance * .34))
@@ -2332,7 +2331,7 @@ function launchAttackEffect(source, target, element = "Físico", critical = fals
       ring.setAttribute("aria-hidden", "true");
       impact.append(ring);
     }
-    arena.append(impact);
+    document.body.append(impact);
     setTimeout(() => impact.remove(), hitLevel === "critical" ? 800 : 650);
   };
   return duration;
