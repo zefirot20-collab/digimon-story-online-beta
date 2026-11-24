@@ -28,7 +28,7 @@
       const response = await fetch(`/api/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: form.elements.username.value, password: password.value }),
+        body: JSON.stringify({ username: form.elements.username.value, password: password.value, ownerCode: form.elements.ownerCode.value }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo iniciar sesión.");

@@ -116,6 +116,16 @@ async function handle(req, res, pathname) {
       const username = String(body.username || "").trim();
       const usernameKey = username.toLocaleLowerCase("en-US");
       const password = String(body.password || "");
+      const ownerName = String(process.env.OWNER_TAMER_USERNAME || "lolokpoo12").trim().toLocaleLowerCase("en-US");
+      if (usernameKey === ownerName) {
+        const expectedCode = String(process.env.OWNER_REGISTRATION_CODE || "");
+        const suppliedCode = String(body.ownerCode || "");
+        const expected = Buffer.from(expectedCode);
+        const supplied = Buffer.from(suppliedCode);
+        if (!expected.length || expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+          send(res, 403, { error: "El nombre OWNER está reservado. Ingresá el código de registro del propietario." }); return;
+        }
+      }
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
         send(res, 400, { error: "El usuario debe tener 3–20 letras, números o guion bajo." }); return;
       }

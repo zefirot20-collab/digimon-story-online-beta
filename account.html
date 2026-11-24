@@ -22,6 +22,8 @@
         <input id="username" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" />
         <label for="password">CONTRASEÑA</label>
         <input id="password" name="password" required minlength="10" maxlength="128" type="password" autocomplete="current-password" />
+        <label for="ownerCode">CÓDIGO OWNER <span style="opacity:.7">(solo para crear la cuenta propietaria)</span></label>
+        <input id="ownerCode" name="ownerCode" maxlength="128" type="password" autocomplete="off" />
         <button class="account-submit" id="submitAccount" type="submit">ENTRAR AL MUNDO</button>
         <p class="account-status" id="accountStatus" role="status"></p>
       </form>
