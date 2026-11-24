@@ -647,7 +647,7 @@ function createDecoration() {
       : regions[state.regionIndex].kind === "corrupt" ? (roll > .75 ? "crystal" : roll > .32 ? "spore" : "tree")
       : regions[state.regionIndex].kind === "harbor" ? (roll > .68 ? "rock" : roll > .3 ? "dock" : "beacon")
           : regions[state.regionIndex].kind === "city" ? (roll > .78 ? "beacon" : roll > .42 ? "ruin" : "tree")
-          : roll > .18 ? "tree" : "rock";
+          : roll > .56 ? "tree" : roll > .32 ? "rock" : "flower";
     deco.push({ x: x * TILE + 16, y: y * TILE + 16, scale: .7 + seeded(i * 19 + seedOffset) * .65, type });
   }
 }
@@ -679,6 +679,44 @@ function isClearing(x, y) {
   return Math.hypot(x / TILE - 40, y / TILE - 22) < 7.8;
 }
 
+function meadowRiverY(x) {
+  return 36 * TILE + Math.sin(x / 185) * 17 + Math.sin(x / 73) * 6;
+}
+
+function drawMeadowRiver(cameraX, cameraY, now) {
+  const start = Math.max(0, cameraX - TILE), end = Math.min(MAP_WIDTH, cameraX + canvas.clientWidth / worldZoom + TILE);
+  const drawBank = (offset, color, width) => {
+    ctx.beginPath();
+    for (let x = start; x <= end; x += 12) {
+      const y = meadowRiverY(x) + offset - cameraY;
+      if (x === start) ctx.moveTo(x - cameraX, y); else ctx.lineTo(x - cameraX, y);
+    }
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.stroke();
+  };
+  drawBank(0, "#203c37", 56);
+  drawBank(0, "#287b7a", 42);
+  drawBank(-21, "rgba(182,215,132,.45)", 3);
+  drawBank(21, "rgba(182,215,132,.36)", 3);
+  drawBank(-7, "rgba(123,235,222,.35)", 2);
+  const wave = Math.floor(now / 240) % 42;
+  for (let x = start - 42 + wave; x < end; x += 84) {
+    const y = meadowRiverY(x) - cameraY;
+    ctx.fillStyle = "rgba(181,247,219,.53)";
+    ctx.fillRect(x - cameraX, y - 8, 12, 2);
+    ctx.fillRect(x - cameraX + 22, y + 4, 8, 2);
+  }
+  // Three timber crossings turn the river into a readable route landmark.
+  for (const tileX of [22, 40, 61]) {
+    const x = tileX * TILE - cameraX, y = meadowRiverY(tileX * TILE) - cameraY;
+    ctx.fillStyle = "rgba(9,23,19,.48)"; ctx.fillRect(x - 23, y - 39, 48, 80);
+    ctx.fillStyle = "#554a32"; ctx.fillRect(x - 20, y - 38, 40, 76);
+    ctx.fillStyle = "#a38a56"; ctx.fillRect(x - 17, y - 36, 34, 72);
+    ctx.fillStyle = "rgba(45,54,39,.58)";
+    for (let plank = -31; plank <= 31; plank += 9) ctx.fillRect(x - 17, y + plank, 34, 2);
+    ctx.fillStyle = "#65583b"; ctx.fillRect(x - 24, y - 39, 4, 78); ctx.fillRect(x + 20, y - 39, 4, 78);
+  }
+}
+
 function drawTerrain(cameraX, cameraY, width, height, now) {
   const palette = regions[state.regionIndex];
   const minX = Math.max(0, Math.floor(cameraX / TILE) - 1);
@@ -695,7 +733,8 @@ function drawTerrain(cameraX, cameraY, width, height, now) {
       const clearing = isClearing(wx + TILE / 2, wy + TILE / 2);
       const variation = seeded(x * 117 + y * 919 + state.regionIndex * 337);
       const harborWater = palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4);
-      ctx.fillStyle = harborWater ? "#244b53" : path ? palette.path : variation > .68 ? palette.light : palette.base;
+      const meadowWater = palette.kind === "meadow" && Math.abs(wy + TILE / 2 - meadowRiverY(wx + TILE / 2)) < 28;
+      ctx.fillStyle = (harborWater || meadowWater) ? (meadowWater ? "#287b7a" : "#244b53") : path ? palette.path : variation > .68 ? palette.light : palette.base;
       ctx.fillRect(wx - cameraX, wy - cameraY, TILE, TILE);
 
       if (harborWater) {
@@ -724,10 +763,7 @@ function drawTerrain(cameraX, cameraY, width, height, now) {
 
   const wave = Math.floor(now / 280) % TILE;
   if (palette.kind === "meadow") {
-    const riverY = 2.7 * TILE;
-    ctx.fillStyle = "rgba(39,176,185,.45)"; ctx.fillRect(-cameraX, riverY - cameraY, MAP_WIDTH, 11);
-    ctx.fillStyle = "rgba(123,235,222,.35)";
-    for (let x = -TILE + wave; x < MAP_WIDTH; x += TILE * 2) ctx.fillRect(x - cameraX, riverY - cameraY + 3, TILE, 2);
+    drawMeadowRiver(cameraX, cameraY, now);
   } else if (palette.kind === "corrupt") {
     for (const [px, py, rx, ry] of [[18, 16, 4.5, 2.7], [63, 19, 5.2, 3.3], [23, 43, 4, 2.8], [67, 40, 3.5, 2.2]]) {
       const sx = px * TILE - cameraX, sy = py * TILE - cameraY;
@@ -754,6 +790,16 @@ function drawTree(item, cameraX, cameraY) {
   const y = item.y - cameraY;
   const scale = item.scale;
   const zone = regions[state.regionIndex];
+  if (item.type === "flower") {
+    const colors = ["#e7cc75", "#e9a2a2", "#a7d9ca", "#d4b2e6"];
+    const color = colors[Math.floor(seeded(Math.round(item.x) * 7 + Math.round(item.y) * 19) * colors.length)];
+    ctx.fillStyle = "rgba(17,31,20,.3)"; ctx.fillRect(x - 4 * scale, y + 4 * scale, 9 * scale, 3 * scale);
+    ctx.fillStyle = "#88b576"; ctx.fillRect(x - scale, y - 2 * scale, 2 * scale, 7 * scale);
+    ctx.fillStyle = color;
+    for (const [dx, dy] of [[0,-4],[-3,-1],[3,-1],[-2,2],[2,2]]) ctx.fillRect(x + dx * scale, y + dy * scale, 3 * scale, 3 * scale);
+    ctx.fillStyle = "#f7edaa"; ctx.fillRect(x - scale, y - scale, 2 * scale, 2 * scale);
+    return;
+  }
   if (item.type === "ruin") {
     ctx.fillStyle = "rgba(9,16,20,.38)";
     ctx.fillRect(x - 18 * scale, y + 8 * scale, 37 * scale, 9 * scale);
@@ -1218,8 +1264,9 @@ function drawMinimap() {
   for (let y = 0; y < MAP_ROWS; y += 1) for (let x = 0; x < MAP_COLS; x += 1) {
     const wx = x * TILE + TILE / 2, wy = y * TILE + TILE / 2;
     const variation = seeded(x * 117 + y * 919 + state.regionIndex * 337);
-    const water = palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4);
-    mapCtx.fillStyle = water ? "#28616a" : onPath(wx, wy) ? palette.path : variation > .68 ? palette.light : palette.base;
+    const water = (palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4))
+      || (palette.kind === "meadow" && Math.abs(wy - meadowRiverY(wx)) < 28);
+    mapCtx.fillStyle = water ? (palette.kind === "meadow" ? "#287b7a" : "#28616a") : onPath(wx, wy) ? palette.path : variation > .68 ? palette.light : palette.base;
     mapCtx.fillRect(x * TILE * sx, y * TILE * sy, Math.ceil(TILE * sx), Math.ceil(TILE * sy));
   }
   const dot = (x, y, color, radius = 2) => {
@@ -1914,6 +1961,36 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   setCombatActions(false);
 }
 
+async function playDataAbsorption() {
+  const battlefield = document.querySelector(".battlefield");
+  const enemy = $("enemyVisual"), partner = $("battlePartnerSprite")?.closest(".battle-avatar");
+  if (!battlefield || !enemy || !partner) return;
+  const layer = document.createElement("div");
+  layer.className = "data-absorb-layer";
+  layer.setAttribute("aria-hidden", "true");
+  const palette = ["#a8f7df", "#7ae1d1", "#c2ed8a", "#8dc8ff", "#e5f39f"];
+  for (let i = 0; i < 28; i += 1) {
+    const bit = document.createElement("i");
+    bit.className = "data-absorb-bit";
+    bit.style.setProperty("--sx", `${24 + Math.random() * 14}%`);
+    bit.style.setProperty("--sy", `${38 + Math.random() * 22}%`);
+    bit.style.setProperty("--tx", `${69 + Math.random() * 11}%`);
+    bit.style.setProperty("--ty", `${38 + Math.random() * 23}%`);
+    bit.style.setProperty("--bit-color", palette[i % palette.length]);
+    bit.style.setProperty("--delay", `${Math.floor(Math.random() * 300)}ms`);
+    layer.append(bit);
+  }
+  battlefield.append(layer);
+  enemy.classList.add("data-dissolving");
+  partner.classList.add("data-receiving");
+  $("turnLabel").textContent = "ABSORBIENDO DATOS";
+  $("combatLog").textContent = `Los datos de ${$("enemyBattleName").textContent} viajan hacia ${$("partnerName").textContent}.`;
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  layer.remove();
+  enemy.classList.remove("data-dissolving");
+  partner.classList.remove("data-receiving");
+}
+
 function closeCombat(victory) {
   const worldEntity = state.worldDigimon.find((item) => item.uid === state.activeWorldDigimonUid);
   combatModal.classList.remove("open");
@@ -2082,7 +2159,10 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
     $("combatLog").textContent = `${$("partnerName").textContent} ${skill ? `usa ${moveName}` : "ataca"}: ${damage} de daño${multiplierText}${effects.length ? ` · ${effects.join(" · ")}` : ""}.`;
     if (state.enemyHp <= 0) {
       $("turnLabel").textContent = "VICTORIA";
-      setTimeout(() => closeCombat(true), Math.max(500, enemyHurtDuration));
+      setTimeout(async () => {
+        await playDataAbsorption();
+        closeCombat(true);
+      }, Math.max(500, enemyHurtDuration));
     } else {
       setTimeout(() => enemyTurn(`${$("enemyBattleName").textContent} contraataca.`), Math.max(280, enemyHurtDuration));
     }

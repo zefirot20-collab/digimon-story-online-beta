@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.27",
-  "publishedAt": "2026-11-23",
+  "version": "0.1.0-beta.28",
+  "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.28-audio-maps-data-absorption",
+      "date": "2026-11-24",
+      "type": "combate y exploración",
+      "title": "Golpes audibles, absorción de datos y río transitable",
+      "body": "El combate reproduce los WAV de impacto directamente al atacar. Al ganar, los datos del rival vuelan hacia tu Digimon compañero. La Pradera de Datos ahora tiene un río sinuoso, tres puentes y flores; el minimapa refleja el cauce."
+    },
     {
       "id": "0.1.0-beta.27-attack-audio-windup",
       "date": "2026-11-24",

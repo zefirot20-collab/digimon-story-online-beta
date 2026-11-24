@@ -9,8 +9,6 @@
   let context = null;
   let master = null;
   let unlocked = false;
-  const buffers = new Map();
-  const pending = new Map();
   const fallback = new Map();
   const testButton = document.createElement("button");
   testButton.id = "combatSoundTest";
@@ -34,18 +32,12 @@
 
   function unlock() {
     unlocked = true;
+    // Call resume synchronously from the trusted pointer/key gesture. Waiting
+    // for this promise before starting a sound can lose the browser activation.
     if (context?.state === "suspended") return context.resume().then(() => true).catch((error) => {
-      unlocked = false;
-      console.warn("El navegador bloqueó el audio de combate", error);
+      console.warn("El navegador bloqueó el motor de audio; se usará el reproductor WAV", error);
       return false;
     });
-    // Keep a fallback for browsers without Web Audio. This is deliberately silent.
-    for (const audio of fallback.values()) {
-      const previousVolume = audio.volume;
-      audio.volume = 0;
-      audio.play().then(() => { audio.pause(); audio.currentTime = 0; audio.volume = previousVolume; })
-        .catch((error) => { audio.volume = previousVolume; console.warn("No se pudo habilitar el audio de combate", error); });
-    }
     return Promise.resolve(true);
   }
 
@@ -99,16 +91,12 @@
     noise.stop(now + .045);
   }
 
-  function playSample(name) {
-    const buffer = buffers.get(name);
-    if (!context || !buffer) return false;
-    const source = context.createBufferSource();
-    const gain = context.createGain();
-    source.buffer = buffer;
-    gain.gain.value = VOLUMES[name] || 0.78;
-    source.connect(gain);
-    gain.connect(master || context.destination);
-    source.start();
+  function playNative(name, volume = VOLUMES[name] || .78) {
+    const audio = fallback.get(name);
+    if (!audio) return false;
+    audio.volume = Math.max(0, Math.min(1, volume));
+    audio.currentTime = 0;
+    audio.play().catch((error) => console.warn(`No se pudo reproducir el WAV de combate «${name}»`, error));
     return true;
   }
 
@@ -120,72 +108,39 @@
   }
 
   for (const [name, source] of Object.entries(SOURCES)) {
-    if (context) {
-      const promise = fetch(source, { cache: "force-cache", credentials: "same-origin" })
-        .then((response) => {
-          if (!response.ok) throw new Error(`${response.status} al cargar ${source}`);
-          return response.arrayBuffer();
-        })
-        .then((data) => context.decodeAudioData(data))
-        .then((buffer) => {
-          buffers.set(name, buffer);
-          if (buffers.size === Object.keys(SOURCES).length) setButtonState("♪ PROBAR SFX", "Prueba golpe, crítico y bloqueo");
-          return buffer;
-        })
-        .catch((error) => {
-          setButtonState("SFX ERROR", `No se pudieron cargar los efectos: ${error.message}`);
-          console.error(`No se pudo preparar el sonido de combate «${name}»`, error);
-          throw error;
-        });
-      pending.set(name, promise);
-    } else {
-      const audio = new Audio(source);
-      audio.preload = "auto";
-      audio.addEventListener("canplaythrough", () => {
-        const loaded = [...fallback.values()].filter((item) => item.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA).length;
-        if (loaded === Object.keys(SOURCES).length) setButtonState("♪ PROBAR SFX", "Prueba golpe, crítico y bloqueo");
-      }, { once: true });
-      audio.addEventListener("error", () => {
-        setButtonState("SFX ERROR", `No se pudo cargar ${source}`);
-        console.error(`No se pudo cargar el sonido de combate «${name}»: ${source}`);
-      }, { once: true });
-      audio.load();
-      fallback.set(name, audio);
-    }
+    const audio = new Audio(source);
+    audio.preload = "auto";
+    audio.addEventListener("canplaythrough", () => {
+      const loaded = [...fallback.values()].filter((item) => item.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA).length;
+      if (loaded === Object.keys(SOURCES).length) setButtonState("♪ PROBAR SFX", "Prueba golpe, crítico y bloqueo");
+    }, { once: true });
+    audio.addEventListener("error", () => {
+      setButtonState("SFX ERROR", `No se pudo cargar ${source}`);
+      console.error(`No se pudo cargar el sonido de combate «${name}»: ${source}`);
+    }, { once: true });
+    audio.load();
+    fallback.set(name, audio);
   }
 
   async function play(name, synthesize = true, element = null) {
+    const nativeStarted = playNative(name);
     if (context) {
       if (context.state === "suspended") {
         try { await context.resume(); }
-        catch (error) { console.warn("Audio de combate suspendido", error); return; }
+        catch (error) { if (!nativeStarted) console.warn("Audio de combate suspendido", error); return; }
       }
       if (synthesize) playTransient(name, element);
-      if (playSample(name)) return;
-      if (!pending.has(name)) {
-        console.error(`No existe el sonido de combate «${name}»`);
-        return;
-      }
-      pending.get(name).then(() => play(name, false, element)).catch(() => {});
       return;
     }
-    const audio = fallback.get(name);
-    if (audio) {
-      audio.currentTime = 0;
-      audio.volume = VOLUMES[name] || 0.78;
-      audio.play().catch((error) => console.warn(`No se pudo reproducir el sonido de combate «${name}»`, error));
-      return;
-    }
-    if (pending.has(name)) pending.get(name).then(() => play(name)).catch(() => {});
+    if (!nativeStarted) console.warn(`El efecto de combate «${name}» todavía no está listo`);
   }
 
   function test() {
-    unlock().then((ready) => {
-      if (!ready) return;
-      play("hit");
-      setTimeout(() => play("critical"), 420);
-      setTimeout(() => play("guard"), 840);
-    });
+    unlock();
+    playNative("hit", 1);
+    if (context) playTransient("hit");
+    setTimeout(() => play("critical"), 420);
+    setTimeout(() => play("guard"), 840);
   }
   testButton?.addEventListener("click", test);
   if (context) setButtonState("SFX…", "Cargando los efectos de combate");
@@ -193,7 +148,11 @@
     play(critical ? "critical" : "hit", true, element);
   }
   function attackWindup(element = "Nulo") {
-    unlock().then((ready) => {
+    // Audible immediately inside the attack button's click gesture. This makes
+    // the original WAV reliable even when AudioContext is still locked/loading.
+    playNative("hit", .72);
+    const resumed = unlock();
+    resumed.then((ready) => {
       if (!ready || !context) return;
       const [baseFrequency, wave] = ELEMENT_AUDIO[element] || [320, "triangle"];
       const now = context.currentTime;
@@ -216,5 +175,5 @@
       oscillator.stop(now + .49);
     });
   }
-  window.dsoSfx = { play, attack, attackWindup, unlock, test, ready: (name) => buffers.has(name) || fallback.has(name), pending };
+  window.dsoSfx = { play, attack, attackWindup, unlock, test, ready: (name) => fallback.has(name) };
 })();
