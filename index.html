@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101815" />
-    <meta name="dso-version" content="0.1.0-beta.16" />
+    <meta name="dso-version" content="0.1.0-beta.17" />
     <title>Digimon Story — Pradera de Datos</title>
-    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.16" />
+    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.17" />
   </head>
   <body>
     <main class="game-shell">
@@ -26,7 +26,10 @@
             <div class="world-heading"><span class="location-pin">⌖</span><span><small>UBICACIÓN ACTUAL</small><strong id="zoneLabel">Pradera de Datos</strong></span></div>
             <div class="atmosphere-hud" aria-live="off"><span class="atmosphere-chip"><i>◷</i><b id="worldClock">--:--</b><small id="worldPhase">DÍA</small></span><span class="atmosphere-chip weather-chip"><i id="weatherIcon">☀</i><b id="weatherLabel">DESPEJADO</b></span></div>
             <div class="world-status"><i></i><span id="worldStatus">DATOS ESTABLES</span></div>
-            <div class="map-frame"><span class="map-label">MAPA DE ZONA</span><span class="map-you">●</span></div>
+            <button class="map-frame" id="miniMap" type="button" aria-label="Minimapa: pulsa para marcar un destino">
+              <canvas id="miniMapCanvas" aria-hidden="true"></canvas>
+              <span class="map-label">MAPA DE ZONA</span><span class="map-hint" id="mapHint">PULSA PARA MARCAR</span>
+            </button>
             <div class="world-zoom" aria-label="Zoom del mapa"><button id="zoomOut" type="button" aria-label="Alejar">−</button><output id="zoomReadout">100%</output><button id="zoomIn" type="button" aria-label="Acercar">+</button><button id="zoomReset" type="button" aria-label="Restablecer zoom">⌂</button></div>
             <div class="world-controls-tip"><span class="key-cluster"><kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></span><span>CAMINAR</span><em>·</em><kbd>E</kbd><span>INTERACTUAR</span></div>
             <div class="touch-controls" aria-label="Controles táctiles"><div class="touch-pad"><button data-move="w" aria-label="Arriba">▲</button><span><button data-move="a" aria-label="Izquierda">◀</button><button data-move="s" aria-label="Abajo">▼</button><button data-move="d" aria-label="Derecha">▶</button></span></div><button class="touch-interact" data-interact aria-label="Interactuar">E</button></div>
@@ -62,7 +65,7 @@
     <section class="system-modal" id="updatesModal" aria-hidden="true"><div class="system-panel updates-panel"><header class="system-header"><div><span class="eyebrow">CANAL DE PRUEBA / EN VIVO</span><h2>Novedades beta</h2></div><button class="close-system" data-close-system aria-label="Cerrar">×</button></header><p class="system-intro">Cambios publicados en esta versión. La lista se actualiza mientras jugás cuando llega una nueva build.</p><div id="newBuildBanner" class="new-build-banner" hidden><span>Hay una nueva versión lista.</span><button id="reloadBuildButton" type="button">ACTUALIZAR JUEGO</button></div><div id="updatesFeed" class="updates-feed" aria-live="polite"><p class="updates-empty">Conectando con el canal beta…</p></div><footer class="system-footer"><span id="updatesVersion">Buscando versión…</span><span>La partida y el progreso siguen guardados en este navegador.</span></footer></div></section>
     <section class="system-modal" id="pvpModal" aria-hidden="true"><div class="system-panel pvp-panel"><header class="system-header"><div><span class="eyebrow">ARENA DE TAMERS / BETA SIN RANKING</span><h2>Duelo PvP</h2></div><button class="close-system" data-close-system aria-label="Cerrar">×</button></header><div id="pvpLobby" class="pvp-lobby"><p class="system-intro">Invitá a otro tester por código. Cada jugador usa un Digimon de su roster; el servidor resuelve el daño y los turnos.</p><label class="pvp-field"><span>TU DIGIMON</span><select id="pvpSpecies"></select></label><div class="pvp-lobby-actions"><button id="pvpCreate" class="primary-system-button">CREAR DUELO</button><label class="pvp-join-field"><span>CÓDIGO DE SALA</span><input id="pvpJoinCode" maxlength="6" autocomplete="off" placeholder="A1B2C3"></label><button id="pvpJoin" class="primary-system-button">UNIRSE</button></div><p id="pvpMessage" class="pvp-message" role="status">Elige tu Digimon para crear o aceptar una invitación.</p></div><div id="pvpRoom" class="pvp-room" hidden><div class="pvp-room-bar"><span id="pvpRoomCode">SALA —</span><button id="pvpCopyInvite" class="subtle-button">COPIAR INVITACIÓN</button><span id="pvpTurn">ESPERANDO RIVAL</span></div><p id="pvpRoomStatus" class="pvp-message" role="status">Esperando al rival…</p><div class="pvp-arena"><article class="pvp-contestant"><div id="pvpRivalSprite" data-sprite-scale="1.55" class="digimon ears pvp-sprite"></div><small id="pvpRivalElement">RIVAL</small><small id="pvpRivalTamer" class="pvp-tamer-name"></small><strong id="pvpRivalName">Esperando Tamer…</strong><div class="meter"><i id="pvpRivalHpBar" style="width:100%"></i></div><span id="pvpRivalHp">— / 100 HP</span></article><b class="pvp-vs">VS</b><article class="pvp-contestant"><div id="pvpYourSprite" data-sprite-scale="1.55" class="digimon ears pvp-sprite"></div><small id="pvpYourElement">TU DIGIMON</small><small id="pvpYourTamer" class="pvp-tamer-name"></small><strong id="pvpYourName">—</strong><div class="meter"><i id="pvpYourHpBar" style="width:100%"></i></div><span id="pvpYourHp">100 / 100 HP</span><span id="pvpYourEnergy">CARGA 2 / 3</span></article></div><div id="pvpLog" class="pvp-log" aria-live="polite">El duelo comenzará cuando se una el rival.</div><div id="pvpMoves" class="pvp-moves"></div><div class="pvp-room-footer"><button id="pvpBasic" class="action-button primary">Ataque básico</button><button id="pvpGuard" class="action-button">Defender</button><button id="pvpLeave" class="subtle-button">VOLVER AL JUEGO</button></div></div></div></section>
     <script src="./runtime-config.js"></script>
-    <script src="./i18n.js?v=0.1.0-beta.16"></script>
+    <script src="./i18n.js?v=0.1.0-beta.17"></script>
     <script>
       (() => {
         if (window.DSO_RUNTIME?.betaMode === false) return;
@@ -76,11 +79,11 @@
         } catch (_) {}
       })();
     </script>
-    <script src="./account-client.js?v=0.1.0-beta.16"></script>
+    <script src="./account-client.js?v=0.1.0-beta.17"></script>
     <script>
       (async () => {
         if (!await window.dsoAccount.load()) return;
-        for (const source of ["./sprite-animator.js?v=0.1.0-beta.16", "./music-manager.js?v=0.1.0-beta.16", "./game.js?v=0.1.0-beta.16", "./systems-ui.js?v=0.1.0-beta.16", "./story-ui.js?v=0.1.0-beta.16", "./character-ui.js?v=0.1.0-beta.16", "./pvp-ui.js?v=0.1.0-beta.16"]) {
+        for (const source of ["./sprite-animator.js?v=0.1.0-beta.17", "./music-manager.js?v=0.1.0-beta.17", "./game.js?v=0.1.0-beta.17", "./systems-ui.js?v=0.1.0-beta.17", "./story-ui.js?v=0.1.0-beta.17", "./character-ui.js?v=0.1.0-beta.17", "./pvp-ui.js?v=0.1.0-beta.17"]) {
           await new Promise((resolve, reject) => {
             const script = document.createElement("script");
             script.src = source;

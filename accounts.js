@@ -203,15 +203,16 @@ async function handle(req, res, pathname) {
       const body = await readJson(req, 4096);
       const x = Number(body.x), y = Number(body.y), region = Number(body.regionIndex);
       const lookId = String(body.lookId || "").slice(0, 48);
+      const partnerSpriteId = /^[a-zA-Z0-9_-]{1,80}$/.test(String(body.partnerSpriteId || "")) ? String(body.partnerSpriteId) : "";
       const direction = ["up", "down", "left", "right"].includes(body.direction) ? body.direction : "down";
-      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 2560 || y < 0 || y > 1792 || !Number.isInteger(region) || region < 0 || region > 3) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 2560 || y < 0 || y > 1792 || !Number.isInteger(region) || region < 0 || region > 4) {
         send(res, 400, { error: "Posición de mundo inválida." }); return;
       }
-      await pool.query(`INSERT INTO world_presence (tamer_id, region_index, x, y, look_id, direction, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (tamer_id) DO UPDATE SET
+      await pool.query(`INSERT INTO world_presence (tamer_id, region_index, x, y, look_id, partner_sprite_id, direction, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (tamer_id) DO UPDATE SET
         region_index = EXCLUDED.region_index, x = EXCLUDED.x, y = EXCLUDED.y, look_id = EXCLUDED.look_id,
-        direction = EXCLUDED.direction, updated_at = NOW()`, [user.id, region, x, y, lookId, direction]);
-      const others = await pool.query(`SELECT t.username, p.region_index, p.x, p.y, p.look_id, p.direction,
+        partner_sprite_id = EXCLUDED.partner_sprite_id, direction = EXCLUDED.direction, updated_at = NOW()`, [user.id, region, x, y, lookId, partnerSpriteId, direction]);
+      const others = await pool.query(`SELECT t.username, p.region_index, p.x, p.y, p.look_id, p.partner_sprite_id, p.direction,
         (lower(t.username_key) = lower($2)) AS is_owner
         FROM world_presence p JOIN tamers t ON t.id = p.tamer_id
         WHERE p.tamer_id <> $1 AND p.updated_at > NOW() - INTERVAL '20 seconds' AND p.region_index = $3

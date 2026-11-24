@@ -44,6 +44,7 @@ const state = {
   enemyAttribute: "Virus",
   enemyId: "digimon_world_dawn_battle_0002",
   worldDigimon: [],
+  mapWaypoint: null,
   activeWorldDigimonUid: null,
   dialogueOpen: false,
   dialogueEntityUid: null,
@@ -69,6 +70,7 @@ let lastAutoSave = performance.now();
 let saveToastTimer;
 let showSpriteDebug = false;
 const camera = { x: 0, y: 0, initialized: false };
+let lastMinimapDraw = 0;
 const partnerWorld = { x: 0, y: 0, direction: "down", moving: false };
 let partnerTrail = [];
 let worldZoom = 1;
@@ -1187,6 +1189,57 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
   ctx.fillText(name.toUpperCase(), x, y - 38);
 }
 
+function drawMinimap() {
+  const map = $("miniMapCanvas"), hint = $("mapHint");
+  if (!map) return;
+  const rect = map.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (map.width !== Math.round(rect.width * dpr) || map.height !== Math.round(rect.height * dpr)) {
+    map.width = Math.round(rect.width * dpr); map.height = Math.round(rect.height * dpr);
+  }
+  const mapCtx = map.getContext("2d");
+  mapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mapCtx.imageSmoothingEnabled = false;
+  const width = rect.width, height = rect.height;
+  const sx = width / MAP_WIDTH, sy = height / MAP_HEIGHT;
+  const palette = regions[state.regionIndex];
+  mapCtx.clearRect(0, 0, width, height);
+  mapCtx.fillStyle = palette.dark;
+  mapCtx.fillRect(0, 0, width, height);
+  for (let y = 0; y < MAP_ROWS; y += 1) for (let x = 0; x < MAP_COLS; x += 1) {
+    const wx = x * TILE + TILE / 2, wy = y * TILE + TILE / 2;
+    const variation = seeded(x * 117 + y * 919 + state.regionIndex * 337);
+    const water = palette.kind === "harbor" && (y < 4 || x < 3 || x > MAP_COLS - 4);
+    mapCtx.fillStyle = water ? "#28616a" : onPath(wx, wy) ? palette.path : variation > .68 ? palette.light : palette.base;
+    mapCtx.fillRect(x * TILE * sx, y * TILE * sy, Math.ceil(TILE * sx), Math.ceil(TILE * sy));
+  }
+  const dot = (x, y, color, radius = 2) => {
+    mapCtx.fillStyle = "#07100b"; mapCtx.beginPath(); mapCtx.arc(x * sx, y * sy, radius + 1, 0, Math.PI * 2); mapCtx.fill();
+    mapCtx.fillStyle = color; mapCtx.beginPath(); mapCtx.arc(x * sx, y * sy, radius, 0, Math.PI * 2); mapCtx.fill();
+  };
+  dot(40 * TILE, 8 * TILE, "#4fd8db", 3);
+  dot(32 * TILE, 16 * TILE, "#a4c58b", 2.5);
+  dot(47 * TILE, 18 * TILE, "#d4bb75", 2.5);
+  for (const wild of state.worldDigimon) {
+    if (wild.regionIndex !== state.regionIndex || performance.now() < (wild.respawnAt || 0)) continue;
+    dot(wild.x, wild.y, wild.personality === "territorial" ? "#ff876e" : "#efc66e", 1.6);
+  }
+  for (const other of window.dsoOtherTamers || []) {
+    if (Number(other.region_index) === state.regionIndex) dot(Number(other.drawX ?? other.x), Number(other.drawY ?? other.y), "#73d7eb", 2);
+  }
+  if (state.mapWaypoint) {
+    const px = state.player.x, py = state.player.y, wx = state.mapWaypoint.x, wy = state.mapWaypoint.y;
+    mapCtx.strokeStyle = "#f1e5a2b8"; mapCtx.lineWidth = 1; mapCtx.setLineDash([3, 2]);
+    mapCtx.beginPath(); mapCtx.moveTo(px * sx, py * sy); mapCtx.lineTo(wx * sx, wy * sy); mapCtx.stroke(); mapCtx.setLineDash([]);
+    dot(wx, wy, "#fff1a6", 2.4);
+  }
+  dot(state.player.x, state.player.y, "#d5e56e", 3.2);
+  if (hint) hint.textContent = state.mapWaypoint
+    ? `DESTINO · ${Math.round(Math.hypot(state.mapWaypoint.x - state.player.x, state.mapWaypoint.y - state.player.y) / TILE)} TILES`
+    : "PULSA PARA MARCAR";
+}
+
 function drawWorld(now, dt = 1 / 60) {
   if (!canvas || !ctx) return;
   const rect = canvas.getBoundingClientRect();
@@ -1255,18 +1308,23 @@ function drawWorld(now, dt = 1 / 60) {
     { isOwner: Boolean(window.dsoAccount?.identity?.isOwner), lookId: state.player.lookId, direction: state.player.direction, moving: state.player.moving });
   for (const other of window.dsoOtherTamers || []) {
     if (Number(other.region_index) !== state.regionIndex) continue;
-    other.drawX = Number.isFinite(other.drawX) ? other.drawX + (Number(other.x) - other.drawX) * .12 : Number(other.x);
-    other.drawY = Number.isFinite(other.drawY) ? other.drawY + (Number(other.y) - other.drawY) * .12 : Number(other.y);
+    const travel = Math.max(1, Math.min(520, performance.now() - (other.moveStartedAt || performance.now()))) / 380;
+    const eased = Math.min(1, travel * travel * (3 - 2 * travel));
+    other.drawX = Number(other.moveFromX ?? other.x) + (Number(other.x) - Number(other.moveFromX ?? other.x)) * eased;
+    other.drawY = Number(other.moveFromY ?? other.y) + (Number(other.y) - Number(other.moveFromY ?? other.y)) * eased;
     if (Math.abs(other.drawX - state.player.x) > 900 || Math.abs(other.drawY - state.player.y) > 700) continue;
     drawTamer(other.drawX, other.drawY, other.username, "#79c7dc", cameraX, cameraY,
-      { isOwner: other.isOwner, lookId: other.look_id, direction: other.direction, moving: false });
+      { isOwner: other.isOwner, lookId: other.look_id, direction: other.direction, moving: Boolean(other.moving) });
+    const partnerId = String(other.partner_sprite_id || "");
+    if (spriteById.has(partnerId)) {
+      const facing = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[other.direction] || [0, 1];
+      const px = other.drawX - facing[0] * 46 + facing[1] * 10;
+      const py = other.drawY - facing[1] * 46 - facing[0] * 10;
+      drawDigimon(partnerId, px - cameraX, py - cameraY, 45, now, other.moving ? "walk" : "idle", `remote-partner-${other.username}`);
+    }
   }
   drawWeatherEffects(width, height, now, conditions);
-  const mapMarker = document.querySelector(".map-you");
-  if (mapMarker) {
-    mapMarker.style.left = `${12 + state.player.x / MAP_WIDTH * 76}%`;
-    mapMarker.style.top = `${20 + state.player.y / MAP_HEIGHT * 68}%`;
-  }
+  if (now - lastMinimapDraw > 100) { drawMinimap(); lastMinimapDraw = now; }
 
   if (showSpriteDebug) {
     ctx.fillStyle = "rgba(5,12,9,.88)";
@@ -1563,6 +1621,7 @@ function interact() {
   if (distanceTo(40 * TILE, 8 * TILE) < 82) {
     pressed.clear();
     state.regionIndex = (state.regionIndex + 1) % regions.length;
+    state.mapWaypoint = null;
     state.player.moving = false;
     state.player.direction = "down";
     updateRegionUI();
@@ -1625,7 +1684,7 @@ function update(now) {
   updatePartnerFollow(dt);
   if (!state.inCombat && !state.dialogueOpen) window.dsoAccount?.publishPresence({
     x: state.player.x, y: state.player.y, regionIndex: state.regionIndex,
-    lookId: state.player.lookId, direction: state.player.direction,
+    lookId: state.player.lookId, direction: state.player.direction, partnerSpriteId: state.partnerId,
   });
   if (now - lastAutoSave > 3000) {
     saveProgress(false);
@@ -2006,6 +2065,15 @@ document.querySelector("[data-interact]").addEventListener("pointerdown", (event
 $("zoomOut").addEventListener("click", () => setWorldZoom(worldZoom - .25));
 $("zoomIn").addEventListener("click", () => setWorldZoom(worldZoom + .25));
 $("zoomReset").addEventListener("click", () => setWorldZoom(1));
+$("miniMap").addEventListener("click", (event) => {
+  const rect = $("miniMapCanvas").getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+  const target = { x: x * MAP_WIDTH, y: y * MAP_HEIGHT };
+  if (state.mapWaypoint && Math.hypot(state.mapWaypoint.x - target.x, state.mapWaypoint.y - target.y) < TILE * 1.4) state.mapWaypoint = null;
+  else state.mapWaypoint = target;
+  drawMinimap();
+});
 $("world").addEventListener("wheel", (event) => {
   if (state.inCombat) return;
   event.preventDefault();

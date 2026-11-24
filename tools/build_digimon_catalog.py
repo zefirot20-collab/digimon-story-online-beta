@@ -39,6 +39,19 @@ MOVE_ELEMENTS = (
     ("Tierra", ("earth", "stone", "rock", "quake", "sand", "ground")),
     ("Acero", ("metal", "steel", "iron", "laser", "machine")),
 )
+ELEMENT_TECHNIQUES = {
+    "Fuego": ["Brasa Relámpago", "Garra Ígnea", "Llamarada", "Estallido Carmesí"],
+    "Agua": ["Burbuja", "Marea Cortante", "Chorro Acuático", "Oleaje Profundo"],
+    "Planta": ["Semilla Veloz", "Látigo Verde", "Ráfaga de Polen", "Raíces Salvajes"],
+    "Hielo": ["Fragmento Frío", "Colmillo Glacial", "Ventisca", "Prisión de Hielo"],
+    "Viento": ["Ráfaga", "Corte de Aire", "Tornado", "Vendaval"],
+    "Eléctrico": ["Chispa", "Garra Voltio", "Descarga", "Tormenta Eléctrica"],
+    "Tierra": ["Piedra Veloz", "Golpe Sísmico", "Avalancha", "Falla Terrestre"],
+    "Acero": ["Fragmento Metálico", "Corte de Acero", "Lluvia de Clavos", "Impacto Blindado"],
+    "Luz": ["Destello", "Rayo Sagrado", "Lanza de Luz", "Prisma Radiante"],
+    "Oscuridad": ["Sombra Errante", "Garra Oscura", "Esfera Umbría", "Noche Profunda"],
+    "Nulo": ["Pulso Digital", "Onda de Datos", "Ráfaga Binaria", "Sobrecarga"],
+}
 DISPLAY_NAME_OVERRIDES = {
     "SnowGoburimn": "SnowGoburimon", "BomberNanimn": "BomberNanimon",
     "DKTyrannomn": "DarkTyrannomon", "Tsuchidarumn": "Tsuchidarumon",
@@ -148,14 +161,13 @@ def main() -> None:
         element = ELEMENTS.get(row.get("SPECIES", "").upper(), "Nulo")
         resists = {name: int(row[key]) for name, key in RESISTANCE_FIELDS.items() if row.get(key, "").isdigit()}
         ordered = sorted(resists.items(), key=lambda item: item[1])
-        moves = []
-        signature = row.get("MOVE_SIG", "")
-        if signature and signature != "65535":
-            moves.append({"name": signature, "element": move_element(signature, element), "role": "signature"})
-        for key in ("MOVE_1", "MOVE_2", "MOVE_3", "MOVE_4"):
-            value = row.get(key, "")
-            if value and value != "65535" and value not in {move["name"] for move in moves}:
-                moves.append({"name": value, "element": move_element(value, element), "role": "learned"})
+        # The ROM's learnset can include cross-element skills (e.g. a light
+        # species with water spit moves). For this beta combat set, keep the
+        # displayed affinity and damage modifier coherent with the species.
+        moves = [
+            {"name": name, "element": element, "role": "signature" if index == 0 else "learned"}
+            for index, name in enumerate(ELEMENT_TECHNIQUES[element])
+        ]
         species.append({
             "id": f"dwds-{int(row['ID']):03d}", "name": gallery_name,
             "sourceName": row["Name"], "sourceId": int(row["ID"]),

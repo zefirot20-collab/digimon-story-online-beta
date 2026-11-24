@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.16",
+  "version": "0.1.0-beta.17",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.17-world-presence-and-skills",
+      "date": "2026-11-23",
+      "type": "mundo compartido y combate",
+      "title": "Ves a otros Tamers con su Digimon en movimiento",
+      "body": "La presencia compartida se actualiza con más frecuencia y suaviza el desplazamiento. Ahora aparecen también los Digimon compañeros de otros jugadores y funciona la quinta región. Las técnicas de cada especie usan su elemento y coinciden entre exploración, combate y duelos. El minimapa sigue tu posición y permite marcar un destino."
+    },
     {
       "id": "0.1.0-beta.16-language-choice",
       "date": "2026-11-23",

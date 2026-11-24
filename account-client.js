@@ -57,14 +57,23 @@
   }
 
   async function publishPresence(payload) {
-    if (!identity || presenceInFlight || window.DSO_RUNTIME?.betaMode === false || Date.now() - lastPresence < 900) return;
+    if (!identity || presenceInFlight || window.DSO_RUNTIME?.betaMode === false || Date.now() - lastPresence < 400) return;
     lastPresence = Date.now();
     presenceInFlight = true;
     try {
       const result = await request("/api/world/presence", {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
-      window.dsoOtherTamers = result.players || [];
+      const previous = new Map((window.dsoOtherTamers || []).map((player) => [player.username, player]));
+      const sampleTime = performance.now();
+      window.dsoOtherTamers = (result.players || []).map((player) => {
+        const old = previous.get(player.username);
+        const x = Number(player.x), y = Number(player.y);
+        const fromX = old && Number(old.region_index) === Number(player.region_index) ? Number(old.drawX ?? old.x) : x;
+        const fromY = old && Number(old.region_index) === Number(player.region_index) ? Number(old.drawY ?? old.y) : y;
+        return { ...player, drawX: fromX, drawY: fromY, moveFromX: fromX, moveFromY: fromY,
+          moveStartedAt: sampleTime, moving: Math.hypot(x - fromX, y - fromY) > 2 };
+      });
     } catch (error) { if (error.message !== "Sesión vencida.") console.warn("No se pudo sincronizar la presencia", error); }
     finally { presenceInFlight = false; }
   }
