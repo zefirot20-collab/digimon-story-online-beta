@@ -11,7 +11,7 @@ const betaAccessCode = process.env.BETA_ACCESS_CODE || "";
 const failedAttempts = new Map();
 let databaseReady = false;
 const publicFiles = new Set([
-  "/index.html", "/styles.css", "/game.js", "/i18n.js", "/sprite-animator.js", "/music-manager.js",
+  "/index.html", "/styles.css", "/game.js", "/i18n.js", "/sprite-animator.js", "/music-manager.js", "/music-sfx.js",
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
   "/pvp-ui.js",
   "/account.js", "/account-client.js",
@@ -21,7 +21,7 @@ const mimeTypes = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml",
-  ".ico": "image/x-icon", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg",
+  ".ico": "image/x-icon", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav",
 };
 
 function publicPath(pathname) {
