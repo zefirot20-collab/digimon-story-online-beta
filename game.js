@@ -891,29 +891,46 @@ function updateCamera(viewWidth, viewHeight, dt) {
   return { x: camera.x, y: camera.y };
 }
 
-function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0) {
+function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, identity = {}) {
   x -= cameraX;
   y -= cameraY;
-  const look = window.dsoTamerLooks?.[state.player.lookId] || {};
+  const isOwner = Boolean(identity.isOwner);
+  const look = window.dsoTamerLooks?.[identity.lookId || state.player.lookId] || {};
+  if (isOwner) {
+    const pulse = .5 + Math.sin(performance.now() / 260) * .18;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = "#ffd86b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y + 6, 25, 8, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#ffe68a";
+    for (let i = 0; i < 4; i++) {
+      const a = performance.now() / 420 + i * Math.PI / 2;
+      ctx.fillRect(Math.round(x + Math.cos(a) * 23) - 1, Math.round(y - 8 + Math.sin(a) * 20) - 1, 3, 3);
+    }
+    ctx.restore();
+  }
   const walk = look.walkImage;
   if (walk?.complete && walk.naturalWidth) {
-    const directionRow = { down: 0, up: 1, left: 2, right: 3 }[state.player.direction] ?? 0;
-    const frame = state.player.moving ? Math.floor(performance.now() / 135) % 3 : 1;
+    const directionRow = { down: 0, up: 1, left: 2, right: 3 }[identity.direction || state.player.direction] ?? 0;
+    const frame = identity.moving ? Math.floor(performance.now() / 135) % 3 : 1;
     const cell = 34;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(walk, frame * cell, directionRow * cell, cell, cell, x - 21, y - 20, 42, 42);
     ctx.fillStyle = "#edf1df";
     ctx.font = "9px monospace";
     ctx.textAlign = "center";
-    ctx.fillText(name.toUpperCase(), x, y - 27);
+    if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 40); }
+    ctx.fillStyle = isOwner ? "#fff0bb" : "#edf1df"; ctx.font = "9px monospace";
+    ctx.fillText(name.toUpperCase(), x, y - (isOwner ? 28 : 27));
     return;
   }
   const clock = performance.now();
-  const step = state.player.moving ? Math.sin(clock / 110) * 3 : Math.sin(clock / 480) * .45;
+  const moving = Boolean(identity.moving);
+  const step = moving ? Math.sin(clock / 110) * 3 : Math.sin(clock / 480) * .45;
   const coat = look.coat || tint;
   ctx.fillStyle = "rgba(8,18,15,.42)";
   ctx.fillRect(x - 13, y + 14, 26, 5);
-  const capeSwing = state.player.moving ? Math.sin(clock / 110) * 2 : 0;
+  const capeSwing = moving ? Math.sin(clock / 110) * 2 : 0;
   ctx.fillStyle = look.trim || "#d5c782";
   ctx.beginPath();
   ctx.moveTo(x - 9, y - 10); ctx.lineTo(x - 13 - capeSwing, y + 4);
@@ -963,7 +980,8 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0) {
   } else if (look.accessory === "band") {
     ctx.fillStyle = look.trim || "#d5c782"; ctx.fillRect(x - 8, y - 23, 16, 2);
   }
-  ctx.fillStyle = "#ebf1df";
+  if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 50); }
+  ctx.fillStyle = isOwner ? "#fff0bb" : "#ebf1df";
   ctx.font = "9px monospace";
   ctx.textAlign = "center";
   ctx.fillText(name.toUpperCase(), x, y - 38);
@@ -1029,7 +1047,16 @@ function drawWorld(now, dt = 1 / 60) {
   if (!drawDigimon(state.partnerId, partnerX, partnerY, 48, now, partnerWorld.moving ? "walk" : "idle", "partner")) {
     drawFallbackDigimon("partner", partnerX, partnerY, 48);
   }
-  drawTamer(state.player.x, state.player.y, state.player.name, window.dsoTamerLooks?.[state.player.lookId]?.coat || "#e3bc76", cameraX, cameraY);
+  drawTamer(state.player.x, state.player.y, window.dsoAccount?.identity?.username || state.player.name, window.dsoTamerLooks?.[state.player.lookId]?.coat || "#e3bc76", cameraX, cameraY,
+    { isOwner: Boolean(window.dsoAccount?.identity?.isOwner), lookId: state.player.lookId, direction: state.player.direction, moving: state.player.moving });
+  for (const other of window.dsoOtherTamers || []) {
+    if (Number(other.region_index) !== state.regionIndex) continue;
+    other.drawX = Number.isFinite(other.drawX) ? other.drawX + (Number(other.x) - other.drawX) * .12 : Number(other.x);
+    other.drawY = Number.isFinite(other.drawY) ? other.drawY + (Number(other.y) - other.drawY) * .12 : Number(other.y);
+    if (Math.abs(other.drawX - state.player.x) > 900 || Math.abs(other.drawY - state.player.y) > 700) continue;
+    drawTamer(other.drawX, other.drawY, other.username, "#79c7dc", cameraX, cameraY,
+      { isOwner: other.isOwner, lookId: other.look_id, direction: other.direction, moving: false });
+  }
   const mapMarker = document.querySelector(".map-you");
   if (mapMarker) {
     mapMarker.style.left = `${12 + state.player.x / MAP_WIDTH * 76}%`;
@@ -1350,6 +1377,10 @@ function update(now) {
     if (nearby?.personality === "territorial") openCombat(nearby);
   }
   updatePartnerFollow(dt);
+  if (!state.inCombat && !state.dialogueOpen) window.dsoAccount?.publishPresence({
+    x: state.player.x, y: state.player.y, regionIndex: state.regionIndex,
+    lookId: state.player.lookId, direction: state.player.direction,
+  });
   if (now - lastAutoSave > 3000) {
     saveProgress(false);
     lastAutoSave = now;

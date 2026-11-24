@@ -63,13 +63,20 @@ async function getSession(req) {
   if (cached && cached.until > Date.now()) return cached.user;
   try {
     const result = await pool.query(
-      "SELECT t.id, t.username FROM tamer_sessions s JOIN tamers t ON t.id = s.tamer_id WHERE s.token_hash = $1 AND s.expires_at > NOW()",
+      "SELECT t.id, t.username, t.username_key FROM tamer_sessions s JOIN tamers t ON t.id = s.tamer_id WHERE s.token_hash = $1 AND s.expires_at > NOW()",
       [hash],
     );
-    const user = result.rows[0] ? { id: result.rows[0].id, username: result.rows[0].username } : null;
+    const user = result.rows[0] ? publicUser(result.rows[0]) : null;
     if (user) sessionCache.set(hash, { user, until: Date.now() + 15_000 });
     return user;
   } catch (_) { return null; }
+}
+
+function publicUser(account) {
+  const username = account.username;
+  const ownerName = String(process.env.OWNER_TAMER_USERNAME || "lolokpoo12").trim().toLocaleLowerCase("en-US");
+  const isOwner = Boolean(ownerName) && String(account.username_key || username).toLocaleLowerCase("en-US") === ownerName;
+  return { id: account.id, username, role: isOwner ? "owner" : "tamer", isOwner };
 }
 
 function rateLimited(req) {
@@ -125,9 +132,9 @@ async function handle(req, res, pathname) {
       clearRateLimit(req);
       await startSession(res, id);
       sessionCache.set(tokenHash(cookie({ headers: { cookie: res.getHeader("Set-Cookie") } }, "dso_session")), {
-        user: { id, username }, until: Date.now() + 15_000,
+        user: publicUser({ id, username, username_key: usernameKey }), until: Date.now() + 15_000,
       });
-      send(res, 201, { user: result.rows[0] }); return;
+      send(res, 201, { user: publicUser(result.rows[0]) }); return;
     }
 
     if (pathname === "/api/auth/login" && req.method === "POST") {
@@ -151,8 +158,9 @@ async function handle(req, res, pathname) {
       if (oldToken) await pool.query("DELETE FROM tamer_sessions WHERE token_hash = $1", [tokenHash(oldToken)]);
       await startSession(res, account.id);
       const sessionHash = tokenHash(cookie({ headers: { cookie: res.getHeader("Set-Cookie") } }, "dso_session"));
-      sessionCache.set(sessionHash, { user: { id: account.id, username: account.username }, until: Date.now() + 15_000 });
-      send(res, 200, { user: { id: account.id, username: account.username } }); return;
+      const user = publicUser(account);
+      sessionCache.set(sessionHash, { user, until: Date.now() + 15_000 });
+      send(res, 200, { user }); return;
     }
 
     const user = await getSession(req);
@@ -180,6 +188,25 @@ async function handle(req, res, pathname) {
       }
       await pool.query("UPDATE tamers SET save_data = $1, updated_at = NOW() WHERE id = $2", [JSON.stringify(body.save), user.id]);
       send(res, 200, { ok: true }); return;
+    }
+    if (pathname === "/api/world/presence" && req.method === "PUT") {
+      const body = await readJson(req, 4096);
+      const x = Number(body.x), y = Number(body.y), region = Number(body.regionIndex);
+      const lookId = String(body.lookId || "").slice(0, 48);
+      const direction = ["up", "down", "left", "right"].includes(body.direction) ? body.direction : "down";
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 2560 || y < 0 || y > 1792 || !Number.isInteger(region) || region < 0 || region > 3) {
+        send(res, 400, { error: "Posición de mundo inválida." }); return;
+      }
+      await pool.query(`INSERT INTO world_presence (tamer_id, region_index, x, y, look_id, direction, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (tamer_id) DO UPDATE SET
+        region_index = EXCLUDED.region_index, x = EXCLUDED.x, y = EXCLUDED.y, look_id = EXCLUDED.look_id,
+        direction = EXCLUDED.direction, updated_at = NOW()`, [user.id, region, x, y, lookId, direction]);
+      const others = await pool.query(`SELECT t.username, p.region_index, p.x, p.y, p.look_id, p.direction,
+        (lower(t.username_key) = lower($2)) AS is_owner
+        FROM world_presence p JOIN tamers t ON t.id = p.tamer_id
+        WHERE p.tamer_id <> $1 AND p.updated_at > NOW() - INTERVAL '20 seconds' AND p.region_index = $3
+        ORDER BY p.updated_at DESC LIMIT 40`, [user.id, process.env.OWNER_TAMER_USERNAME || "lolokpoo12", region]);
+      send(res, 200, { players: others.rows.map((player) => ({ ...player, isOwner: player.is_owner, is_owner: undefined })) }); return;
     }
     send(res, 404, { error: "Ruta de cuenta no encontrada." });
   } catch (error) {

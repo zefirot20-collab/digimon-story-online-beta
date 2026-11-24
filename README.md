@@ -37,7 +37,7 @@ npm run inventory
 
 ## Preview de beta y multiplayer
 
-El servidor admite `PORT`/`HOST`, expone `/healthz` y restringe los archivos públicos. `Dockerfile` y `render.yaml` preparan un preview de staging. El juego aún es de un jugador: no tiene cuentas, WebSocket ni guardado compartido.
+El servidor admite `PORT`/`HOST`, expone `/healthz` y restringe los archivos públicos. `Dockerfile` y `render.yaml` preparan la beta. Las cuentas y el guardado están respaldados por PostgreSQL; la presencia de exploración sincroniza Tamers de la misma región por solicitudes HTTP periódicas. El movimiento no se transmite en tiempo real y no hay colisiones ni acciones sociales entre jugadores todavía.
 
 La preparación y los pasos pendientes están en [BETA_MULTIPLAYER.md](BETA_MULTIPLAYER.md). No desplegar recursos extraídos de ROM en un sitio público hasta aclarar los derechos de distribución.
 

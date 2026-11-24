@@ -115,10 +115,16 @@
     $("pvpRoomCode").textContent = `SALA ${roomCode}`;
     $("pvpTurn").textContent = data.status === "waiting" ? "ESPERANDO RIVAL" : data.status === "finished" ? "DUELO FINALIZADO" : `TURNO ${data.turn}`;
     $("pvpRivalName").textContent = rival?.speciesName || "Esperando Tamer…";
+    const rivalTamer = $("pvpRivalTamer");
+    rivalTamer.textContent = rival ? `${rival.isOwner ? "✦ OWNER · FUNDADOR · " : "TAMER · "}${rival.username}` : "";
+    rivalTamer.classList.toggle("owner-identity", Boolean(rival?.isOwner));
     $("pvpRivalElement").textContent = rival ? `${rival.element} · ${rival.attribute}` : "RIVAL";
     $("pvpRivalHp").textContent = rival ? `${rival.hp} / ${rival.maxHp} HP` : "— / 100 HP";
     $("pvpRivalHpBar").style.width = `${rival ? rival.hp / rival.maxHp * 100 : 100}%`;
     $("pvpYourName").textContent = mine?.speciesName || "—";
+    const yourTamer = $("pvpYourTamer");
+    yourTamer.textContent = mine ? `${mine.isOwner ? "✦ OWNER · FUNDADOR · " : "TAMER · "}${mine.username}` : "";
+    yourTamer.classList.toggle("owner-identity", Boolean(mine?.isOwner));
     $("pvpYourElement").textContent = mine ? `${mine.element} · ${mine.attribute}` : "TU DIGIMON";
     $("pvpYourHp").textContent = mine ? `${mine.hp} / ${mine.maxHp} HP` : "100 / 100 HP";
     $("pvpYourHpBar").style.width = `${mine ? mine.hp / mine.maxHp * 100 : 100}%`;

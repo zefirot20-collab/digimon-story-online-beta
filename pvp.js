@@ -32,15 +32,15 @@ function getSpecies(speciesId) {
   }
   return species;
 }
-function makePlayer(speciesId, attribute) {
+function makePlayer(speciesId, attribute, user) {
   getSpecies(speciesId);
   if (!ATTRIBUTES.includes(attribute)) throw Object.assign(new Error("Atributo inválido"), { status: 400 });
-  return { token: token(), speciesId, attribute, hp: 100, energy: 2, action: null, lastSeen: Date.now() };
+  return { token: token(), speciesId, attribute, username: user?.username || "Tamer", isOwner: Boolean(user?.isOwner), hp: 100, energy: 2, action: null, lastSeen: Date.now() };
 }
 function playerPublic(player, side) {
   const species = getSpecies(player.speciesId);
   return {
-    side, name: side === "a" ? "Tamer A" : "Tamer B", speciesId: species.id, speciesName: species.name,
+    side, name: player.username, username: player.username, isOwner: player.isOwner, speciesId: species.id, speciesName: species.name,
     element: species.element, attribute: player.attribute, hp: player.hp, maxHp: 100, energy: player.energy,
     ready: Boolean(player.action), attacks: species.attacks.map((move) => ({ name: move.name, element: move.element, role: move.role })),
   };
@@ -120,13 +120,13 @@ function prune() {
   for (const [code, room] of rooms) if (room.lastActivity < cutoff) rooms.delete(code);
 }
 
-async function handle(req, res, pathname) {
+async function handle(req, res, pathname, user = null) {
   prune();
   try {
     const base = "/api/pvp/rooms";
     if (pathname === base && req.method === "POST") {
       const body = await readJson(req);
-      const player = makePlayer(body.speciesId, body.attribute);
+      const player = makePlayer(body.speciesId, body.attribute, user);
       let code;
       do { code = roomCode(); } while (rooms.has(code));
       const room = { code, a: player, b: null, status: "waiting", turn: 1, log: ["Sala creada. Esperando al otro Tamer."], winner: null, lastActivity: Date.now() };
@@ -149,7 +149,7 @@ async function handle(req, res, pathname) {
     if (actionPath === "join" && req.method === "POST") {
       if (room.status !== "waiting" || room.b) { send(res, 409, { error: "La sala ya está completa." }); return; }
       const body = await readJson(req);
-      room.b = makePlayer(body.speciesId, body.attribute);
+      room.b = makePlayer(body.speciesId, body.attribute, user);
       room.status = "active"; room.lastActivity = Date.now();
       room.log.push("¡Duelo iniciado! Elijan una acción por turno.");
       send(res, 201, { ...roomState(room, "b"), token: room.b.token }); return;

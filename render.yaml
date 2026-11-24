@@ -10,6 +10,8 @@ services:
     envVars:
       - key: BETA_MODE
         value: "true"
+      - key: OWNER_TAMER_USERNAME
+        value: "lolokpoo12"
       - key: BETA_ACCESS_CODE
         generateValue: true
       - key: DATABASE_URL

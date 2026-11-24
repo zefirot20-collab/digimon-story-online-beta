@@ -7,6 +7,9 @@
   };
   let pendingSave = 0;
   let lastSaved = "";
+  let identity = null;
+  let lastPresence = 0;
+  let presenceInFlight = false;
 
   function replaceLocalSave(save) {
     for (const key of [keys.game, keys.legacyGame, keys.partner, keys.inventory]) localStorage.removeItem(key);
@@ -36,8 +39,13 @@
     if (window.DSO_RUNTIME?.betaMode === false) return true;
     try {
       const { user } = await request("/api/auth/me");
+      identity = user;
       const name = document.getElementById("accountName");
-      if (name) name.textContent = user.username.toUpperCase();
+      if (name) {
+        name.textContent = user.isOwner ? `✦ OWNER · ${user.username.toUpperCase()}` : user.username.toUpperCase();
+        name.classList.toggle("owner-identity", Boolean(user.isOwner));
+        name.title = user.isOwner ? "Fundador de Digimon Story Online" : "Tamer conectado";
+      }
       const { save } = await request("/api/player/save");
       replaceLocalSave(save);
       lastSaved = JSON.stringify(currentSave());
@@ -46,6 +54,19 @@
       if (error.message !== "Sesión vencida.") console.error("No se pudo cargar la partida de la cuenta", error);
       return false;
     }
+  }
+
+  async function publishPresence(payload) {
+    if (!identity || presenceInFlight || window.DSO_RUNTIME?.betaMode === false || Date.now() - lastPresence < 900) return;
+    lastPresence = Date.now();
+    presenceInFlight = true;
+    try {
+      const result = await request("/api/world/presence", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      });
+      window.dsoOtherTamers = result.players || [];
+    } catch (error) { if (error.message !== "Sesión vencida.") console.warn("No se pudo sincronizar la presencia", error); }
+    finally { presenceInFlight = false; }
   }
 
   async function flush() {
@@ -81,5 +102,5 @@
       window.location.replace("/account");
     }
   });
-  window.dsoAccount = { load, flush, scheduleSave };
+  window.dsoAccount = { load, flush, scheduleSave, publishPresence, get identity() { return identity; } };
 })();

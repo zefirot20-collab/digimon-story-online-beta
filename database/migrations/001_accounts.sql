@@ -17,3 +17,15 @@ CREATE TABLE IF NOT EXISTS tamer_sessions (
 );
 
 CREATE INDEX IF NOT EXISTS tamer_sessions_expiry_idx ON tamer_sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS world_presence (
+  tamer_id UUID PRIMARY KEY REFERENCES tamers(id) ON DELETE CASCADE,
+  region_index SMALLINT NOT NULL CHECK (region_index BETWEEN 0 AND 3),
+  x REAL NOT NULL,
+  y REAL NOT NULL,
+  look_id TEXT NOT NULL DEFAULT '',
+  direction TEXT NOT NULL DEFAULT 'down',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS world_presence_region_updated_idx ON world_presence (region_index, updated_at DESC);

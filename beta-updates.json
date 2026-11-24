@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.9",
+  "version": "0.1.0-beta.10",
   "publishedAt": "2026-11-23",
   "items": [
+    {
+      "id": "0.1.0-beta.10-shared-world-owner",
+      "date": "2026-11-23",
+      "type": "mundo compartido · identidad de Tamer",
+      "title": "Otros Tamers ya aparecen en tu zona",
+      "body": "La exploración comparte presencia entre cuentas: vas a ver a los jugadores conectados en la misma región. La cuenta lolokpoo12 lleva el distintivo OWNER · FUNDADOR, visible en el mapa y en los duelos PvP."
+    },
     {
       "id": "0.1.0-beta.9-tamer-accounts",
       "date": "2026-11-23",

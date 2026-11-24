@@ -103,7 +103,7 @@ const server = http.createServer(async (req, res) => {
     const accessConfigured = !betaMode || Boolean(betaAccessCode && databaseReady);
     const status = accessConfigured ? 200 : 503;
     res.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured ? "ok" : "beta_services_unconfigured", mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: false, pvp: "unranked-invite" }));
+    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured ? "ok" : "beta_services_unconfigured", mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: databaseReady ? "presence" : false, pvp: "unranked-invite" }));
     return;
   }
 
@@ -140,7 +140,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (pathname.startsWith("/api/auth/") || pathname === "/api/player/save") {
+  if (pathname.startsWith("/api/auth/") || pathname === "/api/player/save" || pathname === "/api/world/presence") {
     if (pathname !== "/api/auth/register" && pathname !== "/api/auth/login" && req.method !== "GET" && req.method !== "POST" && req.method !== "PUT") {
       res.writeHead(405, { ...headers, "Content-Type": "application/json; charset=utf-8", Allow: "GET, POST, PUT" }).end(JSON.stringify({ error: "Método no permitido." }));
       return;
@@ -174,7 +174,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(405, { ...headers, "Content-Type": "application/json; charset=utf-8", Allow: "GET, POST" }).end(JSON.stringify({ error: "Método no permitido." }));
       return;
     }
-    await pvp.handle(req, res, pathname);
+    await pvp.handle(req, res, pathname, betaMode ? await accounts.getSession(req) : null);
     return;
   }
 
