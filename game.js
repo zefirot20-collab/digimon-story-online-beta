@@ -1131,7 +1131,7 @@ function drawHubBuildings(cameraX, cameraY, now) {
       ? { name: "KAI · ARMERO", lookId: "npc-fila-b-04", x: 490, y: 150 }
       : { name: "NARA · ENCARGADA", lookId: "npc-fila-a-08", x: 530, y: 155 };
     drawTamer(HUB_INTERIOR_MAP.x + npc.x * HUB_SCALE, HUB_INTERIOR_MAP.y + npc.y * HUB_SCALE,
-      npc.name, "#91d6cc", cameraX, cameraY, { lookId: npc.lookId, direction: "down", moving: Math.sin(now / 700) > .6 });
+      npc.name, "#91d6cc", cameraX, cameraY, { lookId: npc.lookId, direction: "down", moving: false });
     return;
   }
   const town = [
@@ -1143,12 +1143,13 @@ function drawHubBuildings(cameraX, cameraY, now) {
   for (let i = 0; i < town.length; i += 1) {
     const npc = town[i], bob = Math.sin(now / 720 + i * 2) * 3;
     const x = HUB_TOWN.x + npc.x * HUB_SCALE, y = HUB_TOWN.y + (npc.y + bob) * HUB_SCALE;
+    const labelOffsetX = i === 0 ? 25 : i === 1 ? -25 : i === 3 ? -18 : 0;
     drawTamer(x, y, npc.name, "#8fe0d5", cameraX, cameraY,
-      { lookId: npc.lookId, direction: i % 2 ? "left" : "down", moving: Math.sin(now / 880 + i) > .75 });
+      { lookId: npc.lookId, direction: "down", moving: false, labelOffsetX });
   }
   const conductorX = HUB_TOWN.x + 625 * HUB_SCALE, conductorY = HUB_TOWN.y + 180 * HUB_SCALE;
   drawTamer(conductorX, conductorY, "VEE · CONDUCTORA", "#f0d68e", cameraX, cameraY,
-    { lookId: "npc-fila-b-12", direction: "right", moving: Math.sin(now / 650) > .7 });
+    { lookId: "npc-fila-b-12", direction: "right", moving: false, labelOffsetX: 18 });
   drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 184 * HUB_SCALE, "CENTRO DE TAMERS", "#fff0c2");
 }
 
@@ -1712,6 +1713,29 @@ function updateCamera(viewWidth, viewHeight, dt) {
   return { x: camera.x, y: camera.y };
 }
 
+function drawTamerNameplate(name, x, y, identity = {}, isOwner = false) {
+  const labelX = Math.round(x + (Number(identity.labelOffsetX) || 0));
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "600 9px monospace";
+  const label = String(name || "TAMER").toUpperCase();
+  const width = Math.max(48, Math.min(174, Math.ceil(ctx.measureText(label).width + 14)));
+  const top = Math.round(y - 68);
+  ctx.fillStyle = isOwner ? "rgba(42,34,17,.94)" : "rgba(9,17,14,.92)";
+  ctx.fillRect(labelX - width / 2, top, width, 17);
+  ctx.strokeStyle = isOwner ? "rgba(238,201,105,.76)" : "rgba(201,220,191,.36)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(labelX - width / 2 + .5, top + .5, width - 1, 16);
+  ctx.fillStyle = isOwner ? "#fff0bb" : "#edf1df";
+  ctx.fillText(label, labelX, top + 12, width - 10);
+  if (isOwner) {
+    ctx.font = "bold 8px monospace";
+    ctx.fillStyle = "#ffe28b";
+    ctx.fillText("✦ OWNER · FUNDADOR ✦", labelX, top - 5, 174);
+  }
+  ctx.restore();
+}
+
 function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, identity = {}) {
   x -= cameraX;
   y -= cameraY;
@@ -1732,21 +1756,21 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
   }
   const walk = look.walkImage;
   if (walk?.complete && walk.naturalWidth) {
-    const directionRow = { down: 0, up: 1, left: 2, right: 3 }[identity.direction || state.player.direction] ?? 0;
     const cell = look.frameWidth || 34, cellHeight = look.frameHeight || 34;
     const columns = Math.max(1, Math.floor(walk.naturalWidth / cell));
     const rows = Math.max(1, Math.floor(walk.naturalHeight / cellHeight));
-    const frame = identity.moving ? Math.floor(performance.now() / 135) % Math.min(3, columns) : Math.min(1, columns - 1);
+    const directionRow = { down: 0, up: 1, left: 2, right: 3 }[identity.direction || state.player.direction] ?? 0;
     const row = Math.min(directionRow, rows - 1);
-    const drawHeight = 42, drawWidth = drawHeight * cell / cellHeight;
+    const drawHeight = 46, drawWidth = drawHeight * cell / cellHeight;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(walk, frame * cell, row * cellHeight, cell, cellHeight, x - drawWidth / 2, y - drawHeight, drawWidth, drawHeight);
-    ctx.fillStyle = "#edf1df";
-    ctx.font = "9px monospace";
-    ctx.textAlign = "center";
-    if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 64); }
-    ctx.fillStyle = isOwner ? "#fff0bb" : "#edf1df"; ctx.font = "9px monospace";
-    ctx.fillText(name.toUpperCase(), x, y - 52);
+    const idle = look.idleImage;
+    if (!identity.moving && idle?.complete && idle.naturalWidth >= cell && idle.naturalHeight >= cellHeight) {
+      ctx.drawImage(idle, 0, 0, cell, cellHeight, x - drawWidth / 2, y - drawHeight, drawWidth, drawHeight);
+    } else {
+      const frame = identity.moving ? Math.floor(performance.now() / 170) % Math.min(3, columns) : Math.min(1, columns - 1);
+      ctx.drawImage(walk, frame * cell, row * cellHeight, cell, cellHeight, x - drawWidth / 2, y - drawHeight, drawWidth, drawHeight);
+    }
+    drawTamerNameplate(name, x, y, identity, isOwner);
     return;
   }
   ctx.save();
@@ -1807,12 +1831,8 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
   } else if (look.accessory === "band") {
     ctx.fillStyle = look.trim || "#d5c782"; ctx.fillRect(x - 8, y - 23, 16, 2);
   }
-  if (isOwner) { ctx.fillStyle = "#ffe28b"; ctx.font = "bold 8px monospace"; ctx.fillText("✦ OWNER · FUNDADOR ✦", x, y - 50); }
-  ctx.fillStyle = isOwner ? "#fff0bb" : "#ebf1df";
-  ctx.font = "9px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText(name.toUpperCase(), x, y - 38);
   ctx.restore();
+  drawTamerNameplate(name, x, y, identity, isOwner);
 }
 
 function drawMinimap() {
@@ -2456,6 +2476,9 @@ function openWildDialogue(wild) {
   $("dialogueName").textContent = digimonDisplayName(spriteById.get(wild.spriteId));
   $("dialogueMood").textContent = `${wild.personality.toUpperCase()} · VÍNCULO ${wild.trust || 0}`;
   const portrait = $("dialoguePortrait");
+  const facePortrait = $("dialogueFacePortrait");
+  facePortrait.hidden = true;
+  portrait.hidden = false;
   portrait.classList.remove("dialogue-static-art");
   portrait.dataset.sprite = wild.spriteId;
   const spriteFrameWidth = spriteById.get(wild.spriteId)?.frameWidth || 40;
@@ -2483,7 +2506,15 @@ function openHubDialogue(name, lookId, lines) {
   portrait._spriteToken = (portrait._spriteToken || 0) + 1;
   portrait.dataset.sprite = lookId;
   const tamerLook = window.dsoTamerLooks?.[lookId];
-  if (tamerLook?.idle) {
+  const facePortrait = $("dialogueFacePortrait");
+  if (tamerLook?.portrait) {
+    portrait.hidden = true;
+    portrait.classList.remove("dialogue-static-art");
+    facePortrait.src = tamerLook.portrait;
+    facePortrait.hidden = false;
+  } else if (tamerLook?.idle) {
+    facePortrait.hidden = true;
+    portrait.hidden = false;
     const frameWidth = tamerLook.frameWidth || 34, frameHeight = tamerLook.frameHeight || 34;
     const scale = Math.min(4.2, 112 / frameHeight);
     portrait.style.width = `${Math.round(frameWidth * scale)}px`;

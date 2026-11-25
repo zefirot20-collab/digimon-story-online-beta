@@ -169,6 +169,9 @@ body{font-size:var(--ui-body)}
 .dialogue-speaker{grid-template-columns:132px minmax(0,1fr) 42px;gap:20px;padding-bottom:18px}
 .dialogue-portrait-frame{position:relative;display:grid;place-items:end center;width:124px;height:146px;overflow:hidden;border:1px solid #93ac7766;background:radial-gradient(ellipse at 50% 60%,#8eaa6240,transparent 67%),linear-gradient(180deg,#17231c,#0e1712);box-shadow:inset 0 0 28px #bddc9020,0 8px 26px #050a0770}
 #dialoguePortrait{position:absolute!important;z-index:1;left:50%;bottom:5px;flex:none;border:0;background:transparent!important;image-rendering:pixelated;filter:drop-shadow(0 8px 5px #03080699);transform:translateX(-50%)}
+#dialoguePortrait[hidden],.dialogue-face-portrait[hidden]{display:none!important}
+.dialogue-face-portrait{position:absolute;z-index:1;inset:50% auto auto 50%;display:block;width:112px;height:120px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 8px 7px #030806bb);transform:translate(-50%,-50%);animation:dialogue-face-arrive .24s ease-out both}
+@keyframes dialogue-face-arrive{from{opacity:0;transform:translate(-50%,-47%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .dialogue-static-art{animation:dialogue-static-breathe 2.8s ease-in-out infinite alternate}
 @keyframes dialogue-static-breathe{from{transform:translateX(-50%) translateY(0);filter:drop-shadow(0 7px 4px #03080699)}to{transform:translateX(-50%) translateY(-3px);filter:drop-shadow(0 9px 8px #03080699) brightness(1.04)}}
 .portrait-scanline{position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 5px,#d6efaf08 6px 7px);mask-image:linear-gradient(transparent,#000 18% 82%,transparent)}
@@ -191,6 +194,7 @@ body{font-size:var(--ui-body)}
   .dialogue-panel{width:100%;max-height:min(86dvh,760px);padding:15px 16px 13px}
   .dialogue-speaker{grid-template-columns:88px minmax(0,1fr) 38px;gap:13px;padding-bottom:13px}
   .dialogue-portrait-frame{width:82px;height:100px}
+  .dialogue-face-portrait{width:78px;height:84px}
   .dialogue-speaker small{font-size:9px}
   .dialogue-speaker strong{font-size:25px}
   .dialogue-speaker span{font-size:9px}

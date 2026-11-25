@@ -1,16 +1,16 @@
 (() => {
   const looks = [
-    { id: "dwds-hero-male", game: "Digimon World DS", name: "Héroe", walk: "./assets/characters/dwds-hero-male-walk.png", idle: "./assets/characters/dwds-hero-male-idle.png", frameWidth: 34, walkImage: new Image(), idleImage: new Image() },
-    { id: "dwds-hero-female", game: "Digimon World DS", name: "Heroína", walk: "./assets/characters/dwds-hero-female-walk.png", idle: "./assets/characters/dwds-hero-female-idle.png", frameWidth: 34, walkImage: new Image(), idleImage: new Image() },
+    { id: "dwds-hero-male", game: "Digimon World DS", name: "Héroe", walk: "./assets/characters/dwds-hero-male-walk.png", idle: "./assets/characters/dwds-hero-male-idle.png", portrait: "./assets/characters/dwds-hero-male-idle.png", frameWidth: 34, walkImage: new Image(), idleImage: new Image(), portraitImage: new Image() },
+    { id: "dwds-hero-female", game: "Digimon World DS", name: "Heroína", walk: "./assets/characters/dwds-hero-female-walk.png", idle: "./assets/characters/dwds-hero-female-idle.png", portrait: "./assets/characters/dwds-hero-female-idle.png", frameWidth: 34, walkImage: new Image(), idleImage: new Image(), portraitImage: new Image() },
   ];
   for (const [category, count] of [["fila-a", 18], ["fila-b", 16]]) {
     for (let index = 1; index <= count; index += 1) {
       const id = `npc-${category}-${String(index).padStart(2, "0")}`;
       const prefix = `./assets/characters/npc-candidates/${id}`;
-      looks.push({ id, game: "NPC · lámina aportada", name: `Candidato ${category === "fila-a" ? "A" : "B"}-${String(index).padStart(2, "0")}`, walk: `${prefix}-walk.png`, idle: `${prefix}-idle.png`, frameWidth: category === "fila-a" && (index === 4 || index === 5) ? 34 : 18, frameHeight: 34, walkImage: new Image(), idleImage: new Image() });
+      looks.push({ id, game: "NPC · lámina aportada", name: `Candidato ${category === "fila-a" ? "A" : "B"}-${String(index).padStart(2, "0")}`, walk: `${prefix}-walk.png`, idle: `${prefix}-idle.png`, portrait: `${prefix}-portrait.png`, frameWidth: category === "fila-a" && (index === 4 || index === 5) ? 34 : 18, frameHeight: 34, walkImage: new Image(), idleImage: new Image(), portraitImage: new Image() });
     }
   }
-  for (const look of looks) { look.walkImage.src = look.walk; look.idleImage.src = look.idle; }
+  for (const look of looks) { look.walkImage.src = look.walk; look.idleImage.src = look.idle; look.portraitImage.src = look.portrait; }
   window.dsoTamerLooks = Object.fromEntries(looks.map((look) => [look.id, look]));
 
   const root = document.createElement("section");
@@ -31,10 +31,14 @@
     g.imageSmoothingEnabled = false;
     g.fillStyle = "#0c1410";
     g.fillRect(0, 0, canvas.width, canvas.height);
-    if (look.idleImage.complete && look.idleImage.naturalWidth) {
+    const art = look.portraitImage?.complete && look.portraitImage.naturalWidth ? look.portraitImage : look.idleImage;
+    if (art.complete && art.naturalWidth) {
+      const sourceWidth = look.portraitImage?.complete && look.portraitImage.naturalWidth ? art.naturalWidth : (look.frameWidth || 34);
+      const sourceHeight = look.portraitImage?.complete && look.portraitImage.naturalWidth ? art.naturalHeight : (look.frameHeight || 34);
       const height = Math.min(canvas.height - 18, canvas.width - 10);
-      const width = height * (look.frameWidth || 34) / (look.frameHeight || 34);
-      g.drawImage(look.idleImage, (canvas.width - width) / 2, 4, width, height);
+      const width = height * sourceWidth / sourceHeight;
+      if (art === look.idleImage) g.drawImage(art, 0, 0, sourceWidth, sourceHeight, (canvas.width - width) / 2, 4, width, height);
+      else g.drawImage(art, (canvas.width - width) / 2, 4, width, height);
     }
     g.fillStyle = "#edf0dd";
     g.font = "8px monospace";
@@ -51,7 +55,7 @@
     preview.height = 64;
     preview.className = "profile-look-canvas";
     drawPreview(preview, look);
-    if (!look.idleImage.complete) look.idleImage.addEventListener("load", () => drawPreview(preview, look), { once: true });
+    for (const image of [look.idleImage, look.portraitImage]) if (!image.complete) image.addEventListener("load", () => drawPreview(preview, look), { once: true });
     avatar.append(preview);
     const storyAvatar = document.getElementById("storyAvatar");
     if (storyAvatar) {
@@ -68,7 +72,7 @@
   for (const look of looks) {
     const canvas = root.querySelector(`[data-look="${look.id}"] canvas`);
     drawPreview(canvas, look);
-    if (!look.idleImage.complete) look.idleImage.addEventListener("load", () => drawPreview(canvas, look), { once: true });
+    for (const image of [look.idleImage, look.portraitImage]) if (!image.complete) image.addEventListener("load", () => drawPreview(canvas, look), { once: true });
   }
   openButton.addEventListener("click", () => { root.classList.add("open"); root.setAttribute("aria-hidden", "false"); });
   root.querySelector("[data-close-look]").addEventListener("click", () => { root.classList.remove("open"); root.setAttribute("aria-hidden", "true"); });

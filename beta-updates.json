@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.72",
+  "version": "0.1.0-beta.73",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.73-npc-portraits-and-idles",
+      "date": "2026-11-25",
+      "type": "personajes e interfaz",
+      "title": "Los NPC muestran su retrato al hablar",
+      "body": "Las conversaciones con personajes del Nexo ahora usan sus retratos pixel art de las láminas; la selección de protagonista también los muestra. En el mapa, los NPC permanecen en pose idle cuando están quietos y sus nombres tienen placas con mejor contraste y más separación."
+    },
     {
       "id": "0.1.0-beta.72-dialogue-ui-readability",
       "date": "2026-11-25",
