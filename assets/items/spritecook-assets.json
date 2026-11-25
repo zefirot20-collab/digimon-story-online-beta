@@ -20,6 +20,15 @@
       "width": 126,
       "height": 126,
       "label": "Hoja de seis evidencias de campaña · SpriteCook"
+    },
+    {
+      "id": "f0b45874-742f-4210-8100-74022cba62b0",
+      "jobId": "fbaf58b0-e629-4cca-94c9-550a9021e45e",
+      "file": "assets/world-maps/temporal-doorway.png",
+      "sha256": "dd1b6ccf4220fbd8fb8aedaac10716ec1b906d9e41720f12be73a20e1ff089bd",
+      "width": 96,
+      "height": 96,
+      "label": "Umbral espacio-temporal del Nexo · SpriteCook"
     }
   ],
   "sheets": [
@@ -42,6 +51,16 @@
       "sha256": "f67bc4f18b15f12e5c841c20bf778d496d964e2e333bcf3fb58bd31a628d19d1",
       "width": 126,
       "height": 126
+    },
+    {
+      "tool": "SpriteCook",
+      "projectId": "a041a620-f94b-42c3-868a-0098716725cc",
+      "assetId": "f0b45874-742f-4210-8100-74022cba62b0",
+      "jobId": "fbaf58b0-e629-4cca-94c9-550a9021e45e",
+      "file": "assets/world-maps/temporal-doorway.png",
+      "sha256": "dd1b6ccf4220fbd8fb8aedaac10716ec1b906d9e41720f12be73a20e1ff089bd",
+      "width": 96,
+      "height": 96
     }
   ],
   "slices": [

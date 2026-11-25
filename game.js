@@ -39,6 +39,7 @@ HUB_WALK_MASK_IMAGE.onload = () => {
   resetPartnerTrail();
 };
 const HUB_INTERIOR_IMAGES = [loadHubMapImage("interior-casa.png"), loadHubMapImage("interior-taller.png")];
+const HUB_TEMPORAL_DOOR_IMAGE = loadHubMapImage("temporal-doorway.png");
 const HUB_HOUSES = [
   { id: "residence", name: "ARCHIVO DE TAMERS", role: "SERVICIOS", x: HUB_TOWN.x + 307 * HUB_SCALE, y: HUB_TOWN.y + 243 * HUB_SCALE, interior: 0 },
   { id: "armory", name: "TALLER DE EQUIPO", role: "SERVICIOS", x: HUB_TOWN.x + 390 * HUB_SCALE, y: HUB_TOWN.y + 231 * HUB_SCALE, interior: 1 },
@@ -1066,11 +1067,8 @@ function drawHubBuildings(cameraX, cameraY, now) {
       : { name: "NARA · ENCARGADA", lookId: "npc-fila-a-08", x: 530, y: 155 };
     drawTamer(HUB_INTERIOR_MAP.x + npc.x * HUB_SCALE, HUB_INTERIOR_MAP.y + npc.y * HUB_SCALE,
       npc.name, "#91d6cc", cameraX, cameraY, { lookId: npc.lookId, direction: "down", moving: Math.sin(now / 700) > .6 });
-    drawNameplate(HUB_INTERIOR_MAP.x + 385 * HUB_SCALE, HUB_INTERIOR_MAP.y + 331 * HUB_SCALE, "E · VOLVER A LA PLAZA", "#c4ddd5");
     return;
   }
-  drawNameplate(HUB_HOUSES[0].x, HUB_HOUSES[0].y - 21, "ARCHIVO · ENTRADA", "#d3f3e6");
-  drawNameplate(HUB_HOUSES[1].x, HUB_HOUSES[1].y - 21, "TALLER · ENTRADA", "#bff8ec");
   const town = [
     { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 170, y: 278 },
     { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 130, y: 287 },
@@ -1087,6 +1085,47 @@ function drawHubBuildings(cameraX, cameraY, now) {
   drawTamer(conductorX, conductorY, "VEE · CONDUCTORA", "#f0d68e", cameraX, cameraY,
     { lookId: "npc-fila-b-12", direction: "right", moving: Math.sin(now / 650) > .7 });
   drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 184 * HUB_SCALE, "CENTRO DE TAMERS", "#fff0c2");
+}
+
+function drawHubTemporalDoors(cameraX, cameraY, now) {
+  if (!state.inHub || !HUB_TEMPORAL_DOOR_IMAGE.complete || !HUB_TEMPORAL_DOOR_IMAGE.naturalWidth) return;
+  const doors = state.interiorIndex >= 0
+    ? [{ interior: state.interiorIndex, name: "PLAZA", x: HUB_INTERIOR_MAP.x + 390 * HUB_SCALE, y: HUB_INTERIOR_MAP.y + 330 * HUB_SCALE, exit: true }]
+    : HUB_HOUSES;
+  for (const house of doors) {
+    const x = house.x - cameraX;
+    const y = house.y - cameraY;
+    const nearby = distanceTo(house.x, house.y) < 126;
+    const pulse = .5 + Math.sin(now / 420 + house.interior * 1.7) * .5;
+    const hue = house.interior === 1 ? "hue-rotate(118deg) saturate(1.25)" : "none";
+    ctx.save();
+    ctx.globalAlpha = .28 + pulse * .16;
+    ctx.fillStyle = house.interior === 1 ? "#ffbf6b" : "#69f5e2";
+    ctx.beginPath(); ctx.ellipse(x, y - 1, 25 + pulse * 3, 7 + pulse, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.filter = hue;
+    ctx.drawImage(HUB_TEMPORAL_DOOR_IMAGE, x - 25, y - 60, 50, 60);
+    ctx.filter = "none";
+    const rune = house.interior === 1 ? "255,190,101" : "105,245,226";
+    for (let i = 0; i < 4; i += 1) {
+      const phase = (now / (760 + i * 90) + i * .25 + house.interior * .3) % 1;
+      const side = i % 2 ? 1 : -1;
+      const sx = x + side * (18 + Math.sin(now / 500 + i) * 4);
+      const sy = y - 9 - phase * 47;
+      ctx.fillStyle = `rgba(${rune},${.35 + (1 - phase) * .5})`;
+      ctx.fillRect(Math.round(sx), Math.round(sy), i % 2 ? 2 : 3, i % 2 ? 3 : 2);
+    }
+    const rawLabel = house.exit ? (nearby ? "E · SALIR A LA PLAZA" : "UMBRAL · PLAZA CENTRAL")
+      : nearby ? `E · ENTRAR ${house.interior === 1 ? "TALLER" : "ARCHIVO"}`
+        : house.interior === 1 ? "TALLER · UMBRAL TEMPORAL" : "ARCHIVO · UMBRAL TEMPORAL";
+    const label = window.dsoT?.(rawLabel) || rawLabel;
+    ctx.font = "bold 7px monospace"; ctx.textAlign = "center";
+    const labelWidth = Math.min(170, ctx.measureText(label).width + 12);
+    ctx.fillStyle = "rgba(7,17,18,.9)"; ctx.fillRect(x - labelWidth / 2, y - 73, labelWidth, 13);
+    ctx.fillStyle = nearby ? "#f5f4c6" : house.interior === 1 ? "#ffd69a" : "#a7fff1";
+    ctx.fillText(label, x, y - 64);
+    ctx.restore();
+  }
 }
 
 function hubAreaName() {
@@ -1845,6 +1884,7 @@ function drawWorld(now, dt = 1 / 60) {
   }
   drawHubForeground(cameraX, cameraY);
   drawFieldForeground(cameraX, cameraY);
+  drawHubTemporalDoors(cameraX, cameraY, now);
   drawHubCollisionDebug(cameraX, cameraY);
   drawWeatherEffects(width, height, now, conditions);
   if (now - lastMinimapDraw > 100) { drawMinimap(); lastMinimapDraw = now; }

@@ -3,6 +3,7 @@
   const EN = Object.create(null);
   const pairs = [
     ["Aventura local · prototipo jugable", "Local adventure · playable beta"], ["Sector 01 / Mundo Digital", "Sector 01 / Digital World"],
+    ["E · ENTRAR TALLER", "E · ENTER WORKSHOP"], ["E · ENTRAR ARCHIVO", "E · ENTER ARCHIVE"], ["E · SALIR A LA PLAZA", "E · EXIT TO PLAZA"], ["UMBRAL · PLAZA CENTRAL", "GATE · CENTRAL PLAZA"], ["TALLER · UMBRAL TEMPORAL", "WORKSHOP · TIME GATE"], ["ARCHIVO · UMBRAL TEMPORAL", "ARCHIVE · TIME GATE"],
     ["Inventario", "Inventory"], ["Duelo", "Battle"], ["Novedades", "Updates"], ["Salir", "Log out"], ["Partida en cuenta", "Account save"], ["Reiniciar", "Reset"], ["Guardar", "Save"],
     ["Ubicación actual", "Current location"], ["Señal salvaje activa", "Wild signal active"], ["Señal estabilizada", "Signal stabilized"], ["Datos estables", "Data stable"], ["Mapa de zona", "Area map"],
     ["Caminar", "Move"], ["Interactuar", "Interact"], ["Habla con un Digimon", "Talk to a Digimon"], ["E para hablar o investigar", "E to talk or investigate"], ["Pradera de Datos", "Data Meadow"], ["Bosque de Raíces", "Rootwood Forest"], ["Paso del Torrente", "Torrent Crossing"],

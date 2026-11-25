@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101815" />
-    <meta name="dso-version" content="0.1.0-beta.64" />
+    <meta name="dso-version" content="0.1.0-beta.65" />
     <title>Digimon Story — Pradera de Datos</title>
-    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.64" />
-    <link rel="stylesheet" href="./battle-vfx.css?v=0.1.0-beta.64" />
+    <link rel="stylesheet" href="./styles.css?v=0.1.0-beta.65" />
+    <link rel="stylesheet" href="./battle-vfx.css?v=0.1.0-beta.65" />
   </head>
   <body>
     <main class="game-shell">
@@ -76,7 +76,7 @@
     <section class="system-modal" id="updatesModal" aria-hidden="true"><div class="system-panel updates-panel"><header class="system-header"><div><span class="eyebrow">CANAL DE PRUEBA / EN VIVO</span><h2>Novedades beta</h2></div><button class="close-system" data-close-system aria-label="Cerrar">×</button></header><p class="system-intro">Cambios publicados en esta versión. La lista se actualiza mientras jugás cuando llega una nueva build.</p><div id="newBuildBanner" class="new-build-banner" hidden><span>Hay una nueva versión lista.</span><button id="reloadBuildButton" type="button">ACTUALIZAR JUEGO</button></div><div id="updatesFeed" class="updates-feed" aria-live="polite"><p class="updates-empty">Conectando con el canal beta…</p></div><footer class="system-footer"><span id="updatesVersion">Buscando versión…</span><span>La partida y el progreso siguen guardados en este navegador.</span></footer></div></section>
     <section class="system-modal" id="pvpModal" aria-hidden="true"><div class="system-panel pvp-panel"><header class="system-header"><div><span class="eyebrow">ARENA DE TAMERS / BETA SIN RANKING</span><h2>Duelo PvP</h2></div><button class="close-system" data-close-system aria-label="Cerrar">×</button></header><div id="pvpLobby" class="pvp-lobby"><p class="system-intro">Invitá a otro tester por código. Cada jugador usa un Digimon de su roster; el servidor resuelve el daño y los turnos.</p><label class="pvp-field"><span>TU DIGIMON</span><select id="pvpSpecies"></select></label><div class="pvp-lobby-actions"><button id="pvpCreate" class="primary-system-button">CREAR DUELO</button><label class="pvp-join-field"><span>CÓDIGO DE SALA</span><input id="pvpJoinCode" maxlength="6" autocomplete="off" placeholder="A1B2C3"></label><button id="pvpJoin" class="primary-system-button">UNIRSE</button></div><p id="pvpMessage" class="pvp-message" role="status">Elige tu Digimon para crear o aceptar una invitación.</p></div><div id="pvpRoom" class="pvp-room" hidden><div class="pvp-room-bar"><span id="pvpRoomCode">SALA —</span><button id="pvpCopyInvite" class="subtle-button">COPIAR INVITACIÓN</button><span id="pvpTurn">ESPERANDO RIVAL</span></div><p id="pvpRoomStatus" class="pvp-message" role="status">Esperando al rival…</p><div class="pvp-arena"><article class="pvp-contestant"><div id="pvpRivalSprite" data-sprite-scale="1.55" class="digimon ears pvp-sprite"></div><small id="pvpRivalElement">RIVAL</small><small id="pvpRivalTamer" class="pvp-tamer-name"></small><strong id="pvpRivalName">Esperando Tamer…</strong><div class="meter"><i id="pvpRivalHpBar" style="width:100%"></i></div><span id="pvpRivalHp">— / 100 HP</span></article><b class="pvp-vs">VS</b><article class="pvp-contestant"><div id="pvpYourSprite" data-sprite-scale="1.55" class="digimon ears pvp-sprite"></div><small id="pvpYourElement">TU DIGIMON</small><small id="pvpYourTamer" class="pvp-tamer-name"></small><strong id="pvpYourName">—</strong><div class="meter"><i id="pvpYourHpBar" style="width:100%"></i></div><span id="pvpYourHp">100 / 100 HP</span><span id="pvpYourEnergy">CARGA 2 / 3</span></article></div><div id="pvpLog" class="pvp-log" aria-live="polite">El duelo comenzará cuando se una el rival.</div><div id="pvpMoves" class="pvp-moves"></div><div class="pvp-room-footer"><button id="pvpBasic" class="action-button primary">Ataque básico</button><button id="pvpGuard" class="action-button">Defender</button><button id="pvpLeave" class="subtle-button">VOLVER AL JUEGO</button></div></div></div></section>
     <script src="./runtime-config.js"></script>
-    <script src="./i18n.js?v=0.1.0-beta.64"></script>
+    <script src="./i18n.js?v=0.1.0-beta.65"></script>
     <script>
       (() => {
         if (window.DSO_RUNTIME?.betaMode === false) return;
@@ -101,7 +101,7 @@
         let accountScript;
         try {
           accountScript = document.createElement("script");
-          accountScript.src = "./account-client.js?v=0.1.0-beta.64";
+          accountScript.src = "./account-client.js?v=0.1.0-beta.65";
           await withTimeout(new Promise((resolve, reject) => {
             accountScript.onload = resolve;
             accountScript.onerror = () => reject(new Error("No se pudo cargar el módulo de cuenta"));
@@ -127,7 +127,7 @@
           }
         }
         const failed = [];
-        for (const source of ["./game.js?v=0.1.0-beta.64", "./sprite-animator.js?v=0.1.0-beta.64", "./music-manager.js?v=0.1.0-beta.64", "./music-sfx.js?v=0.1.0-beta.64", "./systems-ui.js?v=0.1.0-beta.64", "./story-ui.js?v=0.1.0-beta.64", "./character-ui.js?v=0.1.0-beta.64", "./pvp-ui.js?v=0.1.0-beta.64"]) {
+        for (const source of ["./game.js?v=0.1.0-beta.65", "./sprite-animator.js?v=0.1.0-beta.65", "./music-manager.js?v=0.1.0-beta.65", "./music-sfx.js?v=0.1.0-beta.65", "./systems-ui.js?v=0.1.0-beta.65", "./story-ui.js?v=0.1.0-beta.65", "./character-ui.js?v=0.1.0-beta.65", "./pvp-ui.js?v=0.1.0-beta.65"]) {
           await withTimeout(new Promise((resolve, reject) => {
             const script = document.createElement("script");
             script.src = source;

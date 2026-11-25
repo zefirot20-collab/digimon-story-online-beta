@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.64",
+  "version": "0.1.0-beta.65",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.65-temporal-npc-doors",
+      "date": "2026-11-24",
+      "type": "exploración",
+      "title": "Umbrales temporales para los interiores del Nexo",
+      "body": "El Archivo de Tamers y el Taller ahora tienen puertas espacio-temporales pixel art animadas. Acércate para ver la indicación de entrada; pulsa E para cruzar y vuelve a la plaza por el umbral interior."
+    },
     {
       "id": "0.1.0-beta.64-digiplatino-campaign-economy",
       "date": "2026-11-24",
