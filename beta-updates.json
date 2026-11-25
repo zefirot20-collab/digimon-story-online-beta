@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.80",
+  "version": "0.1.0-beta.81",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.81-random-mega-line-starter-egg",
+      "date": "2026-11-25",
+      "type": "inicio y progresión",
+      "title": "Empieza con un Digiegg aleatorio",
+      "body": "Las partidas nuevas reciben un Digiegg de un Digimon Bebé II elegido al azar entre las líneas con ruta progresiva jugable hasta Mega. Eclosiónalo para fijar a ese Digimon como compañero inicial; el huevo se guarda y no se vuelve a sortear."
+    },
     {
       "id": "0.1.0-beta.80-standard-six-evolution-stages",
       "date": "2026-11-25",

@@ -158,6 +158,21 @@
   window.dsoEnsureStarterSpecies = (speciesId) => {
     if (speciesId && !save.ownedSpecies.includes(speciesId)) { save.ownedSpecies.push(speciesId); persist(); }
   };
+  window.dsoIssueStarterEgg = (candidates) => {
+    const migration = "starter-egg-v1";
+    const existing = [...save.items, ...save.storage].find((item) => item.id === "starter-digiegg" && item.category === "digiegg");
+    if (save.migrations.includes(migration)) return existing || null;
+    const eligible = (candidates || []).filter((species) => species?.id && !save.ownedSpecies.includes(species.id));
+    if (!eligible.length) return null;
+    const species = eligible[Math.floor(Math.random() * eligible.length)];
+    const element = String(species.element || "Luz").toLowerCase();
+    const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
+    const egg = { id: "starter-digiegg", speciesId: species.id, speciesName: species.name, sourceIndex: species.sourceIndex, element: species.element, category: "digiegg", icon: "🥚", iconSrc: `assets/digieggs/egg-${iconElement}.png`, rarity: "legendario", qty: 1, desc: `Digiegg inicial aleatorio de ${species.name}. Su línea de evolución estándar llega hasta Mega.`, action: "ECLOSIONAR", starterEgg: true };
+    (save.items.length < CAPACITY ? save.items : save.storage).push(egg);
+    save.migrations.push(migration);
+    persist(); renderInventory();
+    return egg;
+  };
   window.dsoIsSpeciesOwned = (speciesId) => save.ownedSpecies.includes(speciesId);
   window.dsoGetOwnedSpecies = () => [...save.ownedSpecies];
   window.dsoGetItemAmount = (id) => [...save.items, ...save.storage].filter((item) => item.id === id).reduce((total, item) => total + (Number(item.qty) || 0), 0);
@@ -278,7 +293,7 @@
   $("updatesOpen").addEventListener("click", openUpdates);
   $("reloadBuildButton").addEventListener("click", () => window.location.reload());
   document.querySelectorAll("[data-close-system]").forEach((b) => b.addEventListener("click", () => modalClose(b.closest(".system-modal"))));
-  document.querySelectorAll(".system-modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) modalClose(m); }));
+  document.querySelectorAll(".system-modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m && m.id !== "starterEggModal") modalClose(m); }));
   document.querySelectorAll(".inventory-tab").forEach((b) => b.addEventListener("click", () => { category = b.dataset.category; document.querySelectorAll(".inventory-tab").forEach((t) => t.classList.toggle("active", t === b)); renderInventory(); }));
   $("itemSearch").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); renderInventory(); });
   $("itemGrid").addEventListener("click", (e) => { const cell = e.target.closest("[data-item]"); if (cell) { selected = cell.dataset.item; renderInventory(); } });
@@ -294,16 +309,7 @@
     }
     const item = save.items.find((i) => i.id === id);
     if (item?.category === "equipment") { window.dsoEquipItem(id); $("inventoryHint").textContent = "Equipo aplicado al compañero."; return; }
-    if (item?.category === "digiegg" && item.qty > 0) {
-      if (!save.ownedSpecies.includes(item.speciesId)) save.ownedSpecies.push(item.speciesId);
-      save.scans[item.speciesId] = 100;
-      save.items = save.items.filter((entry) => entry.id !== id);
-      persist(); renderInventory();
-      const species = window.digimonCatalog && [...window.digimonCatalog.values()].find((entry) => entry.id === item.speciesId);
-      window.dispatchEvent(new CustomEvent("dso-species-hatched", { detail: species || item }));
-      $("inventoryHint").textContent = `${item.speciesName} eclosionó y se sumó a tu colección.`;
-      return;
-    }
+    if (item?.category === "digiegg" && item.qty > 0) { hatchEgg(item); return; }
     if (["medpatch", "nano-cell", "data-stabilizer", "data-scanner", "data-bomb", "field-serum", "bond-prism", "tracking-beacon"].includes(item?.id) && item.qty > 0) {
       if (window.dsoUseItem?.(item.id)) { item.qty -= 1; if (!item.qty) save.items = save.items.filter((i) => i.id !== id); persist(); renderInventory(); }
       else $("inventoryHint").textContent = ({
@@ -318,6 +324,28 @@
       })[item.id];
     } else $("inventoryHint").textContent = "Este objeto aún no tiene una acción de juego asignada.";
   });
+  function hatchEgg(item) {
+    if (!item?.speciesId || item.qty < 1) return false;
+    if (!save.ownedSpecies.includes(item.speciesId)) save.ownedSpecies.push(item.speciesId);
+    save.scans[item.speciesId] = 100;
+    for (const list of [save.items, save.storage]) {
+      const index = list.findIndex((entry) => entry.id === item.id);
+      if (index >= 0) list.splice(index, 1);
+    }
+    persist(); renderInventory();
+    const species = [...(window.digimonCatalog?.values?.() || [])].find((entry) => entry.id === item.speciesId);
+    window.dispatchEvent(new CustomEvent("dso-species-hatched", { detail: { species: species || item, starterEgg: Boolean(item.starterEgg) } }));
+    $("inventoryHint").textContent = `${item.speciesName} eclosionó y se sumó a tu colección.`;
+    if (item.starterEgg) {
+      $("starterEggModal").classList.remove("open");
+      $("starterEggModal").setAttribute("aria-hidden", "true");
+    }
+    return true;
+  }
+  $("starterEggHatch").addEventListener("click", () => {
+    const egg = [...save.items, ...save.storage].find((item) => item.id === "starter-digiegg");
+    if (egg) hatchEgg(egg);
+  });
   $("depositMaterials").addEventListener("click", () => {
     if (category === "storage") { $("inventoryHint").textContent = "Almacén compartido de materiales de la partida local."; return; }
     const moved = save.items.filter((item) => item.category === "material");
@@ -331,9 +359,10 @@
   });
   window.addEventListener("keydown", (e) => {
     if (e.target.matches("input,select,textarea")) return;
+    if ($("starterEggModal").classList.contains("open")) { e.preventDefault(); return; }
     if (e.key.toLowerCase() === "i") { e.preventDefault(); modalOpen($("inventoryModal")); renderInventory(); }
     if (e.key.toLowerCase() === "j") { e.preventDefault(); modalOpen($("jogressModal")); }
-    if (e.key === "Escape") { const open = document.querySelector(".system-modal.open"); if (open) modalClose(open); }
+    if (e.key === "Escape") { const open = document.querySelector(".system-modal.open"); if (open && open.id !== "starterEggModal") modalClose(open); }
   });
   $("jogressA").addEventListener("change", updateRecipe);
   $("jogressB").addEventListener("change", updateRecipe);
@@ -347,5 +376,6 @@
   }
   setupRoster(); renderInventory();
   document.addEventListener("sprite-catalog-ready", setupRoster);
+  window.dispatchEvent(new Event("dso-systems-ready"));
 })();
   window.dispatchEvent(new Event("dso-equipment-updated"));

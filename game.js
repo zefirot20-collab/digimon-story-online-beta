@@ -217,6 +217,8 @@ const state = {
   enemyMaxHp: 120,
   enemyIsBoss: false,
   bossEnraged: false,
+  isNewGame: true,
+  starterEggInitialized: false,
   partnerId: "digimon_world_dawn_battle_0001",
   skillMoveIndex: 0,
   partnerAttribute: "Vaccine",
@@ -478,6 +480,52 @@ function findDefaultSprite(game, index) {
     || "";
 }
 
+function starterEggCandidates() {
+  const catalog = [...(window.digimonCatalog?.values?.() || [])];
+  const playable = new Set(sprites.filter((sprite) => hasCombatClips(sprite)
+    && /^digimon_world_(dawn|dusk)_battle_/.test(sprite.id)).map((sprite) => digimonRecord(sprite)?.id).filter(Boolean));
+  const stages = EVOLUTION_DATA.stageOrder || ["BABY", "IN-TRAINING", "ROOKIE", "CHAMPION", "ULTIMATE", "MEGA"];
+  const stageIndex = (stage) => stages.indexOf(stage);
+  const byId = new Map(catalog.map((species) => [species.id, species]));
+  const outgoing = new Map();
+  for (const route of EVOLUTION_DATA.standardRoutes || []) {
+    if (!playable.has(route.from) || !playable.has(route.to)
+      || stageIndex(route.toStage) <= stageIndex(route.fromStage)) continue;
+    if (!outgoing.has(route.from)) outgoing.set(route.from, []);
+    outgoing.get(route.from).push(route.to);
+  }
+  const reachesMega = (id, visited = new Set()) => {
+    const species = byId.get(id);
+    if (!species || !playable.has(id) || visited.has(id)) return false;
+    if (EVOLUTION_DATA.stageById?.[species.sourceId] === "MEGA") return true;
+    const nextVisited = new Set(visited).add(id);
+    return (outgoing.get(id) || []).some((next) => reachesMega(next, nextVisited));
+  };
+  return catalog.filter((species) => EVOLUTION_DATA.stageById?.[species.sourceId] === "IN-TRAINING"
+    && reachesMega(species.id));
+}
+
+function openStarterEgg(egg) {
+  if (!egg) return;
+  const species = [...(window.digimonCatalog?.values?.() || [])].find((entry) => entry.id === egg.speciesId);
+  if (!species) return;
+  const element = String(species.element || "Luz").toLowerCase();
+  const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
+  $("starterEggArt").src = `./assets/digieggs/egg-${iconElement}.png`;
+  $("starterEggName").textContent = species.name;
+  $("starterEggLine").textContent = `${species.family} · ${species.element} · línea hasta Mega`;
+  $("starterEggModal").classList.add("open");
+  $("starterEggModal").setAttribute("aria-hidden", "false");
+}
+
+function initializeStarterEgg() {
+  if (!state.isNewGame || state.starterEggInitialized || !sprites.length || !window.dsoIssueStarterEgg) return;
+  const egg = window.dsoIssueStarterEgg(starterEggCandidates());
+  if (!egg) return;
+  state.starterEggInitialized = true;
+  openStarterEgg(egg);
+}
+
 function isRosterAvailable(sprite) {
   if (!hasCombatClips(sprite)) return false;
   if (!IS_BETA_MODE) return true;
@@ -505,12 +553,11 @@ function initCatalog(catalog) {
   const select = $("partnerSelector");
   let storedId = "";
   try { storedId = localStorage.getItem("dso-partner-sprite") || ""; } catch (_) {}
-  state.partnerId = isRosterAvailable(spriteById.get(storedId))
+  state.partnerId = state.isNewGame ? "" : isRosterAvailable(spriteById.get(storedId))
     ? storedId
     : findDefaultSprite("digimon_world_dawn", 1);
-  if (!state.partnerId) state.partnerId = sprites[0].id;
-  const starter = digimonRecord(spriteById.get(findDefaultSprite("digimon_world_dawn", 1)));
-  if (starter) window.dsoEnsureStarterSpecies?.(starter.id);
+  if (!state.partnerId && !state.isNewGame) state.partnerId = sprites[0].id;
+  initializeStarterEgg();
   const search = $("spriteSearch");
   const fillSelector = () => {
     const query = search.value.trim().toLowerCase();
@@ -555,15 +602,28 @@ function initCatalog(catalog) {
   };
   fillSelector();
   select.disabled = false;
-  setPartner(state.partnerId);
+  if (state.partnerId) setPartner(state.partnerId);
   search.addEventListener("input", fillSelector);
   select.addEventListener("change", () => setPartner(select.value));
-  window.addEventListener("dso-species-hatched", fillSelector);
+  window.addEventListener("dso-species-hatched", (event) => {
+    fillSelector();
+    if (!event.detail?.starterEgg || !state.isNewGame) return;
+    const species = event.detail.species;
+    const sprite = species && sprites.find((item) => hasCombatClips(item)
+      && item.id.startsWith("digimon_world_dawn_battle_") && item.sourceIndex === species.sourceIndex)
+      || species && sprites.find((item) => hasCombatClips(item) && item.sourceIndex === species.sourceIndex);
+    if (!sprite) return;
+    state.isNewGame = false;
+    setPartner(sprite.id);
+    updateRegionUI(); updateProgressUI(); saveProgress(false);
+    showToastMessage(`${species.name} · tu compañero empezó su aventura.`);
+  });
   updateRegionUI();
   drawWorld(performance.now());
 }
 
 document.addEventListener("sprite-catalog-ready", (event) => initCatalog(event.detail));
+window.addEventListener("dso-systems-ready", initializeStarterEgg);
 
 function spriteData(id) {
   return window.spriteCatalog?.[id];
@@ -664,6 +724,7 @@ function loadProgress() {
     const saved = JSON.parse(localStorage.getItem("dso-prototype-v2"));
     const old = JSON.parse(localStorage.getItem("dso-prototype"));
     const data = saved || old;
+    state.isNewGame = !data || Object.keys(data).length === 0;
     if (data) {
       state.player.name = data.name || "Akira";
       state.player.lookId = data.lookId || "dwds-hero-male";
