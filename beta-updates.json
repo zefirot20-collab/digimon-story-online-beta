@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.65",
+  "version": "0.1.0-beta.66",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.66-spaced-npc-teleports",
+      "date": "2026-11-25",
+      "type": "exploración",
+      "title": "Portales de NPC separados por muelles",
+      "body": "Los puntos de teletransporte al Archivo y al Taller ahora son portales digitales flotantes, ubicados en plataformas distintas y conectadas por las pasarelas. Cada uno tiene su propio rótulo; acércate y pulsa E para entrar."
+    },
     {
       "id": "0.1.0-beta.65-temporal-npc-doors",
       "date": "2026-11-24",

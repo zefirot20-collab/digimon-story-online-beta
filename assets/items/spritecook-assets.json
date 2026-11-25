@@ -22,13 +22,13 @@
       "label": "Hoja de seis evidencias de campaña · SpriteCook"
     },
     {
-      "id": "f0b45874-742f-4210-8100-74022cba62b0",
-      "jobId": "fbaf58b0-e629-4cca-94c9-550a9021e45e",
-      "file": "assets/world-maps/temporal-doorway.png",
-      "sha256": "dd1b6ccf4220fbd8fb8aedaac10716ec1b906d9e41720f12be73a20e1ff089bd",
+      "id": "c743e3e9-2466-4fa9-a8b3-827295de3b40",
+      "jobId": "3d58cd99-a71e-4742-820c-83308d2ade93",
+      "file": "assets/world-maps/temporal-rift.png",
+      "sha256": "facf7fcf404313f816ee029a0d1b0237e53dc4610b978878914bd723428c44e0",
       "width": 96,
       "height": 96,
-      "label": "Umbral espacio-temporal del Nexo · SpriteCook"
+      "label": "Portal digital flotante para accesos NPC · SpriteCook"
     }
   ],
   "sheets": [
@@ -55,10 +55,10 @@
     {
       "tool": "SpriteCook",
       "projectId": "a041a620-f94b-42c3-868a-0098716725cc",
-      "assetId": "f0b45874-742f-4210-8100-74022cba62b0",
-      "jobId": "fbaf58b0-e629-4cca-94c9-550a9021e45e",
-      "file": "assets/world-maps/temporal-doorway.png",
-      "sha256": "dd1b6ccf4220fbd8fb8aedaac10716ec1b906d9e41720f12be73a20e1ff089bd",
+      "assetId": "c743e3e9-2466-4fa9-a8b3-827295de3b40",
+      "jobId": "3d58cd99-a71e-4742-820c-83308d2ade93",
+      "file": "assets/world-maps/temporal-rift.png",
+      "sha256": "facf7fcf404313f816ee029a0d1b0237e53dc4610b978878914bd723428c44e0",
       "width": 96,
       "height": 96
     }
