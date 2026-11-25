@@ -30,7 +30,7 @@
 
   async function request(path, options = {}) {
     const response = await fetch(path, { credentials: "same-origin", cache: "no-store", ...options });
-    if (response.status === 401) { window.location.replace("/account"); throw new Error("Sesión vencida."); }
+    if (response.status === 401) throw new Error("Sesión vencida. Inicia sesión para usar las funciones en línea.");
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Error de cuenta.");
     return data;
@@ -116,9 +116,11 @@
   window.addEventListener("dso-progress-updated", scheduleSave);
   window.addEventListener("pagehide", flush);
   document.getElementById("accountLogout")?.addEventListener("click", async () => {
-    try { await request("/api/auth/logout", { method: "POST" }); }
-    finally {
-      replaceLocalSave({});
+    let loggedOut = false;
+    try {
+      if (identity) { await request("/api/auth/logout", { method: "POST" }); loggedOut = true; }
+    } finally {
+      if (loggedOut) replaceLocalSave({});
       window.location.replace("/account");
     }
   });

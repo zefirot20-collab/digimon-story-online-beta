@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.58",
+  "version": "0.1.0-beta.59",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.59-world-startup-fallback",
+      "date": "2026-11-24",
+      "type": "estabilidad",
+      "title": "El mundo inicia aunque la cuenta no sincronice",
+      "body": "Corregimos un bloqueo que podía dejar el mapa vacío si fallaba la conexión de cuenta. El mundo ahora inicia en modo local y conserva la partida del navegador; inicia sesión para recuperar guardado en cuenta, chat y presencia en línea."
+    },
     {
       "id": "0.1.0-beta.58-pixel-items",
       "date": "2026-11-24",
