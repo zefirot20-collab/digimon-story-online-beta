@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.60",
+  "version": "0.1.0-beta.61",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.61-nonblocking-game-bootstrap",
+      "date": "2026-11-24",
+      "type": "estabilidad",
+      "title": "El inicio del juego ya no depende de la cuenta",
+      "body": "Desacoplamos la carga del mundo de los módulos de cuenta y sincronización. Si cualquiera tarda o no responde, el motor del mapa se inicia primero y el juego sigue disponible en modo local."
+    },
     {
       "id": "0.1.0-beta.60-account-startup-timeout",
       "date": "2026-11-24",
