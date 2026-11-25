@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.76",
+  "version": "0.1.0-beta.77",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.77-dats-fragment-delivery",
+      "date": "2026-11-25",
+      "type": "misiones y objetos",
+      "title": "Entrega los Fragmentos a Masaru sin bloquearte por la pista",
+      "body": "Ahora puedes entregar dos Fragmentos de datos a Masaru en cuanto los reúnas. Si todavía no descubriste la pista del episodio, DATS registra un análisis preliminar y puedes continuar la investigación principal."
+    },
     {
       "id": "0.1.0-beta.76-masaru-agumon-visibility",
       "date": "2026-11-25",

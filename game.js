@@ -2190,12 +2190,9 @@ function updateMasaruCaseUI() {
   } else if (state.masaruReports[chapter]) {
     title.textContent = `Informe enviado · ${regions[chapter].name}`;
     text.textContent = "DATS recibió el análisis. Masaru y Agumon seguirán el siguiente rastro junto a Iris.";
-  } else if (masaruClueReady(chapter) || state.campaignBosses[chapter]) {
-    title.textContent = `Análisis de campo · ${regions[chapter].name}`;
-    text.textContent = `Reúne 2 Fragmentos de datos y entrégaselos a Masaru: ${count} / 2.`;
   } else {
-    title.textContent = `Rastrear · ${regions[chapter].name}`;
-    text.textContent = "Sigue la pista de Iris y habla con los Digimon de la zona. Masaru compara la señal con los registros de DATS.";
+    title.textContent = `Análisis de campo · ${regions[chapter].name}`;
+    text.textContent = `Reúne 2 Fragmentos de datos y entrégaselos a Masaru cuando quieras: ${count} / 2.`;
   }
 }
 
@@ -2501,19 +2498,16 @@ function masaruStoryLines() {
 function showMasaruChoices() {
   const chapter = masaruCurrentChapter();
   const count = Math.min(2, window.dsoGetItemAmount?.("data-shard") || 0);
-  const ready = masaruClueReady(chapter) || Boolean(state.campaignBosses[chapter]);
   const choices = [];
   if (state.campaignChapter >= regions.length && state.masaruReports[regions.length - 1]) {
     choices.push(["review", "Revisar el expediente DATS"]);
   } else if (state.masaruReports[chapter]) {
     choices.push(["review", `Revisar informe · ${regions[chapter].name}`]);
   } else {
-    choices.push(["report", `Entregar Fragmentos al DATS · ${count} / 2`, ready && count >= 2]);
+    choices.push(["report", `Entregar Fragmentos al DATS · ${count} / 2`, count >= 2]);
   }
   choices.push(["leave", "Seguir investigando"]);
-  $("dialogueText").textContent = ready
-    ? `DATS · ${regions[chapter].name} · Fragmentos de datos: ${count} / 2.`
-    : `El expediente de ${regions[chapter].name} espera una pista de campo.`;
+  $("dialogueText").textContent = `DATS · ${regions[chapter].name} · Fragmentos de datos: ${count} / 2. Puedes entregarlos en cuanto reúnas ambos.`;
   $("dialogueMood").textContent = "DATS · INVESTIGACIÓN DE CAMPO";
   $("dialogueFooterHint").textContent = "INFORME PERSONAL DE MASARU";
   $("dialogueContinue").hidden = true;
@@ -2531,16 +2525,17 @@ function chooseMasaruAction(action) {
   if (action === "report") {
     const chapter = masaruCurrentChapter();
     const itemCount = window.dsoGetItemAmount?.("data-shard") || 0;
-    if (!(masaruClueReady(chapter) || state.campaignBosses[chapter])) {
-      state.dialogueLines = ["Todavía no tenemos una lectura fiable. Encuentra la pista de la zona y vuelve con Agumon y conmigo."];
-    } else if (itemCount < 2 || !window.dsoConsumeMaterials?.({ "data-shard": 2 })) {
+    if (itemCount < 2 || !window.dsoConsumeMaterials?.({ "data-shard": 2 })) {
       state.dialogueLines = [`Nos faltan Fragmentos de datos para el análisis. Tienes ${Math.min(2, itemCount)} de 2; los Digimon salvajes dejan algunos al derrotarlos.`];
     } else {
       state.masaruReports[chapter] = true;
       state.bond = Math.min(100, state.bond + 2);
       window.dsoGrantCurrency?.(10 + chapter * 2);
       window.dsoGrantMaterial?.("nano-cell", 1);
-      state.dialogueLines = [...MASARU_REPORT_LINES[chapter], "Informe enviado a DATS · +vínculo · +DigiPlatinos · Celda nano recibida."];
+      const analysis = masaruClueReady(chapter) || state.campaignBosses[chapter]
+        ? MASARU_REPORT_LINES[chapter]
+        : ["Los Fragmentos confirman que el pulso también dejó rastro en esta zona.", "Todavía falta una pista para identificar su origen; guardé esta lectura como referencia inicial para DATS."];
+      state.dialogueLines = [...analysis, "Informe enviado a DATS · +vínculo · +DigiPlatinos · Celda nano recibida."];
       saveProgress(false);
       window.dispatchEvent(new Event("dso-progress-updated"));
     }
