@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.59",
+  "version": "0.1.0-beta.60",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.60-account-startup-timeout",
+      "date": "2026-11-24",
+      "type": "estabilidad",
+      "title": "El inicio no queda esperando la cuenta",
+      "body": "Limitamos la espera de sincronización al entrar. Si la cuenta tarda en responder, el mapa y la partida local se cargan igual, y la sesión en línea queda indicada en la barra superior."
+    },
     {
       "id": "0.1.0-beta.59-world-startup-fallback",
       "date": "2026-11-24",

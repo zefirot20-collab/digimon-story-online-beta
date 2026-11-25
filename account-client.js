@@ -38,8 +38,10 @@
 
   async function load() {
     if (window.DSO_RUNTIME?.betaMode === false) return true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
     try {
-      const { user } = await request("/api/auth/me");
+      const { user } = await request("/api/auth/me", { signal: controller.signal });
       identity = user;
       const name = document.getElementById("accountName");
       if (name) {
@@ -47,14 +49,14 @@
         name.classList.toggle("owner-identity", Boolean(user.isOwner));
         name.title = user.isOwner ? "Fundador de Digimon Story Online" : "Tamer conectado";
       }
-      const { save } = await request("/api/player/save");
+      const { save } = await request("/api/player/save", { signal: controller.signal });
       replaceLocalSave(save);
       lastSaved = JSON.stringify(currentSave());
       return true;
     } catch (error) {
-      if (error.message !== "Sesión vencida.") console.error("No se pudo cargar la partida de la cuenta", error);
+      console.error("No se pudo cargar la partida de la cuenta antes del límite de conexión", error);
       return false;
-    }
+    } finally { clearTimeout(timeout); }
   }
 
   async function publishPresence(payload) {
