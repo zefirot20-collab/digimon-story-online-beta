@@ -16,7 +16,7 @@ const publicFiles = new Set([
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
   "/pvp-ui.js",
   "/account.js", "/account-client.js",
-  "/database/digimon_catalog.json", "/runtime-config.js",
+  "/database/digimon_catalog.json", "/database/digimon_evolutions.json", "/runtime-config.js",
 ]);
 const mimeTypes = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -215,7 +215,7 @@ const server = http.createServer(async (req, res) => {
   fs.readFile(filePath, (error, data) => {
     if (error) { res.writeHead(404, headers).end("Not found"); return; }
     const isHtml = path.extname(filePath) === ".html";
-    const isCatalog = allowed === "/database/digimon_catalog.json";
+    const isCatalog = allowed === "/database/digimon_catalog.json" || allowed === "/database/digimon_evolutions.json";
     const isRefreshableAsset = allowed.startsWith("/assets/world-maps/") || /\.(js|css)$/.test(allowed);
     res.writeHead(200, {
       ...headers,

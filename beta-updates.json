@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.77",
+  "version": "0.1.0-beta.78",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.78-canonical-evolution-system",
+      "date": "2026-11-25",
+      "type": "progresión del compañero",
+      "title": "Rutas de evolución Dawn/Dusk conectadas",
+      "body": "Las evoluciones estándar ahora siguen las ramas y requisitos de Digimon World: Dawn/Dusk. Consulta el porcentaje que te falta de nivel, estadísticas, vínculo y EXP; cada victoria da puntos de entrenamiento para mejorar ATQ, DEF, ESP y VEL. El mercado ofrece los Digieggs que habilitan rutas de armadura, y cada Digimon guarda su propio nivel, vínculo y entrenamiento."
+    },
     {
       "id": "0.1.0-beta.77-dats-fragment-delivery",
       "date": "2026-11-25",

@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "source": "Digimon World Dawn/Dusk numbered Digimon Gallery + reverse-engineered base data",
+  "version": 3,
+  "source": "Digimon World Dawn/Dusk numbered Digimon Gallery + reverse-engineered base data + aptitude values from the same base-data table",
   "species": [
     {
       "id": "dwds-065",
@@ -55,7 +55,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 15
     },
     {
       "id": "dwds-066",
@@ -110,7 +111,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-067",
@@ -165,7 +167,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-068",
@@ -220,7 +223,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 10
     },
     {
       "id": "dwds-069",
@@ -275,7 +279,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-070",
@@ -330,7 +335,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 10
     },
     {
       "id": "dwds-071",
@@ -385,7 +391,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 12
     },
     {
       "id": "dwds-072",
@@ -440,7 +447,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-073",
@@ -495,7 +503,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 15
     },
     {
       "id": "dwds-074",
@@ -550,7 +559,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-075",
@@ -605,7 +615,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-076",
@@ -660,7 +671,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-077",
@@ -715,7 +727,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-078",
@@ -770,7 +783,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-079",
@@ -825,7 +839,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-080",
@@ -880,7 +895,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-081",
@@ -935,7 +951,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-082",
@@ -990,7 +1007,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-083",
@@ -1045,7 +1063,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 10
     },
     {
       "id": "dwds-084",
@@ -1100,7 +1119,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 10
     },
     {
       "id": "dwds-085",
@@ -1155,7 +1175,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-086",
@@ -1210,7 +1231,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-087",
@@ -1265,7 +1287,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 11
     },
     {
       "id": "dwds-097",
@@ -1320,7 +1343,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-098",
@@ -1375,7 +1399,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-099",
@@ -1430,7 +1455,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 23
     },
     {
       "id": "dwds-100",
@@ -1485,7 +1511,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 23
     },
     {
       "id": "dwds-101",
@@ -1540,7 +1567,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 24
     },
     {
       "id": "dwds-102",
@@ -1595,7 +1623,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-103",
@@ -1650,7 +1679,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-104",
@@ -1705,7 +1735,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-105",
@@ -1760,7 +1791,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 18
     },
     {
       "id": "dwds-106",
@@ -1815,7 +1847,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-107",
@@ -1870,7 +1903,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-108",
@@ -1925,7 +1959,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-109",
@@ -1980,7 +2015,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-110",
@@ -2035,7 +2071,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-111",
@@ -2090,7 +2127,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 26
     },
     {
       "id": "dwds-112",
@@ -2145,7 +2183,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-113",
@@ -2200,7 +2239,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-114",
@@ -2255,7 +2295,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-115",
@@ -2310,7 +2351,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-116",
@@ -2365,7 +2407,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-117",
@@ -2420,7 +2463,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 27
     },
     {
       "id": "dwds-118",
@@ -2475,7 +2519,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-119",
@@ -2530,7 +2575,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-120",
@@ -2585,7 +2631,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-121",
@@ -2640,7 +2687,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 24
     },
     {
       "id": "dwds-122",
@@ -2695,7 +2743,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 27
     },
     {
       "id": "dwds-123",
@@ -2750,7 +2799,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 30
     },
     {
       "id": "dwds-124",
@@ -2805,7 +2855,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-125",
@@ -2860,7 +2911,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-126",
@@ -2915,7 +2967,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-127",
@@ -2970,7 +3023,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-128",
@@ -3025,7 +3079,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-129",
@@ -3080,7 +3135,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-130",
@@ -3135,7 +3191,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 23
     },
     {
       "id": "dwds-131",
@@ -3190,7 +3247,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-132",
@@ -3245,7 +3303,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-133",
@@ -3300,7 +3359,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-134",
@@ -3355,7 +3415,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 24
     },
     {
       "id": "dwds-135",
@@ -3410,7 +3471,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 30
     },
     {
       "id": "dwds-136",
@@ -3465,7 +3527,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 24
     },
     {
       "id": "dwds-137",
@@ -3520,7 +3583,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-138",
@@ -3575,7 +3639,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-139",
@@ -3630,7 +3695,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 24
     },
     {
       "id": "dwds-140",
@@ -3685,7 +3751,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 28
     },
     {
       "id": "dwds-141",
@@ -3740,7 +3807,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-142",
@@ -3795,7 +3863,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 21
     },
     {
       "id": "dwds-143",
@@ -3850,7 +3919,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-144",
@@ -3905,7 +3975,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-145",
@@ -3960,7 +4031,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 30
     },
     {
       "id": "dwds-146",
@@ -4015,7 +4087,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-147",
@@ -4070,7 +4143,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-148",
@@ -4125,7 +4199,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 21
     },
     {
       "id": "dwds-149",
@@ -4180,7 +4255,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-150",
@@ -4235,7 +4311,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-151",
@@ -4290,7 +4367,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 22
     },
     {
       "id": "dwds-152",
@@ -4345,7 +4423,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-153",
@@ -4400,7 +4479,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-154",
@@ -4455,7 +4535,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 25
     },
     {
       "id": "dwds-155",
@@ -4510,7 +4591,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 20
     },
     {
       "id": "dwds-156",
@@ -4565,7 +4647,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 32
     },
     {
       "id": "dwds-157",
@@ -4620,7 +4703,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 32
     },
     {
       "id": "dwds-168",
@@ -4675,7 +4759,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 43
     },
     {
       "id": "dwds-169",
@@ -4730,7 +4815,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-170",
@@ -4785,7 +4871,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 33
     },
     {
       "id": "dwds-171",
@@ -4840,7 +4927,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-172",
@@ -4895,7 +4983,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-173",
@@ -4950,7 +5039,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-174",
@@ -5005,7 +5095,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-175",
@@ -5060,7 +5151,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-176",
@@ -5115,7 +5207,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-177",
@@ -5170,7 +5263,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-178",
@@ -5225,7 +5319,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-179",
@@ -5280,7 +5375,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-180",
@@ -5335,7 +5431,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 32
     },
     {
       "id": "dwds-181",
@@ -5390,7 +5487,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 44
     },
     {
       "id": "dwds-182",
@@ -5445,7 +5543,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 44
     },
     {
       "id": "dwds-183",
@@ -5500,7 +5599,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-184",
@@ -5555,7 +5655,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-185",
@@ -5610,7 +5711,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-187",
@@ -5665,7 +5767,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 32
     },
     {
       "id": "dwds-188",
@@ -5720,7 +5823,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 49
     },
     {
       "id": "dwds-189",
@@ -5775,7 +5879,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 47
     },
     {
       "id": "dwds-190",
@@ -5830,7 +5935,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-191",
@@ -5885,7 +5991,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-192",
@@ -5940,7 +6047,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 52
     },
     {
       "id": "dwds-193",
@@ -5995,7 +6103,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 51
     },
     {
       "id": "dwds-194",
@@ -6050,7 +6159,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-195",
@@ -6105,7 +6215,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 52
     },
     {
       "id": "dwds-196",
@@ -6160,7 +6271,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 33
     },
     {
       "id": "dwds-197",
@@ -6215,7 +6327,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-198",
@@ -6270,7 +6383,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 36
     },
     {
       "id": "dwds-199",
@@ -6325,7 +6439,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-200",
@@ -6380,7 +6495,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 42
     },
     {
       "id": "dwds-201",
@@ -6435,7 +6551,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 34
     },
     {
       "id": "dwds-202",
@@ -6490,7 +6607,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 49
     },
     {
       "id": "dwds-203",
@@ -6545,7 +6663,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-204",
@@ -6600,7 +6719,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-205",
@@ -6655,7 +6775,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-206",
@@ -6710,7 +6831,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-207",
@@ -6765,7 +6887,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-208",
@@ -6820,7 +6943,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-209",
@@ -6875,7 +6999,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-210",
@@ -6930,7 +7055,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-211",
@@ -6985,7 +7111,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-212",
@@ -7040,7 +7167,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 36
     },
     {
       "id": "dwds-213",
@@ -7095,7 +7223,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-214",
@@ -7150,7 +7279,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 47
     },
     {
       "id": "dwds-215",
@@ -7205,7 +7335,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-216",
@@ -7260,7 +7391,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 44
     },
     {
       "id": "dwds-217",
@@ -7315,7 +7447,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-218",
@@ -7370,7 +7503,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-219",
@@ -7425,7 +7559,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-220",
@@ -7480,7 +7615,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 37
     },
     {
       "id": "dwds-221",
@@ -7535,7 +7671,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 43
     },
     {
       "id": "dwds-222",
@@ -7590,7 +7727,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 43
     },
     {
       "id": "dwds-223",
@@ -7645,7 +7783,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-224",
@@ -7700,7 +7839,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-225",
@@ -7755,7 +7895,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 44
     },
     {
       "id": "dwds-226",
@@ -7810,7 +7951,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 45
     },
     {
       "id": "dwds-227",
@@ -7865,7 +8007,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-228",
@@ -7920,7 +8063,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-229",
@@ -7975,7 +8119,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 34
     },
     {
       "id": "dwds-230",
@@ -8030,7 +8175,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-231",
@@ -8085,7 +8231,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 42
     },
     {
       "id": "dwds-232",
@@ -8140,7 +8287,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 42
     },
     {
       "id": "dwds-233",
@@ -8195,7 +8343,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 36
     },
     {
       "id": "dwds-234",
@@ -8250,7 +8399,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 39
     },
     {
       "id": "dwds-235",
@@ -8305,7 +8455,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-236",
@@ -8360,7 +8511,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 43
     },
     {
       "id": "dwds-237",
@@ -8415,7 +8567,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-238",
@@ -8470,7 +8623,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 45
     },
     {
       "id": "dwds-239",
@@ -8525,7 +8679,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-240",
@@ -8580,7 +8735,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-241",
@@ -8635,7 +8791,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 31
     },
     {
       "id": "dwds-242",
@@ -8690,7 +8847,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 41
     },
     {
       "id": "dwds-243",
@@ -8745,7 +8903,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 43
     },
     {
       "id": "dwds-244",
@@ -8800,7 +8959,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-245",
@@ -8855,7 +9015,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 43
     },
     {
       "id": "dwds-246",
@@ -8910,7 +9071,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 42
     },
     {
       "id": "dwds-247",
@@ -8965,7 +9127,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 36
     },
     {
       "id": "dwds-248",
@@ -9020,7 +9183,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 30
     },
     {
       "id": "dwds-249",
@@ -9075,7 +9239,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-250",
@@ -9130,7 +9295,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 39
     },
     {
       "id": "dwds-251",
@@ -9185,7 +9351,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 42
     },
     {
       "id": "dwds-252",
@@ -9240,7 +9407,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-253",
@@ -9295,7 +9463,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 44
     },
     {
       "id": "dwds-254",
@@ -9350,7 +9519,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 44
     },
     {
       "id": "dwds-255",
@@ -9405,7 +9575,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 47
     },
     {
       "id": "dwds-256",
@@ -9460,7 +9631,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 34
     },
     {
       "id": "dwds-257",
@@ -9515,7 +9687,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-258",
@@ -9570,7 +9743,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-259",
@@ -9625,7 +9799,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-260",
@@ -9680,7 +9855,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 45
     },
     {
       "id": "dwds-261",
@@ -9735,7 +9911,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 33
     },
     {
       "id": "dwds-262",
@@ -9790,7 +9967,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 32
     },
     {
       "id": "dwds-263",
@@ -9845,7 +10023,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-264",
@@ -9900,7 +10079,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-265",
@@ -9955,7 +10135,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-266",
@@ -10010,7 +10191,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 35
     },
     {
       "id": "dwds-267",
@@ -10065,7 +10247,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 40
     },
     {
       "id": "dwds-268",
@@ -10120,7 +10303,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 37
     },
     {
       "id": "dwds-269",
@@ -10175,7 +10359,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 33
     },
     {
       "id": "dwds-270",
@@ -10230,7 +10415,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-271",
@@ -10285,7 +10471,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 37
     },
     {
       "id": "dwds-272",
@@ -10340,7 +10527,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 36
     },
     {
       "id": "dwds-273",
@@ -10395,7 +10583,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 38
     },
     {
       "id": "dwds-274",
@@ -10450,7 +10639,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 34
     },
     {
       "id": "dwds-275",
@@ -10505,7 +10695,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 34
     },
     {
       "id": "dwds-276",
@@ -10560,7 +10751,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 45
     },
     {
       "id": "dwds-277",
@@ -10615,7 +10807,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 45
     },
     {
       "id": "dwds-288",
@@ -10670,7 +10863,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 54
     },
     {
       "id": "dwds-289",
@@ -10725,7 +10919,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-290",
@@ -10780,7 +10975,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-291",
@@ -10835,7 +11031,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-292",
@@ -10890,7 +11087,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 47
     },
     {
       "id": "dwds-293",
@@ -10945,7 +11143,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-294",
@@ -11000,7 +11199,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-295",
@@ -11055,7 +11255,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 52
     },
     {
       "id": "dwds-296",
@@ -11110,7 +11311,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-297",
@@ -11165,7 +11367,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 49
     },
     {
       "id": "dwds-298",
@@ -11220,7 +11423,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-299",
@@ -11275,7 +11479,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-300",
@@ -11330,7 +11535,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-301",
@@ -11385,7 +11591,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 52
     },
     {
       "id": "dwds-302",
@@ -11440,7 +11647,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-303",
@@ -11495,7 +11703,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-304",
@@ -11550,7 +11759,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 45
     },
     {
       "id": "dwds-305",
@@ -11605,7 +11815,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-306",
@@ -11660,7 +11871,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-307",
@@ -11715,7 +11927,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-308",
@@ -11770,7 +11983,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-309",
@@ -11825,7 +12039,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-310",
@@ -11880,7 +12095,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-311",
@@ -11935,7 +12151,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-312",
@@ -11990,7 +12207,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 59
     },
     {
       "id": "dwds-313",
@@ -12045,7 +12263,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-314",
@@ -12100,7 +12319,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-315",
@@ -12155,7 +12375,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-316",
@@ -12210,7 +12431,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 49
     },
     {
       "id": "dwds-317",
@@ -12265,7 +12487,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-318",
@@ -12320,7 +12543,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 56
     },
     {
       "id": "dwds-319",
@@ -12375,7 +12599,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-320",
@@ -12430,7 +12655,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-321",
@@ -12485,7 +12711,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-322",
@@ -12540,7 +12767,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-323",
@@ -12595,7 +12823,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-324",
@@ -12650,7 +12879,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-325",
@@ -12705,7 +12935,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-326",
@@ -12760,7 +12991,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-327",
@@ -12815,7 +13047,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 45
     },
     {
       "id": "dwds-328",
@@ -12870,7 +13103,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-329",
@@ -12925,7 +13159,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 63
     },
     {
       "id": "dwds-330",
@@ -12980,7 +13215,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-331",
@@ -13035,7 +13271,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-332",
@@ -13090,7 +13327,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-333",
@@ -13145,7 +13383,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-334",
@@ -13200,7 +13439,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-335",
@@ -13255,7 +13495,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-336",
@@ -13310,7 +13551,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 53
     },
     {
       "id": "dwds-337",
@@ -13365,7 +13607,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-338",
@@ -13420,7 +13663,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 51
     },
     {
       "id": "dwds-339",
@@ -13475,7 +13719,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 49
     },
     {
       "id": "dwds-340",
@@ -13530,7 +13775,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 56
     },
     {
       "id": "dwds-341",
@@ -13585,7 +13831,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 66
     },
     {
       "id": "dwds-342",
@@ -13640,7 +13887,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-343",
@@ -13695,7 +13943,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 54
     },
     {
       "id": "dwds-344",
@@ -13750,7 +13999,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 51
     },
     {
       "id": "dwds-345",
@@ -13805,7 +14055,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 53
     },
     {
       "id": "dwds-346",
@@ -13860,7 +14111,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-347",
@@ -13915,7 +14167,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 46
     },
     {
       "id": "dwds-348",
@@ -13970,7 +14223,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-349",
@@ -14025,7 +14279,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 56
     },
     {
       "id": "dwds-350",
@@ -14080,7 +14335,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-351",
@@ -14135,7 +14391,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-353",
@@ -14190,7 +14447,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 61
     },
     {
       "id": "dwds-354",
@@ -14245,7 +14503,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-355",
@@ -14300,7 +14559,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-356",
@@ -14355,7 +14615,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-357",
@@ -14410,7 +14671,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 47
     },
     {
       "id": "dwds-358",
@@ -14465,7 +14727,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 62
     },
     {
       "id": "dwds-359",
@@ -14520,7 +14783,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-360",
@@ -14575,7 +14839,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-361",
@@ -14630,7 +14895,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 54
     },
     {
       "id": "dwds-362",
@@ -14685,7 +14951,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-363",
@@ -14740,7 +15007,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-364",
@@ -14795,7 +15063,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 57
     },
     {
       "id": "dwds-365",
@@ -14850,7 +15119,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-366",
@@ -14905,7 +15175,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-367",
@@ -14960,7 +15231,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-368",
@@ -15015,7 +15287,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 54
     },
     {
       "id": "dwds-369",
@@ -15070,7 +15343,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-370",
@@ -15125,7 +15399,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 51
     },
     {
       "id": "dwds-371",
@@ -15180,7 +15455,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-372",
@@ -15235,7 +15511,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 59
     },
     {
       "id": "dwds-373",
@@ -15290,7 +15567,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-374",
@@ -15345,7 +15623,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-375",
@@ -15400,7 +15679,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-376",
@@ -15455,7 +15735,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 52
     },
     {
       "id": "dwds-377",
@@ -15510,7 +15791,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-378",
@@ -15565,7 +15847,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-379",
@@ -15620,7 +15903,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-380",
@@ -15675,7 +15959,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-381",
@@ -15730,7 +16015,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-382",
@@ -15785,7 +16071,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 60
     },
     {
       "id": "dwds-383",
@@ -15840,7 +16127,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 50
     },
     {
       "id": "dwds-384",
@@ -15895,7 +16183,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-385",
@@ -15950,7 +16239,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-386",
@@ -16005,7 +16295,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 63
     },
     {
       "id": "dwds-387",
@@ -16060,7 +16351,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 58
     },
     {
       "id": "dwds-388",
@@ -16115,7 +16407,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 53
     },
     {
       "id": "dwds-389",
@@ -16170,7 +16463,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 55
     },
     {
       "id": "dwds-390",
@@ -16225,7 +16519,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 48
     },
     {
       "id": "dwds-391",
@@ -16280,7 +16575,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 62
     },
     {
       "id": "dwds-392",
@@ -16335,7 +16631,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 62
     },
     {
       "id": "dwds-401",
@@ -16390,7 +16687,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 69
     },
     {
       "id": "dwds-402",
@@ -16445,7 +16743,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-403",
@@ -16500,7 +16799,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-404",
@@ -16555,7 +16855,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 68
     },
     {
       "id": "dwds-405",
@@ -16610,7 +16911,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-406",
@@ -16665,7 +16967,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-407",
@@ -16720,7 +17023,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-408",
@@ -16775,7 +17079,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-409",
@@ -16830,7 +17135,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-410",
@@ -16885,7 +17191,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-411",
@@ -16940,7 +17247,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-412",
@@ -16995,7 +17303,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 72
     },
     {
       "id": "dwds-413",
@@ -17050,7 +17359,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 72
     },
     {
       "id": "dwds-414",
@@ -17105,7 +17415,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-415",
@@ -17160,7 +17471,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-416",
@@ -17215,7 +17527,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-417",
@@ -17270,7 +17583,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-418",
@@ -17325,7 +17639,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-419",
@@ -17380,7 +17695,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-420",
@@ -17435,7 +17751,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-421",
@@ -17490,7 +17807,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-422",
@@ -17545,7 +17863,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-423",
@@ -17600,7 +17919,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 78
     },
     {
       "id": "dwds-424",
@@ -17655,7 +17975,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-425",
@@ -17710,7 +18031,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-426",
@@ -17765,7 +18087,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-427",
@@ -17820,7 +18143,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-428",
@@ -17875,7 +18199,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 73
     },
     {
       "id": "dwds-429",
@@ -17930,7 +18255,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 73
     },
     {
       "id": "dwds-430",
@@ -17985,7 +18311,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-431",
@@ -18040,7 +18367,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 78
     },
     {
       "id": "dwds-432",
@@ -18095,7 +18423,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 65
     },
     {
       "id": "dwds-433",
@@ -18150,7 +18479,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 68
     },
     {
       "id": "dwds-434",
@@ -18205,7 +18535,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 68
     },
     {
       "id": "dwds-435",
@@ -18260,7 +18591,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-436",
@@ -18315,7 +18647,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-437",
@@ -18370,7 +18703,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 73
     },
     {
       "id": "dwds-438",
@@ -18425,7 +18759,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 71
     },
     {
       "id": "dwds-439",
@@ -18480,7 +18815,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 67
     },
     {
       "id": "dwds-440",
@@ -18535,7 +18871,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-441",
@@ -18590,7 +18927,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 74
     },
     {
       "id": "dwds-442",
@@ -18645,7 +18983,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 73
     },
     {
       "id": "dwds-443",
@@ -18700,7 +19039,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 67
     },
     {
       "id": "dwds-444",
@@ -18755,7 +19095,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 67
     },
     {
       "id": "dwds-445",
@@ -18810,7 +19151,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 71
     },
     {
       "id": "dwds-446",
@@ -18865,7 +19207,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 65
     },
     {
       "id": "dwds-447",
@@ -18920,7 +19263,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 67
     },
     {
       "id": "dwds-448",
@@ -18975,7 +19319,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 66
     },
     {
       "id": "dwds-449",
@@ -19030,7 +19375,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 67
     },
     {
       "id": "dwds-450",
@@ -19085,7 +19431,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-451",
@@ -19140,7 +19487,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-452",
@@ -19195,7 +19543,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-453",
@@ -19250,7 +19599,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-454",
@@ -19305,7 +19655,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-455",
@@ -19360,7 +19711,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 69
     },
     {
       "id": "dwds-456",
@@ -19415,7 +19767,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 78
     },
     {
       "id": "dwds-457",
@@ -19470,7 +19823,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-458",
@@ -19525,7 +19879,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-459",
@@ -19580,7 +19935,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-460",
@@ -19635,7 +19991,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 68
     },
     {
       "id": "dwds-461",
@@ -19690,7 +20047,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-462",
@@ -19745,7 +20103,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-463",
@@ -19800,7 +20159,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 73
     },
     {
       "id": "dwds-464",
@@ -19855,7 +20215,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-465",
@@ -19910,7 +20271,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 72
     },
     {
       "id": "dwds-466",
@@ -19965,7 +20327,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 72
     },
     {
       "id": "dwds-467",
@@ -20020,7 +20383,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-468",
@@ -20075,7 +20439,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 68
     },
     {
       "id": "dwds-469",
@@ -20130,7 +20495,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 73
     },
     {
       "id": "dwds-470",
@@ -20185,7 +20551,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-471",
@@ -20240,7 +20607,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-472",
@@ -20295,7 +20663,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-473",
@@ -20350,7 +20719,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-474",
@@ -20405,7 +20775,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 88
     },
     {
       "id": "dwds-475",
@@ -20460,7 +20831,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-476",
@@ -20515,7 +20887,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-477",
@@ -20570,7 +20943,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-478",
@@ -20625,7 +20999,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-479",
@@ -20680,7 +21055,8 @@
           "element": "Agua",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 75
     },
     {
       "id": "dwds-480",
@@ -20735,7 +21111,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 70
     },
     {
       "id": "dwds-481",
@@ -20790,7 +21167,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 68
     },
     {
       "id": "dwds-482",
@@ -20845,7 +21223,8 @@
           "element": "Acero",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 68
     },
     {
       "id": "dwds-483",
@@ -20900,7 +21279,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-484",
@@ -20955,7 +21335,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-485",
@@ -21010,7 +21391,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-486",
@@ -21065,7 +21447,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 82
     },
     {
       "id": "dwds-487",
@@ -21120,7 +21503,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 82
     },
     {
       "id": "dwds-488",
@@ -21175,7 +21559,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-489",
@@ -21230,7 +21615,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-490",
@@ -21285,7 +21671,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-491",
@@ -21340,7 +21727,8 @@
           "element": "Viento",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-492",
@@ -21395,7 +21783,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 74
     },
     {
       "id": "dwds-493",
@@ -21450,7 +21839,8 @@
           "element": "Fuego",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 82
     },
     {
       "id": "dwds-494",
@@ -21505,7 +21895,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 82
     },
     {
       "id": "dwds-495",
@@ -21560,7 +21951,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 99
     },
     {
       "id": "dwds-496",
@@ -21615,7 +22007,8 @@
           "element": "Planta",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-497",
@@ -21670,7 +22063,8 @@
           "element": "Oscuridad",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 80
     },
     {
       "id": "dwds-498",
@@ -21725,7 +22119,8 @@
           "element": "Tierra",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     },
     {
       "id": "dwds-499",
@@ -21780,7 +22175,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 85
     },
     {
       "id": "dwds-500",
@@ -21835,7 +22231,8 @@
           "element": "Luz",
           "role": "learned"
         }
-      ]
+      ],
+      "aptitude": 77
     }
   ],
   "unparsedRows": []

@@ -15,7 +15,7 @@ Este documento fija la primera arquitectura de progresión para que el prototipo
 - El primer compañero queda registrado como inicial. Las zonas generan encuentros con especies y afinidades elementales de la zona.
 - Ganar contra una especie añade 50% a su escaneo. Al llegar al 100%, el jugador recibe un Digiegg de esa especie; si la mochila está llena, va al almacén.
 - Eclosionar el huevo registra esa especie en la colección y habilita su sprite con nombre en el selector de compañero. El huevo usa el arte recortado de la hoja facilitada.
-- Los ataques del selector salen de la lista propia de cada especie. Sus nombres, estadísticas y resistencias vienen del catálogo Dawn/Dusk; tipos elementales de ataques se asignan por palabras del nombre o heredan el elemento de familia, así que falta validación contra la tabla binaria de movimientos antes de tratar esos tipos como canon. La etapa evolutiva queda sin marcar hasta verificar el campo binario correcto.
+- Los ataques del selector salen de la lista propia de cada especie. Sus nombres, estadísticas, aptitud y resistencias vienen del catálogo Dawn/Dusk; tipos elementales de ataques se asignan por palabras del nombre o heredan el elemento de familia, así que falta validación contra la tabla binaria de movimientos antes de tratar esos tipos como canon.
 - El registro contiene 359 especies nombradas de 397 espacios de la galería Dawn/Dusk. Los 38 IDs marcados `Undecided` siguen fuera del roster, sin nombres inventados. Los índices de sprites de otros juegos aún no están asociados a especies.
 
 ### Decisiones tomadas de las referencias
@@ -26,7 +26,7 @@ Tomamos tres patrones útiles: categorías dedicadas de materiales y acciones po
 
 La fusión es irreversible y debe ser una transacción validada. Flujo previsto: seleccionar dos miembros del roster → resolver receta exacta y requisitos → previsualizar especie, etapa, atributo, habilidad heredada y coste → confirmar → consumir ambos insumos y costes de forma atómica → registrar el resultado y el historial.
 
-El catálogo extraído de ROM contiene imágenes/animaciones de varios juegos; el catálogo de datos Dawn/Dusk ya registra especies, estadísticas, resistencias y técnicas. Aún no hay etapas evolutivas validadas, recetas Jogress verificadas ni asociaciones fiables de especies para las otras ROM, así que la pantalla no declara compatibilidad ni consume recursos.
+El catálogo Dawn/Dusk registra especies, estadísticas, aptitud, resistencias y técnicas. Las etapas y rutas estándar/de armadura se conectaron a las tablas de Dawn/Dusk; Jogress/DNA y las asociaciones de especies de otras ROM siguen pendientes de validación.
 
 Esquema objetivo de receta:
 
@@ -62,22 +62,12 @@ La crónica del prototipo conecta siete zonas explorables con una trama original
 
 Cada encargo declara `questId`, NPC inicial y de cierre, prerequisitos, pasos, región, condición de encuentro/jefe, recompensas y texto por estado. Los jefes se definen por ID de encuentro y estado persistente, no por una personalidad aleatoria. Los consumibles declaran fase de uso, objetivo, efecto, coste de turno y reglas de acumulación. Las recompensas deben ser idempotentes para evitar entregas duplicadas al reconectar.
 
-La dirección de la evolución combina los sistemas del documento base: **Dominio evolutivo** (nivel, entrenamiento y ramas), **Afinidad** (vínculo ganado en combate y misiones), **Investigación de datos** (materiales y escaneos) y evolución/Jogress como hitos de historia. Propuesta de coste para revisar con balance:
-
-| Hito | Requisitos iniciales propuestos |
-| --- | --- |
-| Campeón | Digimon nivel 5, vínculo 50, Tamer nivel 3, Capítulo 2 y 5 Fragmentos de datos |
-| Definitivo | Digimon nivel 20, vínculo 70, Tamer nivel 10, Capítulo 3, 10 Fragmentos y 3 Chips Kernel |
-| Mega | Digimon nivel 40, vínculo 90, Tamer nivel 20, Capítulo 4 y un Núcleo Mega de misión |
-| Jogress | Dos Digimon del roster, receta exacta validada, vínculo 60 de cada uno, Capítulo 3 y Núcleo Jogress; forma temporal cooperativa, sin destruir los originales |
-
-Son umbrales de diseño de este proyecto, no reglas canónicas de las ROM. La pantalla muestra cada condición cumplida o pendiente. El prototipo registra vínculo (+12 por victoria) y etapa de campaña, pero aún no cambia la especie: faltan roster real, registro canónico de especies, selección de ramas y datos gráficos de las formas evolucionadas. La portada narrativa se compone con el escenario y sprite compañero disponible; una ilustración original pintada del Tamer requiere producirse como asset aparte.
+La evolución estándar ya consulta 624 rutas y sus requisitos de la tabla Dawn/Dusk. Las 16 rutas de armadura consumen el Digiegg correspondiente y muestran nivel, estadísticas, vínculo y EXP que falten. La interfaz muestra porcentajes hacia cada requisito; cada victoria añade EXP de familia/especie y puntos para asignar a estadísticas. La asignación actual prepara el futuro gimnasio de Digimon. Los umbrales de ruta vienen del juego; la frecuencia de EXP, la asignación de puntos y los precios de DigiPlatino son ajustes de esta beta. Jogress/DNA se mantiene en pausa hasta tener recetas y consumo atómicos validados.
 
 ## Siguiente tramo
 
-1. Completar la relación especie↔sprite para cada banco y ROM restante.
-2. Traducir y validar los 359 nombres, etapas, técnicas y tipos elementales con datos ROM y fuentes por juego.
-3. Crear instancias persistentes de Digimon con nivel, estadísticas, vínculo, técnicas aprendidas, evolución y estado de equipo.
-4. Cargar recetas Jogress con fuentes verificables y validar duplicados y requisitos.
-5. Añadir equipo real, presets y estadísticas derivadas, separando equipo personal de colección.
-6. Mover inventario, roster y transacciones a autoridad del servidor antes de comercio, intercambio o economía compartida.
+1. Darle al compañero progreso persistente de EXP, puntos de estadísticas e historial de evoluciones por especie.
+2. Construir el gimnasio para asignar, reajustar y previsualizar atributos y porcentajes.
+3. Integrar Jogress/DNA y huevos de armadura desde tablas ROM completas, con transacciones seguras.
+4. Completar la relación especie↔sprite para cada banco y ROM restante.
+5. Trasladar inventario, roster y transacciones a autoridad del servidor para compartirlos entre testers.

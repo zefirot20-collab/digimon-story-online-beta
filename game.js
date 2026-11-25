@@ -249,6 +249,12 @@ const state = {
   endingSeen: false,
   partnerLevel: 1,
   bond: 0,
+  evolutionFamilyExp: {},
+  evolutionSpeciesExp: {},
+  evolutionTraining: { atk: 0, def: 0, spi: 0, spd: 0 },
+  evolutionTrainingPoints: 0,
+  evolutionHistory: [],
+  digimonProgress: {},
 };
 const IS_BETA_MODE = window.DSO_RUNTIME?.betaMode !== false;
 if (!IS_BETA_MODE) window.dsoState = state;
@@ -437,8 +443,10 @@ function techniqueCost(move, index) {
 }
 
 function techniquePower(move, index) {
-  const attack = state.partnerStats?.atk || 40;
-  return 17 + Math.round(attack * .12) + index * 2 + (move?.role === "signature" ? 6 : 0);
+  const physical = state.partnerStats?.atk || 40;
+  const spirit = state.partnerStats?.spi || 40;
+  const powerStat = Math.round(physical * .65 + spirit * .35);
+  return 17 + Math.round(powerStat * .12) + index * 2 + (move?.role === "signature" ? 6 : 0);
 }
 
 function enemyTechniquePower(move, index, species) {
@@ -569,7 +577,12 @@ function semanticAnimation(id, kind) {
 function setPartner(id) {
   const sprite = sprites.find((item) => item.id === id);
   if (!isRosterAvailable(sprite)) return;
+  const nextSpecies = digimonRecord(sprite);
+  const nextSpeciesId = nextSpecies?.id || "";
+  const currentSpeciesId = digimonRecord(spriteById.get(state.partnerId))?.id || "";
+  if (currentSpeciesId && currentSpeciesId !== nextSpeciesId) saveEvolutionProfile(currentSpeciesId);
   state.partnerId = id;
+  if (nextSpeciesId) activateEvolutionProfile(nextSpeciesId);
   try { localStorage.setItem("dso-partner-sprite", id); } catch (_) {}
   const label = spriteLabel(sprite);
   $("partnerName").textContent = digimonDisplayName(sprite);
@@ -582,7 +595,12 @@ function setPartner(id) {
   if (!species) state.skillElement = state.partnerAttackElement;
   const baseStats = species?.stats || { atk: 42, def: 38, spd: 46 };
   const gear = window.dsoGetEquipmentBonuses?.() || {};
-  state.partnerStats = { atk: baseStats.atk + (gear.atk || 0), def: baseStats.def + (gear.def || 0), spd: baseStats.spd + (gear.spd || 0) };
+  state.partnerStats = {
+    atk: Math.round(baseStats.atk * (1 + state.evolutionTraining.atk / 100)) + (gear.atk || 0),
+    def: Math.round(baseStats.def * (1 + state.evolutionTraining.def / 100)) + (gear.def || 0),
+    spi: Math.round(baseStats.spi * (1 + state.evolutionTraining.spi / 100)) + (gear.spi || 0),
+    spd: Math.round(baseStats.spd * (1 + state.evolutionTraining.spd / 100)) + (gear.spd || 0),
+  };
   state.skillMoveIndex = 0;
   if (species) {
   }
@@ -593,9 +611,44 @@ function setPartner(id) {
   window.activateSprite?.($("partnerPreview"), id, semanticAnimation(id, "idle"));
   window.activateSprite?.($("battlePartnerSprite"), id, semanticAnimation(id, "idle"));
   resetPartnerTrail();
+  updateProgressUI();
+  saveProgress(false);
 }
 
 window.addEventListener("dso-equipment-updated", () => setPartner(state.partnerId));
+
+function saveEvolutionProfile(speciesId = digimonRecord(spriteById.get(state.partnerId))?.id) {
+  if (!speciesId) return;
+  state.digimonProgress[speciesId] = {
+    level: state.partnerLevel,
+    bond: state.bond,
+    familyExp: { ...state.evolutionFamilyExp },
+    speciesExp: Number(state.evolutionSpeciesExp[speciesId]) || 0,
+    training: { ...state.evolutionTraining },
+    trainingPoints: state.evolutionTrainingPoints,
+  };
+}
+
+function activateEvolutionProfile(speciesId) {
+  let profile = state.digimonProgress[speciesId];
+  if (!profile) {
+    profile = Object.keys(state.digimonProgress).length ? {
+      level: 1, bond: 0, familyExp: {}, speciesExp: 0,
+      training: { atk: 0, def: 0, spi: 0, spd: 0 }, trainingPoints: 0,
+    } : {
+      level: state.partnerLevel, bond: state.bond, familyExp: { ...state.evolutionFamilyExp },
+      speciesExp: Number(state.evolutionSpeciesExp[speciesId]) || 0,
+      training: { ...state.evolutionTraining }, trainingPoints: state.evolutionTrainingPoints,
+    };
+    state.digimonProgress[speciesId] = profile;
+  }
+  state.partnerLevel = Math.max(1, Number(profile.level) || 1);
+  state.bond = Math.max(0, Math.min(100, Number(profile.bond) || 0));
+  state.evolutionFamilyExp = profile.familyExp && typeof profile.familyExp === "object" ? { ...profile.familyExp } : {};
+  state.evolutionSpeciesExp = { ...state.evolutionSpeciesExp, [speciesId]: Math.max(0, Number(profile.speciesExp) || 0) };
+  state.evolutionTraining = Object.fromEntries(["atk", "def", "spi", "spd"].map((key) => [key, Math.max(0, Math.min(200, Number(profile.training?.[key]) || 0))]));
+  state.evolutionTrainingPoints = Math.max(0, Math.min(999, Number(profile.trainingPoints) || 0));
+}
 
 function chooseRegionEnemy() {
   // Kept as a compatibility hook: the active enemy now comes from a visible
@@ -619,6 +672,12 @@ function loadProgress() {
       state.player.xp = Math.max(0, Number(data.xp) || 0);
       state.partnerLevel = Math.max(1, Number(data.partnerLevel) || 1);
       state.bond = Math.max(0, Math.min(100, Number(data.bond) || 0));
+      state.evolutionFamilyExp = data.evolutionFamilyExp && typeof data.evolutionFamilyExp === "object" ? data.evolutionFamilyExp : {};
+      state.evolutionSpeciesExp = data.evolutionSpeciesExp && typeof data.evolutionSpeciesExp === "object" ? data.evolutionSpeciesExp : {};
+      state.evolutionTraining = Object.fromEntries(["atk", "def", "spi", "spd"].map((key) => [key, Math.max(0, Math.min(200, Number(data.evolutionTraining?.[key]) || 0))]));
+      state.evolutionTrainingPoints = Math.max(0, Math.min(999, Number(data.evolutionTrainingPoints) || 0));
+      state.evolutionHistory = Array.isArray(data.evolutionHistory) ? data.evolutionHistory.slice(-100) : [];
+      state.digimonProgress = data.digimonProgress && typeof data.digimonProgress === "object" ? data.digimonProgress : {};
       const savedPartnerHp = Number(data.partnerHp);
       state.partnerHp = Math.max(0, Math.min(100, Number.isFinite(savedPartnerHp) ? savedPartnerHp : 100));
       state.regionIndex = Math.min(regions.length - 1, Math.max(0, data.regionIndex || 0));
@@ -749,6 +808,7 @@ function updatePartnerFollow(dt) {
 }
 
 function saveProgress(showToast = true) {
+  saveEvolutionProfile();
   try { localStorage.setItem("dso-prototype-v2", JSON.stringify({
     name: state.player.name,
     lookId: state.player.lookId,
@@ -759,6 +819,12 @@ function saveProgress(showToast = true) {
     xp: state.player.xp,
     partnerLevel: state.partnerLevel,
     bond: state.bond,
+    evolutionFamilyExp: state.evolutionFamilyExp,
+    evolutionSpeciesExp: state.evolutionSpeciesExp,
+    evolutionTraining: state.evolutionTraining,
+    evolutionTrainingPoints: state.evolutionTrainingPoints,
+    evolutionHistory: state.evolutionHistory,
+    digimonProgress: state.digimonProgress,
     partnerHp: state.partnerHp,
     regionIndex: state.regionIndex,
     defeated: state.defeated,
@@ -881,6 +947,10 @@ window.dsoProgressSnapshot = () => ({
   partnerLevel: state.partnerLevel,
   bond: state.bond,
   partnerSpeciesId: digimonRecord(sprites.find((item) => item.id === state.partnerId))?.id || "",
+  partnerStats: { ...(state.partnerStats || {}) },
+  evolutionTrainingPoints: state.evolutionTrainingPoints,
+  evolutionFamilyExp: { ...state.evolutionFamilyExp },
+  evolutionSpeciesExp: { ...state.evolutionSpeciesExp },
   defeated: [...state.defeated],
   storyClues: [...state.storyClues],
   fieldFavors: state.fieldFavors.map((favor) => favor ? { ...favor } : null),
@@ -905,39 +975,101 @@ window.dsoChooseEnding = (choice) => {
 };
 window.dsoMarkEndingSeen = () => { state.endingSeen = true; saveProgress(false); };
 
-const EVOLUTION_LINES = {
-  Chicchimon: ["Penguinmon", "Muchomon"], Penguinmon: ["Ikkakumon", "Dolphmon"], Muchomon: ["Akatorimon"],
+const EVOLUTION_DATA = window.DSO_EVOLUTION_DATA || { standardRoutes: [], armorRoutes: [], stageById: {} };
+const EVOLUTION_STAT_LABELS = { atk: "ATQ", def: "DEF", spi: "ESP", spd: "VEL" };
+const EVOLUTION_FAMILY_LABELS = { DRAGON: "Dragón", BEAST: "Bestia", AQUAN: "Acuática", BIRD: "Ave", INSECTPLANT: "Insecto/Planta", MACHINE: "Máquina", DARK: "Oscuridad", HOLY: "Sagrada" };
+const EVOLUTION_CONDITION_LABELS = {
+  LEVEL: "Nivel", "ATK STAT": "ATQ", "DEF STAT": "DEF", "SPIRIT STAT": "ESP", "SPEED STAT": "VEL",
+  "APTITUDE STAT": "Aptitud", "FRIENDSHIP % STAT": "Vínculo", "SPECIES EXP": "EXP de especie",
+  "BEFRIENDED DIGIMON ID": "Compañero registrado", "DIGIMON ID IN PARTY": "Digimon en el roster",
 };
-const EVOLUTION_DEPTH = { Penguinmon: 1, Muchomon: 1, Ikkakumon: 2, Dolphmon: 2, Akatorimon: 2 };
+function evolutionRequirement(condition, currentSpecies) {
+  const value = Number(condition.value) || 0;
+  if (condition.type === "LEVEL") return { label: `Nivel ${value}`, current: state.partnerLevel, target: value, met: state.partnerLevel >= value };
+  if (["ATK STAT", "DEF STAT", "SPIRIT STAT", "SPEED STAT"].includes(condition.type)) {
+    const stat = { "ATK STAT": "atk", "DEF STAT": "def", "SPIRIT STAT": "spi", "SPEED STAT": "spd" }[condition.type];
+    const current = state.partnerStats?.[stat] || 0;
+    return { label: `${EVOLUTION_CONDITION_LABELS[condition.type]} ${value}`, current, target: value, met: current >= value };
+  }
+  if (condition.type === "APTITUDE STAT") {
+    const current = currentSpecies?.aptitude || 0;
+    return { label: `Aptitud ${value}`, current, target: value, met: current >= value };
+  }
+  if (condition.type === "FRIENDSHIP % STAT") return { label: `Vínculo ${value}%`, current: state.bond, target: value, met: state.bond >= value };
+  if (condition.type.endsWith(" EXP") && condition.type !== "SPECIES EXP") {
+    const family = condition.type.replace(/ EXP$/, "");
+    const current = Number(state.evolutionFamilyExp[family]) || 0;
+    return { label: `EXP ${EVOLUTION_FAMILY_LABELS[family] || family} ${value}`, current, target: value, met: current >= value };
+  }
+  if (condition.type === "SPECIES EXP") {
+    const current = Number(state.evolutionSpeciesExp[currentSpecies?.id]) || 0;
+    return { label: `EXP de especie ${value}`, current, target: value, met: current >= value };
+  }
+  if (["BEFRIENDED DIGIMON ID", "DIGIMON ID IN PARTY"].includes(condition.type)) {
+    const requiredId = `dwds-${String(value).padStart(3, "0")}`;
+    const required = [...(window.digimonCatalog?.values?.() || [])].find((entry) => entry.id === requiredId);
+    const met = Boolean(required && window.dsoIsSpeciesOwned?.(requiredId));
+    return { label: `${EVOLUTION_CONDITION_LABELS[condition.type]}: ${required?.name || `#${value}`}`, current: met ? 1 : 0, target: 1, met };
+  }
+  if (condition.type === "HAS ITEM ID") {
+    const itemId = `rom-evolution-item-${value}`;
+    const current = window.dsoGetItemAmount?.(itemId) || 0;
+    return { label: `Objeto de evolución ${value}`, current, target: 1, met: current > 0, itemId };
+  }
+  return { label: `${condition.type} ${value} · requisito no disponible`, current: 0, target: value, met: false, unsupported: true };
+}
 window.dsoEvolutionSnapshot = () => {
   const species = digimonRecord(sprites.find((item) => item.id === state.partnerId));
-  const names = EVOLUTION_LINES[species?.name] || [];
-  const options = names.map((name) => {
-    const target = [...(window.digimonCatalog?.values?.() || [])].find((item) => item.name === name);
-    const spriteId = target && sprites.find((item) => hasCombatClips(item)
-      && item.id.startsWith("digimon_world_dawn_battle_") && item.sourceIndex === target.sourceIndex)?.id;
-    const depth = EVOLUTION_DEPTH[name] || 1;
-    const chapter = Math.min(depth - 1, regions.length - 1);
-    const reqs = [
-      { label: `Nivel de compañero ${depth === 1 ? 3 : 6}`, met: state.partnerLevel >= (depth === 1 ? 3 : 6) },
-      { label: `Vínculo ${depth === 1 ? 10 : 25}`, met: state.bond >= (depth === 1 ? 10 : 25) },
-      { label: `Pista del capítulo ${String(chapter + 1).padStart(2, "0")}`, met: Boolean(state.storyClues[chapter]) },
-      { label: `Señal del capítulo ${String(chapter + 1).padStart(2, "0")} estabilizada`, met: Boolean(state.defeated[chapter]) },
-      { label: `${depth === 1 ? 2 : 4} Fragmentos de datos`, met: (window.dsoGetItemAmount?.("data-shard") || 0) >= (depth === 1 ? 2 : 4) },
-      ...(depth > 1 ? [{ label: "1 Chip de Kernel", met: (window.dsoGetItemAmount?.("kernel-chip") || 0) >= 1 }] : []),
-    ];
-    return { name, speciesId: target?.id, spriteId, reqs, ready: reqs.every((r) => r.met) && Boolean(spriteId) };
+  const routes = [...EVOLUTION_DATA.standardRoutes, ...EVOLUTION_DATA.armorRoutes].filter((route) => route.from === species?.id);
+  const options = routes.map((route) => {
+    const target = [...(window.digimonCatalog?.values?.() || [])].find((item) => item.id === route.to);
+    const sprite = target && sprites.find((item) => hasCombatClips(item) && item.sourceIndex === target.sourceIndex);
+    const reqs = (route.conditions || []).map((condition) => evolutionRequirement(condition, species));
+    if (route.itemId) {
+      const item = EVOLUTION_DATA.armorItems.find((entry) => entry.itemId === route.itemId);
+      const itemId = item?.id || `armor-egg-${route.itemId}`;
+      const amount = window.dsoGetItemAmount?.(itemId) || 0;
+      reqs.unshift({ label: `${item?.name || "Digiegg de armadura"} ×1`, current: amount, target: 1, met: amount > 0, itemId });
+    }
+    return {
+      routeId: route.id, type: route.itemId ? "armor" : "standard", name: target?.name || route.to,
+      speciesId: route.to, spriteId: sprite?.id, fromStage: route.fromStage, toStage: route.toStage,
+      reqs, ready: reqs.every((requirement) => requirement.met) && Boolean(sprite),
+    };
   });
-  return { current: species?.name || "Compañero", options };
+  return {
+    current: species?.name || "Compañero", stage: EVOLUTION_DATA.stageById?.[species?.sourceId] || "—", options,
+    trainingPoints: state.evolutionTrainingPoints, stats: { ...state.partnerStats }, training: { ...state.evolutionTraining },
+    familyExp: { ...state.evolutionFamilyExp }, speciesExp: Number(state.evolutionSpeciesExp[species?.id]) || 0,
+  };
 };
-window.dsoEvolvePartner = (speciesId) => {
-  const option = window.dsoEvolutionSnapshot().options.find((item) => item.speciesId === speciesId);
-  if (!option?.ready || !window.dsoConsumeMaterials?.({ "data-shard": (EVOLUTION_DEPTH[option.name] || 1) === 1 ? 2 : 4,
-    ...(EVOLUTION_DEPTH[option.name] > 1 ? { "kernel-chip": 1 } : {}) })) return false;
+window.dsoAllocateEvolutionStat = (stat) => {
+  if (!(stat in EVOLUTION_STAT_LABELS) || state.evolutionTrainingPoints < 1 || state.evolutionTraining[stat] >= 200) return false;
+  state.evolutionTraining[stat] = Math.min(200, state.evolutionTraining[stat] + 1);
+  state.evolutionTrainingPoints -= 1;
+  setPartner(state.partnerId); updateProgressUI(); saveProgress(false);
+  window.dispatchEvent(new Event("dso-progress-updated"));
+  return true;
+};
+window.dsoEvolvePartner = (routeId) => {
+  const option = window.dsoEvolutionSnapshot().options.find((item) => item.routeId === routeId);
+  if (!option?.ready) return false;
   const sprite = sprites.find((item) => item.id === option.spriteId);
-  if (!sprite || !window.dsoGrantEvolutionSpecies?.(speciesId)) return false;
+  const itemCost = option.reqs.find((requirement) => requirement.itemId)?.itemId;
+  if (!sprite || (itemCost && !window.dsoConsumeMaterials?.({ [itemCost]: 1 }))) return false;
+  const oldSpeciesId = window.dsoProgressSnapshot().partnerSpeciesId;
+  const oldSpecies = window.dsoEvolutionSnapshot().current;
+  saveEvolutionProfile(oldSpeciesId);
+  const activeProfile = state.digimonProgress[oldSpeciesId];
+  if (activeProfile) state.digimonProgress[option.speciesId] = {
+    ...activeProfile, familyExp: { ...activeProfile.familyExp }, training: { ...activeProfile.training }, speciesExp: 0,
+  };
+  if (!window.dsoGrantEvolutionSpecies?.(option.speciesId)) return false;
+  state.evolutionHistory.push({ from: oldSpecies, to: option.name, route: option.type, at: Date.now() });
+  state.evolutionHistory = state.evolutionHistory.slice(-100);
   setPartner(sprite.id);
   updateProgressUI(); saveProgress(false);
+  window.dispatchEvent(new Event("dso-progress-updated"));
   showToastMessage(`${option.name} · ¡Digievolución completada!`);
   return true;
 };
@@ -3476,6 +3608,10 @@ function closeCombat(victory, force = false) {
       : "El Digimon se retiró. Sigue explorando: solo el guardián de la brecha puede cerrar este episodio.";
     $("worldStatus").textContent = defeatedBoss ? "BRECHA ESTABILIZADA" : "SEÑAL ACTIVA";
     const wildSpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
+    const partnerSpecies = digimonRecord(sprites.find((item) => item.id === state.partnerId));
+    if (wildSpecies?.family) state.evolutionFamilyExp[wildSpecies.family] = (Number(state.evolutionFamilyExp[wildSpecies.family]) || 0) + 50;
+    if (partnerSpecies?.id) state.evolutionSpeciesExp[partnerSpecies.id] = (Number(state.evolutionSpeciesExp[partnerSpecies.id]) || 0) + 50;
+    state.evolutionTrainingPoints = Math.min(999, state.evolutionTrainingPoints + 2);
     const scanMessage = wildSpecies ? window.dsoAwardDigimonScan?.(wildSpecies) : "";
     window.dsoGrantMaterial?.("data-shard", 2);
     if (!defeatedBoss && state.regionIndex === 0) window.dsoGrantMaterial?.("signal-residue", 1);
@@ -3486,6 +3622,7 @@ function closeCombat(victory, force = false) {
     ensureWorldDigimon();
     updateMissionUI();
     saveProgress(false);
+    window.dispatchEvent(new Event("dso-progress-updated"));
   } else {
     updateProgressUI();
     updateMissionUI();
@@ -3582,7 +3719,8 @@ async function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   state.combatBusy = true;
   setCombatActions(true);
   state.energy = skill ? state.energy - cost : Math.min(3, state.energy + 1);
-  const critical = Math.random() < (0.08 + Math.min(0.08, state.partnerLevel * .01));
+  const criticalChance = Math.min(.32, .06 + Math.min(.1, state.partnerLevel * .004) + Math.min(.1, (state.partnerStats?.spd || 40) * .0004));
+  const critical = Math.random() < criticalChance;
   const attackPower = state.partnerStats?.atk || 40;
   const moveName = chosenMove?.name || "Ataque básico";
   if (chosenMove) {

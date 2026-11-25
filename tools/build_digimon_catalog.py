@@ -174,6 +174,7 @@ def main() -> None:
             "sourceIndex": gallery_index, "game": ["digimon_world_dawn", "digimon_world_dusk"],
             "family": row["SPECIES"], "element": element,
             "stats": {key.lower(): int(row[key]) for key in ("HP", "MP", "ATK", "DEF", "SPI", "SPD")},
+            "aptitude": int(row["APT"]),
             "resistances": resists,
             "weakElement": ordered[0][0] if ordered else "Nulo",
             "resistElement": ordered[-1][0] if ordered else element,

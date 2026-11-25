@@ -15,8 +15,9 @@
     { id: "signal-residue", name: "Residuo de señal", category: "material", icon: "⌁", iconSrc: "assets/items/signal-residue.png", rarity: "inusual", qty: 0, desc: "Rastro de la transmisión anómala de Pradera de Datos. Iris necesita 3.", action: "DETALLES" },
     { id: "data-stabilizer", name: "Estabilizador de señal", category: "quest", icon: "◇", iconSrc: "assets/items/data-stabilizer.png", rarity: "épico", qty: 0, desc: "Actívalo en Pradera de Datos para hacer visible al Guardián de la Brecha.", action: "USAR" },
     { id: "breach-core", name: "Núcleo de la brecha", category: "quest", icon: "✦", iconSrc: "assets/items/breach-core.png", rarity: "legendario", qty: 0, desc: "Núcleo estabilizado del guardián. Prueba que la transmisión tenía un origen físico.", action: "DETALLES" },
-    { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", iconSrc: "assets/items/data-shard.png", rarity: "inusual", qty: 12, desc: "Material para estabilizar señales y activar digievoluciones.", action: "DETALLES" },
+    { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", iconSrc: "assets/items/data-shard.png", rarity: "inusual", qty: 12, desc: "Material de investigación para estabilizar señales.", action: "DETALLES" },
     { id: "kernel-chip", name: "Chip de Kernel", category: "material", icon: "▦", iconSrc: "assets/items/kernel-chip.png", rarity: "raro", qty: 4, desc: "Componente recuperado de las Ruinas de Kernel.", action: "DETALLES" },
+    ...(window.DSO_EVOLUTION_DATA?.armorItems || []),
     { id: "faro-record", name: "Registro de Proyecto Faro", category: "quest", icon: "▤", iconSrc: "assets/items/faro-record.png", rarity: "raro", qty: 0, desc: "Copia cifrada del primer contacto humano. Entrégala a Iris para avanzar el episodio de las Ruinas de Kernel.", action: "DETALLES" },
     { id: "chronicle-cube", name: "Cronocubo detenido", category: "quest", icon: "◷", iconSrc: "assets/items/chronicle-cube.png", rarity: "raro", qty: 0, desc: "El reloj congelado conserva la hora del primer pulso. Evidencia para el informe del Bosque Corrupto.", action: "DETALLES" },
     { id: "tide-core", name: "Núcleo de la Marea", category: "quest", icon: "◉", iconSrc: "assets/items/tide-core.png", rarity: "épico", qty: 0, desc: "Ancla de datos recuperada del cable submarino. Llévala a Iris desde el Puerto de Comandos.", action: "DETALLES" },
@@ -106,6 +107,7 @@
     const catalog = [
       ...shopCatalog.filter((item) => Number.isFinite(item.cost)).map((item) => ({ ...item, category: "equipment", action: "EQUIPAR" })),
       ...supplyCatalog.map((item) => ({ ...item, category: "consumable", action: "USAR" })),
+      ...(window.DSO_EVOLUTION_DATA?.armorItems || []).map((item) => ({ ...item, cost: 45, category: "evolution-item", action: "DETALLES" })),
     ];
     for (const gear of catalog) {
       const card = document.createElement("article"); card.className = "shop-offer";
@@ -125,7 +127,7 @@
         if (owned && gear.category === "equipment") { $("shopStatus").textContent = "Ya tienes este equipo. Puedes equiparlo desde el inventario."; return; }
         if (!owned && save.items.length >= CAPACITY) { $("shopStatus").textContent = "Libera un espacio de mochila antes de comprar."; return; }
         if (!window.dsoConsumeCurrency?.(gear.cost)) { $("shopStatus").textContent = "No tienes suficientes DigiPlatinos. Gana más con combates y misiones."; return; }
-        if (owned && gear.category === "consumable") owned.qty += 1;
+        if (owned && ["consumable", "evolution-item"].includes(gear.category)) owned.qty += 1;
         else save.items.push({ id: gear.id, name: gear.name, category: gear.category, icon: gear.icon, iconSrc: gear.iconSrc, rarity: gear.rarity, qty: 1, desc: gear.desc, action: gear.action, slot: gear.slot });
         persist(); renderShop(); renderInventory(); $("shopStatus").textContent = `${gear.name} guardado en el inventario.`;
       });
@@ -158,7 +160,7 @@
   };
   window.dsoIsSpeciesOwned = (speciesId) => save.ownedSpecies.includes(speciesId);
   window.dsoGetOwnedSpecies = () => [...save.ownedSpecies];
-  window.dsoGetItemAmount = (id) => [...save.items, ...save.storage].find((item) => item.id === id)?.qty || 0;
+  window.dsoGetItemAmount = (id) => [...save.items, ...save.storage].filter((item) => item.id === id).reduce((total, item) => total + (Number(item.qty) || 0), 0);
   window.dsoGrantMaterial = (id, qty = 1) => {
     const item = [...save.items, ...save.storage].find((entry) => entry.id === id);
     if (item) item.qty += qty;
@@ -258,7 +260,7 @@
     $("itemGrid").innerHTML = shown.map((item) => `<button class="item-cell ${item.id === selected ? "selected" : ""} rarity-${escape(item.rarity)}" data-item="${escape(item.id)}"><span class="item-icon">${iconMarkup(item)}</span><span class="item-name">${escape(item.name)}</span>${item.qty > 1 ? `<b class="item-qty">${item.qty}</b>` : ""}</button>`).join("") || `<div class="empty-items">No hay objetos en esta categoría.</div>`;
     const current = source.find((item) => item.id === selected);
     const equipped = current && Object.values(save.equipment).includes(current.id);
-    $("itemInspector").innerHTML = current ? `<span class="inspector-mark rarity-${escape(current.rarity)}">${iconMarkup(current)}</span><small>${escape(current.rarity.toUpperCase())} · ${escape(current.category.toUpperCase())}</small><h3>${escape(current.name)}</h3><p>${escape(current.desc)}</p><div class="inspector-qty">CANTIDAD <strong>${current.qty}</strong></div><button class="primary-system-button" data-item-action="${escape(current.id)}">${category === "storage" ? "RETIRAR DEL ALMACÉN" : current.category === "equipment" ? (equipped ? "QUITAR EQUIPO" : "EQUIPAR") : escape(current.action)}</button>` : `<span class="inspector-mark">◇</span><small>SELECCIONA UN OBJETO</small><p>Sus detalles y acciones aparecerán aquí.</p>`;
+    $("itemInspector").innerHTML = current ? `<span class="inspector-mark rarity-${escape(current.rarity)}">${iconMarkup(current)}</span><small>${escape(current.rarity.toUpperCase())} · ${escape(current.category.toUpperCase())}</small><h3>${escape(current.name)}</h3><p>${escape(current.desc)}</p><div class="inspector-qty">CANTIDAD <strong>${current.qty}</strong></div>${current.category === "evolution-item" ? `<small class="system-note">Se consume al elegir una ruta de armadura compatible en la Crónica.</small>` : `<button class="primary-system-button" data-item-action="${escape(current.id)}">${category === "storage" ? "RETIRAR DEL ALMACÉN" : current.category === "equipment" ? (equipped ? "QUITAR EQUIPO" : "EQUIPAR") : escape(current.action)}</button>`}` : `<span class="inspector-mark">◇</span><small>SELECCIONA UN OBJETO</small><p>Sus detalles y acciones aparecerán aquí.</p>`;
     $("bagCapacity").textContent = `${save.items.length} / ${CAPACITY} ESPACIOS`;
   }
   function setupRoster() {
