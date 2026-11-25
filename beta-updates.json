@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.66",
+  "version": "0.1.0-beta.67",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.67-field-digital-rifts",
+      "date": "2026-11-25",
+      "type": "exploración",
+      "title": "Portales digitales renovados en las zonas salvajes",
+      "body": "Los portales de las zonas de combate ahora usan el mismo efecto de teletransporte ovalado que los accesos del Nexo: energía suspendida, partículas de datos y un resplandor del color de cada región. Atraviésalos caminando como antes para volver a la plaza."
+    },
     {
       "id": "0.1.0-beta.66-spaced-npc-teleports",
       "date": "2026-11-25",

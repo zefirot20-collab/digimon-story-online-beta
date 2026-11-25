@@ -2,7 +2,7 @@
   const KEY = "dso-language-v1";
   const EN = Object.create(null);
   const pairs = [
-    ["Aventura local · prototipo jugable", "Local adventure · playable beta"], ["Sector 01 / Mundo Digital", "Sector 01 / Digital World"],
+    ["Aventura local · prototipo jugable", "Local adventure · playable beta"], ["Sector 01 / Mundo Digital", "Sector 01 / Digital World"], ["TP DIGITAL", "DIGITAL TELEPORT"], ["ATRAVESAR", "STEP THROUGH"],
     ["E · ENTRAR TALLER", "E · ENTER WORKSHOP"], ["E · ENTRAR ARCHIVO", "E · ENTER ARCHIVE"], ["E · SALIR A LA PLAZA", "E · EXIT TO PLAZA"], ["E · VOLVER A LA PLAZA", "E · RETURN TO PLAZA"], ["UMBRAL · PLAZA CENTRAL", "GATE · CENTRAL PLAZA"], ["TP · PLAZA CENTRAL", "TELEPORT · CENTRAL PLAZA"], ["TP · TALLER DE EQUIPO", "TELEPORT · EQUIPMENT WORKSHOP"], ["TP · ARCHIVO DE TAMERS", "TELEPORT · TAMER ARCHIVE"], ["TALLER · UMBRAL TEMPORAL", "WORKSHOP · TIME GATE"], ["ARCHIVO · UMBRAL TEMPORAL", "ARCHIVE · TIME GATE"], ["E · TP TALLER", "E · TELEPORT TO WORKSHOP"], ["E · TP ARCHIVO", "E · TELEPORT TO ARCHIVE"],
     ["Inventario", "Inventory"], ["Duelo", "Battle"], ["Novedades", "Updates"], ["Salir", "Log out"], ["Partida en cuenta", "Account save"], ["Reiniciar", "Reset"], ["Guardar", "Save"],
     ["Ubicación actual", "Current location"], ["Señal salvaje activa", "Wild signal active"], ["Señal estabilizada", "Signal stabilized"], ["Datos estables", "Data stable"], ["Mapa de zona", "Area map"],

@@ -1400,60 +1400,44 @@ function drawPortal(portal, cameraX, cameraY, now, conditions = worldConditions(
   const breathe = .5 + .5 * Math.sin(now / 1150 + .8);
   const stormSurge = conditions.weather === "storm" ? .18 : 0;
   ctx.save();
-  ctx.fillStyle = `rgba(${rgb},${.07 + pulse * .09 + stormSurge})`;
-  ctx.beginPath(); ctx.ellipse(x, y + 7, 58 + breathe * 7, 20 + pulse * 3, 0, 0, Math.PI * 2); ctx.fill();
-  for (let ring = 0; ring < 3; ring += 1) {
-    ctx.strokeStyle = `rgba(${ring === 1 ? "231,244,205" : rgb},${.28 - ring * .055 + pulse * .12})`;
-    ctx.lineWidth = ring === 0 ? 2 : 1;
+  ctx.globalCompositeOperation = "lighter";
+  const halo = ctx.createRadialGradient(x, y - 25, 4, x, y - 25, 64 + breathe * 8);
+  halo.addColorStop(0, `rgba(${rgb},${.2 + pulse * .1 + stormSurge})`);
+  halo.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.ellipse(x, y - 24, 54 + breathe * 6, 61 + breathe * 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = `rgba(${rgb},${.12 + pulse * .08})`;
+  ctx.beginPath(); ctx.ellipse(x, y + 6, 29 + breathe * 4, 9 + pulse * 2, 0, 0, Math.PI * 2); ctx.fill();
+  for (let ring = 0; ring < 2; ring += 1) {
+    ctx.strokeStyle = `rgba(${ring ? "231,244,205" : rgb},${.32 + pulse * .15})`;
+    ctx.lineWidth = ring ? 1 : 2;
     ctx.beginPath();
-    ctx.ellipse(x, y + 5, 47 + ring * 5 + Math.sin(now / 430 + ring) * 2, 10 + ring * 2,
-      Math.sin(now / 1300 + ring) * .18, now / (ring % 2 ? -760 : 760) + ring, now / (ring % 2 ? -760 : 760) + ring + Math.PI * 1.55);
+    ctx.ellipse(x, y + 5, 27 + ring * 6 + Math.sin(now / 430 + ring) * 2, 7 + ring * 2,
+      0, now / (ring ? -760 : 760) + ring, now / (ring ? -760 : 760) + ring + Math.PI * 1.55);
     ctx.stroke();
   }
-  ctx.fillStyle = `rgba(${rgb},.12)`;
-  ctx.fillRect(x - 36, y - 53, 72, 76);
-  ctx.fillStyle = "#182d31";
-  ctx.fillRect(x - 26, y - 42, 52, 53);
-  ctx.fillStyle = `rgba(${rgb},.72)`;
-  ctx.fillRect(x - 23, y - 39, 46, 48);
-  ctx.fillStyle = `rgba(${rgb},.82)`;
-  ctx.fillRect(x - 28, y - 44, 56, 7);
-  ctx.fillRect(x - 25, y - 39, 7, 49);
-  ctx.fillRect(x + 18, y - 39, 7, 49);
-  ctx.fillStyle = `rgba(${rgb},${.42 + pulse * .32 + stormSurge})`;
-  ctx.fillRect(x - 17, y - 32, 34, 39);
-  ctx.save();
-  ctx.beginPath(); ctx.rect(x - 13, y - 28, 26, 33); ctx.clip();
-  const portalLight = ctx.createLinearGradient(x - 12, y - 28, x + 12, y + 6);
-  portalLight.addColorStop(0, `rgba(207,255,203,${.52 + pulse * .22})`);
-  portalLight.addColorStop(.45, `rgba(${rgb},${.8 + pulse * .15})`);
-  portalLight.addColorStop(1, `rgba(${rgb},.94)`);
-  ctx.fillStyle = portalLight; ctx.fillRect(x - 13, y - 28, 26, 34);
-  for (let ray = 0; ray < 6; ray += 1) {
-    const offset = (now * .035 + ray * 13) % 38;
-    ctx.fillStyle = `rgba(229,255,214,${.22 + pulse * .2})`;
-    ctx.fillRect(x - 13 + ((ray * 9 + Math.floor(now / 400)) % 28), y + 5 - offset, 2, 5 + (ray % 3) * 3);
+  if (HUB_TEMPORAL_RIFT_IMAGE.complete && HUB_TEMPORAL_RIFT_IMAGE.naturalWidth) {
+    ctx.globalAlpha = .88 + pulse * .12;
+    ctx.drawImage(HUB_TEMPORAL_RIFT_IMAGE, x - 34, y - 66, 68, 72);
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.strokeStyle = `rgba(${rgb},.92)`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(x, y - 29, 19, 31, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  ctx.restore();
   for (let spark = 0; spark < 8; spark += 1) {
     const phase = (now / (530 + spark * 31) + spark * .137) % 1;
     const sx = x + Math.sin(now / (430 + spark * 19) + spark * 2.1) * (20 + (spark % 3) * 5);
-    const sy = y + 10 - phase * (61 + (spark % 4) * 8);
+    const sy = y - 3 - phase * (67 + (spark % 4) * 8);
     const size = 1 + ((spark + Math.floor(now / 300)) % 3 === 0 ? 1 : 0);
     ctx.fillStyle = spark % 3 === 0 ? "rgba(231,249,182,.9)" : `rgba(${rgb},.82)`;
     ctx.fillRect(sx, sy, size, size);
   }
-  ctx.fillStyle = `rgba(221,243,185,${.65 + pulse * .3})`;
-  ctx.fillRect(x - 31, y - 45, 8, 10);
-  ctx.fillRect(x + 23, y - 45, 8, 10);
-  ctx.fillStyle = `rgba(${rgb},${.45 + pulse * .5})`;
-  ctx.fillRect(x - 32, y - 48, 10, 3); ctx.fillRect(x + 22, y - 48, 10, 3);
   ctx.restore();
   ctx.fillStyle = "#e7f3dd";
   ctx.font = "8px monospace";
   ctx.textAlign = "center";
-  ctx.fillText(`PORTAL ${String(state.regionIndex + 1).padStart(2, "0")}`, x, y + 25);
-  ctx.fillText("CRUZAR", x, y + 37);
+  ctx.fillText(`${window.dsoT?.("TP DIGITAL") || "TP DIGITAL"} · ${String(state.regionIndex + 1).padStart(2, "0")}`, x, y + 22);
+  ctx.fillText(window.dsoT?.("ATRAVESAR") || "ATRAVESAR", x, y + 34);
 }
 
 function drawWeatherEffects(width, height, now, conditions) {
