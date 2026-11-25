@@ -14,7 +14,7 @@ const loginAttempts = new Map();
 const chatAttempts = new Map();
 const fakeSalt = "dso-invalid-user-salt";
 const fakeHash = crypto.scryptSync("invalid-password", fakeSalt, 64).toString("hex");
-const BETA_EGG_GIFT_MIGRATION = "beta-mega-line-egg-gift-v2";
+const BETA_EGG_GIFT_MIGRATION = "beta-mega-line-egg-gift-v3";
 let betaEggGiftCandidates;
 
 function hasCombatClips(sprite) {
@@ -64,7 +64,7 @@ function getBetaEggGiftCandidates() {
 }
 
 function grantBetaEggGift(save) {
-  if (!save || typeof save !== "object" || Array.isArray(save)) return false;
+  if (!save || typeof save !== "object" || Array.isArray(save)) return { changed: false, granted: false, egg: null };
   const inventory = save.inventory && typeof save.inventory === "object" && !Array.isArray(save.inventory)
     ? save.inventory : (save.inventory = {});
   inventory.items = Array.isArray(inventory.items) ? inventory.items : [];
@@ -72,8 +72,12 @@ function grantBetaEggGift(save) {
   inventory.ownedSpecies = Array.isArray(inventory.ownedSpecies) ? inventory.ownedSpecies : [];
   inventory.migrations = Array.isArray(inventory.migrations) ? inventory.migrations : [];
   const allItems = [...inventory.items, ...inventory.storage];
-  if (inventory.migrations.includes(BETA_EGG_GIFT_MIGRATION)
-    || allItems.some((item) => item.id === "beta-gift-digiegg-v2")) return false;
+  const knownGift = allItems.find((item) => ["beta-gift-digiegg", "beta-gift-digiegg-v2", "beta-gift-digiegg-v3"].includes(item.id));
+  if (inventory.migrations.includes(BETA_EGG_GIFT_MIGRATION)) return { changed: false, granted: false, egg: knownGift || null };
+  if (knownGift) {
+    inventory.migrations.push(BETA_EGG_GIFT_MIGRATION);
+    return { changed: true, granted: false, egg: knownGift };
+  }
   const candidates = getBetaEggGiftCandidates();
   const unowned = candidates.filter((species) =>
     !inventory.ownedSpecies.includes(species.id)
@@ -84,7 +88,7 @@ function grantBetaEggGift(save) {
   const element = String(species.element || "Luz").toLowerCase();
   const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
   const egg = {
-    id: "beta-gift-digiegg-v2", name: `Regalo beta · ${species.name}`, speciesId: species.id,
+    id: "beta-gift-digiegg-v3", name: `Regalo beta · ${species.name}`, speciesId: species.id,
     speciesName: species.name, sourceIndex: species.sourceIndex, element: species.element,
     category: "digiegg", icon: "🥚", iconSrc: `assets/digieggs/egg-${iconElement}.png`,
     rarity: "raro", qty: 1,
@@ -93,7 +97,7 @@ function grantBetaEggGift(save) {
   };
   (inventory.items.length < 24 ? inventory.items : inventory.storage).push(egg);
   inventory.migrations.push(BETA_EGG_GIFT_MIGRATION);
-  return true;
+  return { changed: true, granted: true, egg };
 }
 
 function send(res, status, body, extraHeaders = {}) {
@@ -274,19 +278,20 @@ async function handle(req, res, pathname) {
       const result = await pool.query("SELECT save_data, created_at FROM tamers WHERE id = $1", [user.id]);
       const account = result.rows[0];
       const save = account?.save_data || {};
-      const betaGiftGranted = account ? grantBetaEggGift(save) : false;
-      if (betaGiftGranted) {
+      const betaGift = account ? grantBetaEggGift(save) : { changed: false, granted: false, egg: null };
+      if (betaGift.changed) {
         await pool.query("UPDATE tamers SET save_data = $1, updated_at = NOW() WHERE id = $2", [JSON.stringify(save), user.id]);
       }
-      send(res, 200, { save, betaGiftGranted }); return;
+      send(res, 200, { save, betaGiftGranted: betaGift.granted, betaGift: betaGift.egg }); return;
     }
     if (pathname === "/api/player/save" && req.method === "PUT") {
       const body = await readJson(req);
       if (!body.save || typeof body.save !== "object" || Array.isArray(body.save)) {
         send(res, 400, { error: "El guardado tiene un formato inválido." }); return;
       }
+      const betaGift = grantBetaEggGift(body.save);
       await pool.query("UPDATE tamers SET save_data = $1, updated_at = NOW() WHERE id = $2", [JSON.stringify(body.save), user.id]);
-      send(res, 200, { ok: true }); return;
+      send(res, 200, { ok: true, betaGiftGranted: betaGift.granted, betaGift: betaGift.egg }); return;
     }
     if (pathname === "/api/world/presence" && req.method === "PUT") {
       const body = await readJson(req, 4096);

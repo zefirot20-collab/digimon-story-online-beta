@@ -28,6 +28,24 @@
     };
   }
 
+  function mergeBetaGift(egg) {
+    if (!egg?.id || !egg.speciesId) return;
+    const save = currentSave();
+    const inventory = save.inventory && typeof save.inventory === "object" ? save.inventory : null;
+    if (inventory) {
+      inventory.items = Array.isArray(inventory.items) ? inventory.items : [];
+      inventory.storage = Array.isArray(inventory.storage) ? inventory.storage : [];
+      inventory.migrations = Array.isArray(inventory.migrations) ? inventory.migrations : [];
+      const hasGift = [...inventory.items, ...inventory.storage].some((item) => item.id === egg.id);
+      if (!hasGift) (inventory.items.length < 24 ? inventory.items : inventory.storage).push(egg);
+      if (!inventory.migrations.includes("beta-mega-line-egg-gift-v3")) inventory.migrations.push("beta-mega-line-egg-gift-v3");
+      try { localStorage.setItem(keys.inventory, JSON.stringify(inventory)); } catch (_) {}
+    }
+    window.DSO_BETA_EGG_GIFT = egg;
+    window.DSO_BETA_EGG_GIFT_GRANTED = true;
+    window.dsoReceiveBetaEggGift?.(egg);
+  }
+
   async function request(path, options = {}) {
     const response = await fetch(path, { credentials: "same-origin", cache: "no-store", ...options });
     if (response.status === 401) throw new Error("Sesión vencida. Inicia sesión para usar las funciones en línea.");
@@ -49,9 +67,10 @@
         name.classList.toggle("owner-identity", Boolean(user.isOwner));
         name.title = user.isOwner ? "Fundador de Digimon Story Online" : "Tamer conectado";
       }
-      const { save, betaGiftGranted } = await request("/api/player/save", { signal: controller.signal });
+      const { save, betaGiftGranted, betaGift } = await request("/api/player/save", { signal: controller.signal });
       replaceLocalSave(save);
       window.DSO_BETA_EGG_GIFT_GRANTED = Boolean(betaGiftGranted);
+      if (betaGift) mergeBetaGift(betaGift);
       lastSaved = JSON.stringify(currentSave());
       return true;
     } catch (error) {
@@ -100,13 +119,15 @@
     const serialized = JSON.stringify(save);
     if (serialized === lastSaved) return;
     try {
-      await request("/api/player/save", {
+      const result = await request("/api/player/save", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ save }),
         keepalive: document.visibilityState === "hidden",
       });
-      lastSaved = serialized;
+      if (result.betaGiftGranted) window.DSO_BETA_EGG_GIFT_GRANTED = true;
+      if (result.betaGift) mergeBetaGift(result.betaGift);
+      lastSaved = JSON.stringify(currentSave());
     } catch (error) { console.error("No se pudo sincronizar la partida", error); }
   }
 

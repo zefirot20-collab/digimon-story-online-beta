@@ -539,11 +539,19 @@ function initializeBetaEggGift() {
 function initializePlayerEgg() {
   if (state.isNewGame) initializeStarterEgg();
   else initializeBetaEggGift();
-  if ((state.betaEggGiftGranted || window.DSO_BETA_EGG_GIFT_GRANTED) && !state.betaEggGiftNotified) {
-    state.betaEggGiftNotified = true;
-    showToastMessage("Regalo beta recibido · revisa tu inventario o almacén.");
-  }
+  notifyBetaEggGift();
 }
+
+function notifyBetaEggGift() {
+  if (!(state.betaEggGiftGranted || window.DSO_BETA_EGG_GIFT_GRANTED) || state.betaEggGiftNotified) return;
+  state.betaEggGiftNotified = true;
+  showToastMessage("Regalo beta recibido · revisa tu inventario o almacén.");
+}
+
+window.addEventListener("dso-beta-egg-gift-received", () => {
+  state.betaEggGiftGranted = true;
+  notifyBetaEggGift();
+});
 
 function isRosterAvailable(sprite) {
   if (!hasCombatClips(sprite)) return false;
