@@ -1,6 +1,6 @@
 {
   "name": "digimon-story-online-prototype",
-  "version": "0.1.0-beta.67",
+  "version": "0.1.0-beta.68",
   "private": true,
   "scripts": {
     "start": "node server.js",
@@ -8,6 +8,7 @@
     "editor:scenes": "node tools/scene-editor-server.js",
     "maps:new-fields": "uv run --with ndspy --with pillow python tools/build_new_field_maps.py",
     "maps:props": "uv run --with pillow python tools/build_map_props.py",
+    "maps:zone-art": "uv run --with pillow python tools/build_zone_art.py",
     "inventory": "node inventory.js",
     "extract:sprites": "uv run --python 3.15 --with ndspy --with pillow python tools/extract_sprites.py",
     "extract:battle-stages": "uv run --with ndspy --with pillow python tools/extract_battle_stages.py",

@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.67",
+  "version": "0.1.0-beta.68",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.68-biome-pixel-art-kit",
+      "date": "2026-11-25",
+      "type": "arte de zonas",
+      "title": "Casas y vegetación propias para cada zona digital",
+      "body": "Las cinco zonas de campo ahora tienen casas con paletas propias, árboles, césped, flores, piedras, cristales y otros detalles de pixel art. También incorporamos texturas de suelo diferentes para pradera, ruinas, bosque corrupto, puerto y ciudad; las zonas con mapas originales conservan su arte y sus rutas."
+    },
     {
       "id": "0.1.0-beta.67-field-digital-rifts",
       "date": "2026-11-25",

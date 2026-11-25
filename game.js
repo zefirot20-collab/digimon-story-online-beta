@@ -86,6 +86,15 @@ const FIELD_SCENE_FILES = FIELD_SCENE_IDS.map((id) => ({
   foreground: loadOptionalSceneImage(`field-${id}-foreground.png`),
   walkmask: loadOptionalSceneImage(`field-${id}-walkmask.png`),
 }));
+const ZONE_ART_FILES = [
+  ...["meadow", "ruins", "corrupt", "harbor", "city"].flatMap((kind) => [
+    `house-${kind}`,
+    `tree-${kind}-1`, `tree-${kind}-2`, `tree-${kind}-3`,
+    `ground-${kind}-1`, `ground-${kind}-2`,
+  ]),
+  "grass-tuft", "flower-patch", "field-rock", "signal-crystal", "data-beacon", "spore-cluster", "dock-planks", "broken-ruin",
+];
+const ZONE_ART = Object.fromEntries(ZONE_ART_FILES.map((name) => [name, loadOptionalSceneImage(`zone-art/${name}.png`)]));
 const FIELD_WALK_MASK_PIXELS = Array(FIELD_SCENE_FILES.length).fill(null);
 FIELD_SCENE_FILES.forEach((scene, index) => {
   scene.walkmask.onload = () => {
@@ -908,7 +917,8 @@ function createDecoration() {
       : regions[state.regionIndex].kind === "harbor" ? (roll > .68 ? "rock" : roll > .3 ? "dock" : "beacon")
           : regions[state.regionIndex].kind === "city" ? (roll > .78 ? "beacon" : roll > .42 ? "ruin" : "tree")
           : roll > .56 ? "tree" : roll > .32 ? "rock" : "flower";
-    deco.push({ x: x * TILE + 16, y: y * TILE + 16, scale: .7 + seeded(i * 19 + seedOffset) * .65, type });
+    const detailedType = seeded(i * 67 + seedOffset + 13) < .09 ? "grass" : type;
+    deco.push({ x: x * TILE + 16, y: y * TILE + 16, scale: .7 + seeded(i * 19 + seedOffset) * .65, type: detailedType });
   }
 }
 
@@ -1208,6 +1218,16 @@ function drawTerrain(cameraX, cameraY, width, height, now) {
       const meadowWater = palette.kind === "meadow" && Math.abs(wy + TILE / 2 - meadowRiverY(wx + TILE / 2)) < 28;
       ctx.fillStyle = (harborWater || meadowWater) ? (meadowWater ? "#287b7a" : "#244b53") : path ? palette.path : variation > .68 ? palette.light : palette.base;
       ctx.fillRect(wx - cameraX, wy - cameraY, TILE, TILE);
+      if (!harborWater && !meadowWater && !path) {
+        const floor = ZONE_ART[`ground-${palette.kind}-${variation > .5 ? 1 : 2}`];
+        if (floor?.complete && floor.naturalWidth) {
+          ctx.save();
+          ctx.translate(wx - cameraX + TILE / 2, wy - cameraY + TILE / 2);
+          ctx.rotate(Math.floor(variation * 4) * Math.PI / 2);
+          ctx.drawImage(floor, -TILE / 2, -TILE / 2, TILE, TILE);
+          ctx.restore();
+        }
+      }
 
       if (harborWater) {
         ctx.fillStyle = "rgba(118,211,205,.22)";
@@ -1262,6 +1282,28 @@ function drawTree(item, cameraX, cameraY) {
   const y = item.y - cameraY;
   const scale = item.scale;
   const zone = regions[state.regionIndex];
+  const variant = 1 + Math.floor(seeded(Math.round(item.x) * 13 + Math.round(item.y) * 29) * 3);
+  const artName = item.type === "tree" ? `tree-${zone.kind}-${variant}` : ({
+    flower: "flower-patch", rock: "field-rock", ruin: "broken-ruin", crystal: "signal-crystal",
+    beacon: "data-beacon", spore: "spore-cluster", dock: "dock-planks", grass: "grass-tuft",
+  })[item.type];
+  const art = ZONE_ART[artName];
+  if (art?.complete && art.naturalWidth) {
+    const dimensions = {
+      tree: [52, 59], flower: [31, 27], rock: [36, 27], ruin: [49, 49], crystal: [34, 51],
+      beacon: [34, 51], spore: [38, 34], dock: [52, 39], grass: [26, 22],
+    }[item.type] || [42, 42];
+    ctx.drawImage(art, x - dimensions[0] * scale / 2, y - dimensions[1] * scale, dimensions[0] * scale, dimensions[1] * scale);
+    return;
+  }
+  if (item.type === "grass") {
+    ctx.fillStyle = "rgba(17,31,20,.3)"; ctx.fillRect(x - 5 * scale, y + 4 * scale, 11 * scale, 3 * scale);
+    ctx.fillStyle = zone.accent;
+    ctx.fillRect(x - 4 * scale, y - 3 * scale, 2 * scale, 8 * scale);
+    ctx.fillRect(x, y - 6 * scale, 2 * scale, 11 * scale);
+    ctx.fillRect(x + 3 * scale, y - 4 * scale, 2 * scale, 9 * scale);
+    return;
+  }
   if (item.type === "flower") {
     const colors = ["#e7cc75", "#e9a2a2", "#a7d9ca", "#d4b2e6"];
     const color = colors[Math.floor(seeded(Math.round(item.x) * 7 + Math.round(item.y) * 19) * colors.length)];
@@ -1339,6 +1381,14 @@ function drawBuilding(x, y, label, cameraX, cameraY, accent) {
   x -= cameraX;
   y -= cameraY;
   const zone = regions[state.regionIndex];
+  const structure = ZONE_ART[`house-${zone.kind}`];
+  if (structure?.complete && structure.naturalWidth) {
+    ctx.drawImage(structure, x - 56, y - 82, 112, 112);
+    ctx.fillStyle = "rgba(8,17,14,.82)"; ctx.fillRect(x - 43, y + 29, 86, 14);
+    ctx.fillStyle = "#e4edd0"; ctx.font = "8px monospace"; ctx.textAlign = "center";
+    ctx.fillText(label, x, y + 39);
+    return;
+  }
   if (zone.kind === "ruins") {
     ctx.fillStyle = "rgba(7,18,21,.42)"; ctx.fillRect(x - 48, y + 20, 100, 15);
     ctx.fillStyle = "#26353a"; ctx.fillRect(x - 44, y - 13, 88, 38);
