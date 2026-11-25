@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.70",
+  "version": "0.1.0-beta.71",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.71-living-wild-digimon",
+      "date": "2026-11-25",
+      "type": "vida y convivencia",
+      "title": "Los Digimon de cada zona comparten rumores y recuerdos",
+      "body": "Los Digimon sociables conversan entre sí con frases propias de su región; sus comentarios cambian cuando descubres una pista y cuando derrotas al guardián. Si te ganas la confianza de uno sociable o curioso, podrás ayudarle a recuperar un recuerdo: reúne dos Fragmentos de datos en combate, vuelve con ese mismo Digimon y recibe vínculo, experiencia y DigiPlatinos."
+    },
     {
       "id": "0.1.0-beta.70-field-loop-scroll",
       "date": "2026-11-25",

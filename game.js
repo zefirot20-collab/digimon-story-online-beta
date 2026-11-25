@@ -80,6 +80,51 @@ const STORY_BOSS_LINES = [
   ["La Raíz de la Red conectó el laboratorio humano con este bosque.", "En el registro final, Faro pide respuesta a una señal que nunca debía cruzar."],
   ["El Nexo Primario es una defensa automática. Detectó dos mundos en riesgo y eligió sellarlos juntos.", "La última decisión ya no es suya. Llevemos el registro a Iris y elijamos qué hacer con el puente."],
 ];
+const FIELD_FAVOR_REQUESTS = [
+  "Perdí el recuerdo de la primera voz humana que escuchamos. Tráeme 2 Fragmentos de datos para reconstruirlo.",
+  "Este archivo se dañó cuando el centro de datos despertó. Tráeme 2 Fragmentos de datos y recuperaré el registro.",
+  "La señal mezcló mi memoria con las alarmas de la ciudad. Tráeme 2 Fragmentos de datos para separar ambas voces.",
+  "La corriente borró el mensaje que viajaba por este cable. Tráeme 2 Fragmentos de datos para oírlo otra vez.",
+  "Alguien dejó una calle humana guardada en mi memoria. Tráeme 2 Fragmentos de datos y podré recordar a quién pertenece.",
+  "Encontré una grabación bajo las raíces, pero está incompleta. Tráeme 2 Fragmentos de datos para descifrarla.",
+  "El constructor de este puente dejó una marca en mi memoria. Tráeme 2 Fragmentos de datos para encontrarla.",
+];
+const FIELD_FAVOR_MEMORIES = [
+  "La voz dijo que estaba buscando a alguien. No era una orden: era una respuesta.",
+  "El servidor guardó una pregunta humana y la contestó con nuestras coordenadas. Así comenzó el contacto.",
+  "Las alarmas repetían el pulso para pedir ayuda, no para anunciar una amenaza.",
+  "El mensaje del cable decía: «Los escuchamos. ¿Pueden responder?»",
+  "La calle copiada pertenece a alguien que también está buscando una señal de regreso.",
+  "La grabación confirma que el laboratorio intentó responder a los Digimon.",
+  "La marca señala el paso seguro sobre la grieta. El puente fue construido para que ambos lados pudieran encontrarse.",
+];
+const FIELD_AMBIENT_CHATTER = [
+  ["El rocío de la pradera brilla cuando alguien recuerda algo.", "Ese eco volvió a sonar debajo de la hierba.", "Las luces del camino apuntan hacia los muelles."],
+  ["El archivo vuelve a escribir datos aunque nadie lo toque.", "Escuché un reloj dentro de la piedra.", "No borres las marcas azules; alguien las dejó como guía."],
+  ["Las esporas repiten palabras que todavía no entendemos.", "La raíz de aquí se mueve cuando pasa la señal.", "Si ves un destello violeta, espera a que el bosque se calme."],
+  ["La marea trae paquetes de datos desde el cable.", "Ese faro parpadeó antes de que llegara la tormenta.", "Hay un mensaje viajando bajo el muelle."],
+  ["Ayer la plaza reflejó una calle que no existe aquí.", "Las ventanas cambian cuando alguien cruza el portal.", "No todos los reflejos pertenecen a este lado."],
+  ["Las raíces guardan sonidos del laboratorio.", "El sendero está más tranquilo desde que nos escuchamos.", "Las hojas se iluminan cuando el pulso baja."],
+  ["El puente cruje, pero las marcas indican por dónde pasar.", "Debajo del agua todavía circula la señal.", "Alguien construyó este paso para que no tuviéramos que separarnos."],
+];
+const FIELD_CLUE_CHATTER = [
+  ["El estabilizador despertó algo bajo la pradera.", "El guardián ya sabe que registramos la señal."],
+  ["La respuesta de Kernel tiene la misma firma que la transmisión.", "El Centinela protegía el registro, no la brecha."],
+  ["El pulso de la corrupción ya tiene una hora de origen.", "El Cronista Cero espera cerca del reloj detenido."],
+  ["La corriente se abrió alrededor del cable submarino.", "El Leviatán está conteniendo la señal bajo el muelle."],
+  ["La ciudad reflejada ya no es un reflejo vacío.", "El guardián copió sus calles para que pudiéramos verlas."],
+  ["La reserva y el laboratorio comparten el mismo registro.", "La Raíz de la Red dejó una señal bajo el sendero."],
+  ["La grieta llega hasta el último tramo del puente.", "El Nexo Primario está esperando nuestra respuesta."],
+];
+const FIELD_RESOLVED_CHATTER = [
+  ["La pradera dejó de repetir la llamada. Gracias por escucharla.", "Ahora podemos descansar sin que la señal nos despierte."],
+  ["El archivo volvió a guardar nuestros nombres.", "Kernel ya no responde a una orden desconocida."],
+  ["El bosque vuelve a marcar su propio ritmo.", "Las esporas dejaron de repetir la alarma."],
+  ["La marea está en calma; el cable ya no llama al guardián.", "El faro vuelve a enviar una señal de bienvenida."],
+  ["La plaza ya muestra sus calles reales.", "Los reflejos dejaron de mezclarse con nuestros recuerdos."],
+  ["Las raíces guardan una respuesta, no una alarma.", "El laboratorio dejó de transmitir a escondidas."],
+  ["El puente sigue abierto y ahora sabemos por qué.", "Las marcas del camino ya no parpadean como una advertencia."],
+];
 const FIELD_SCENE_IDS = ["pradera", "ruinas", "bosque", "puerto", "ciudad", "bosque-raices", "paso-torrente"];
 const FIELD_SCENE_FILES = FIELD_SCENE_IDS.map((id) => ({
   ground: loadOptionalSceneImage(`field-${id}-ground.png`),
@@ -192,6 +237,7 @@ const state = {
   dialogueLines: [],
   dialogueLineIndex: 0,
   storyClues: Array(regions.length).fill(false),
+  fieldFavors: Array(regions.length).fill(null),
   defeated: Array(regions.length).fill(false),
   storyStage: 0,
   campaignChapter: 0,
@@ -579,6 +625,12 @@ function loadProgress() {
         behavior: ["walking", "curioso", "tímido", "social"].includes(item.behavior) ? "idle" : item.behavior,
       }));
       if (Array.isArray(data.storyClues)) state.storyClues = Array.from({length: regions.length}, (_, index) => Boolean(data.storyClues[index]));
+      if (Array.isArray(data.fieldFavors)) state.fieldFavors = Array.from({length: regions.length}, (_, index) => {
+        const favor = data.fieldFavors[index];
+        return favor && ["active", "complete"].includes(favor.status) && Number.isInteger(favor.regionIndex)
+          ? { status: favor.status, regionIndex: index, uid: String(favor.uid || ""), requester: String(favor.requester || "Digimon") }
+          : null;
+      });
       state.storyStage = Math.max(0, Math.min(5, Number(data.storyStage) || 0));
       state.campaignChapter = Math.max(0, Math.min(regions.length, Number(data.campaignChapter ?? (state.storyStage >= 5 ? 1 : 0)) || 0));
       state.campaignBosses = Array.from({length: regions.length}, (_, index) => Boolean(data.campaignBosses?.[index] ?? (index === 0 && state.storyStage >= 4)));
@@ -709,6 +761,7 @@ function saveProgress(showToast = true) {
     y: state.player.y,
     worldDigimon: state.worldDigimon,
     storyClues: state.storyClues,
+    fieldFavors: state.fieldFavors,
     storyStage: state.storyStage,
     campaignChapter: state.campaignChapter,
     campaignBosses: state.campaignBosses,
@@ -821,6 +874,7 @@ window.dsoProgressSnapshot = () => ({
   partnerSpeciesId: digimonRecord(sprites.find((item) => item.id === state.partnerId))?.id || "",
   defeated: [...state.defeated],
   storyClues: [...state.storyClues],
+  fieldFavors: state.fieldFavors.map((favor) => favor ? { ...favor } : null),
   storyStage: state.storyStage,
   campaignChapter: state.campaignChapter,
   campaignBosses: [...state.campaignBosses],
@@ -1987,6 +2041,7 @@ function updateMissionUI() {
     $("missionTitle").textContent = quest[0];
     $("missionText").textContent = quest[1];
     updateFieldLoop();
+    updateFieldFavorUI();
     return;
   }
   const chapter = state.campaignChapter;
@@ -2010,6 +2065,7 @@ function updateMissionUI() {
     $("missionText").textContent = "Habla con un Digimon y pregúntale por el mundo humano para descubrir qué alimenta la brecha.";
   }
   updateFieldLoop();
+  updateFieldFavorUI();
 }
 
 
@@ -2067,6 +2123,24 @@ function updateFieldLoop() {
     if (index === phase && !state.endingChoice) step.setAttribute("aria-current", "step");
     else step.removeAttribute("aria-current");
   });
+}
+
+function updateFieldFavorUI() {
+  const panel = $("socialQuest");
+  const title = $("socialQuestTitle");
+  const text = $("socialQuestText");
+  if (!panel || !title || !text) return;
+  const favor = state.fieldFavors.find((entry) => entry?.status === "active");
+  if (!favor) { panel.hidden = true; return; }
+  const count = Math.min(2, window.dsoGetItemAmount?.("data-shard") || 0);
+  title.textContent = `${favor.requester} · ${regions[favor.regionIndex].name}`;
+  const template = count >= 2
+    ? "Tienes {count} / 2 Fragmentos de datos. Vuelve a hablar con {requester} para ayudarle."
+    : "Reúne Fragmentos de datos en combates: {count} / 2. Luego vuelve con {requester} en {zone}.";
+  text.textContent = (window.dsoT?.(template) || template)
+    .replaceAll("{count}", String(count)).replaceAll("{requester}", favor.requester)
+    .replaceAll("{zone}", regions[favor.regionIndex].name);
+  panel.hidden = false;
 }
 
 function storyBossActive(index) {
@@ -2192,6 +2266,14 @@ function showDialogueChoices() {
     ["battle", "Proponer combate"],
     ["bye", "Despedirse"],
   ];
+  const favor = state.fieldFavors[wild.regionIndex];
+  if (["sociable", "curioso"].includes(wild.personality) && (wild.trust || 0) >= 1
+    && (!favor || (favor.status === "active" && favor.uid === wild.uid))) {
+    const count = Math.min(2, window.dsoGetItemAmount?.("data-shard") || 0);
+    const labelTemplate = !favor ? "Ayudar con un recuerdo"
+      : count >= 2 ? "Entregar Fragmentos · {count} / 2" : "Encargo de memoria · {count} / 2";
+    choices.splice(5, 0, ["favor", (window.dsoT?.(labelTemplate) || labelTemplate).replaceAll("{count}", String(count))]);
+  }
   $("dialogueChoices").replaceChildren(...choices.map(([topic, label]) => {
     const button = document.createElement("button");
     button.type = "button"; button.className = topic === "battle" ? "dialogue-choice battle-choice" : "dialogue-choice";
@@ -2280,6 +2362,43 @@ function chooseDialogueTopic(topic, wild) {
   if (topic === "bye") return closeDialogue();
   if (topic === "battle") { closeDialogue(); openCombat(wild); return; }
   const name = digimonDisplayName(spriteById.get(wild.spriteId));
+  if (topic === "favor") {
+    const regionIndex = wild.regionIndex;
+    const favor = state.fieldFavors[regionIndex];
+    if (!favor) {
+      state.fieldFavors[regionIndex] = { status: "active", regionIndex, uid: wild.uid, requester: name };
+      state.dialogueLines = [FIELD_FAVOR_REQUESTS[regionIndex], "Los combates salvajes dejan Fragmentos de datos. Cuando tengas dos, vuelve a hablar conmigo aquí."];
+      const toast = window.dsoT?.("Encargo de {name} añadido · 2 Fragmentos de datos.") || "Encargo de {name} añadido · 2 Fragmentos de datos.";
+      showToastMessage(toast.replaceAll("{name}", name));
+    } else if (favor.status === "active" && favor.uid === wild.uid) {
+      const count = Math.min(2, window.dsoGetItemAmount?.("data-shard") || 0);
+      if (count >= 2 && window.dsoConsumeMaterials?.({ "data-shard": 2 })) {
+        state.fieldFavors[regionIndex] = { ...favor, status: "complete" };
+        wild.trust = (wild.trust || 0) + 2;
+        state.bond = Math.min(100, state.bond + 8);
+        state.player.xp += 15;
+        while (state.player.xp >= state.player.level * 50) {
+          state.player.xp -= state.player.level * 50;
+          state.player.level += 1;
+        }
+        window.dsoGrantCurrency?.(12);
+        state.dialogueLines = ["Gracias. Ahora recuerdo lo que intentábamos decirles.", FIELD_FAVOR_MEMORIES[regionIndex]];
+        showToastMessage(window.dsoT?.("Recuerdo recuperado · +8 vínculo · +15 EXP · +12 DigiPlatinos.") || "Recuerdo recuperado · +8 vínculo · +15 EXP · +12 DigiPlatinos.");
+      } else {
+        const status = window.dsoT?.("{name}: «Todavía necesito dos Fragmentos de datos. Tienes {count} / 2.»") || "{name}: «Todavía necesito dos Fragmentos de datos. Tienes {count} / 2.»";
+        state.dialogueLines = [status.replaceAll("{name}", name).replaceAll("{count}", String(count)), "Gana combates en esta zona y vuelve a conversar conmigo."];
+      }
+    } else {
+      const archived = window.dsoT?.("{name}: «Este recuerdo ya quedó archivado. Gracias por escuchar a los Digimon de la zona.»") || "{name}: «Este recuerdo ya quedó archivado. Gracias por escuchar a los Digimon de la zona.»";
+      state.dialogueLines = [archived.replaceAll("{name}", name)];
+    }
+    state.dialogueLineIndex = 0;
+    updateFieldFavorUI();
+    updateProgressUI();
+    saveProgress(false);
+    showDialogueLine();
+    return;
+  }
   const regionLines = [
     [`Un celular humano empezó a recibir avisos de una ciudad que no aparece en ningún mapa.`, `Después, las pantallas de los ómnibus repitieron esta pradera. El ruido viene de la red de telecomunicaciones.`, `La señal cruza de este lado al mundo humano. Si no cerramos las brechas, ambos mundos van a mezclarse.`],
     [`Un centro de datos del mundo humano está respondiendo a consultas que nadie envió.`, `Cada respuesta trae coordenadas de estas ruinas. Los técnicos creen que es una falla; nosotros sentimos que alguien busca una salida.`, `Hay que seguir los fragmentos de Kernel antes de que el error alcance servicios esenciales.`],
@@ -2416,10 +2535,9 @@ function moveWorldDigimon(dt, now) {
           wild.behavior = "idle"; wild.wait = Math.max(wild.wait, .5);
           wild.targetX = wild.x; wild.targetY = wild.y;
           if (now >= (wild.socialCooldown || 0)) {
-            const chatter = [
-              "¿Oíste esa señal?", "Viene del mundo humano…", "No estás solo.",
-              "La brecha vuelve a latir.", "Compartamos los datos.",
-            ];
+            const chatter = state.campaignBosses[wild.regionIndex] ? FIELD_RESOLVED_CHATTER[wild.regionIndex]
+              : state.storyClues[wild.regionIndex] ? FIELD_CLUE_CHATTER[wild.regionIndex]
+                : FIELD_AMBIENT_CHATTER[wild.regionIndex];
             wild.speechText = chatter[Math.floor(seeded(wild.uid.length * 31 + Math.floor(now / 7000) + state.regionIndex) * chatter.length)];
             wild.speechUntil = now + 3200;
             wild.socialCooldown = now + 8500;
