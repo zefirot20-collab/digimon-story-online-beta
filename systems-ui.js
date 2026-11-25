@@ -158,6 +158,14 @@
   window.dsoEnsureStarterSpecies = (speciesId) => {
     if (speciesId && !save.ownedSpecies.includes(speciesId)) { save.ownedSpecies.push(speciesId); persist(); }
   };
+  const makeLineEgg = (species, { id, name, starterEgg = false, desc }) => {
+    const element = String(species.element || "Luz").toLowerCase();
+    const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
+    return { id, name: `${name} · ${species.name}`, speciesId: species.id, speciesName: species.name,
+      sourceIndex: species.sourceIndex, element: species.element, category: "digiegg", icon: "🥚",
+      iconSrc: `assets/digieggs/egg-${iconElement}.png`, rarity: starterEgg ? "legendario" : "raro", qty: 1,
+      desc, action: "ECLOSIONAR", starterEgg };
+  };
   window.dsoIssueStarterEgg = (candidates) => {
     const migration = "starter-egg-v1";
     const existing = [...save.items, ...save.storage].find((item) => item.id === "starter-digiegg" && item.category === "digiegg");
@@ -165,13 +173,26 @@
     const eligible = (candidates || []).filter((species) => species?.id && !save.ownedSpecies.includes(species.id));
     if (!eligible.length) return null;
     const species = eligible[Math.floor(Math.random() * eligible.length)];
-    const element = String(species.element || "Luz").toLowerCase();
-    const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
-    const egg = { id: "starter-digiegg", speciesId: species.id, speciesName: species.name, sourceIndex: species.sourceIndex, element: species.element, category: "digiegg", icon: "🥚", iconSrc: `assets/digieggs/egg-${iconElement}.png`, rarity: "legendario", qty: 1, desc: `Digiegg inicial aleatorio de ${species.name}. Su línea de evolución estándar llega hasta Mega.`, action: "ECLOSIONAR", starterEgg: true };
+    const egg = makeLineEgg(species, { id: "starter-digiegg", name: "Digiegg inicial", starterEgg: true,
+      desc: `Digiegg inicial aleatorio de ${species.name}. Su línea de evolución estándar llega hasta Mega.` });
     (save.items.length < CAPACITY ? save.items : save.storage).push(egg);
     save.migrations.push(migration);
     persist(); renderInventory();
     return egg;
+  };
+  window.dsoGrantBetaEggGift = (candidates) => {
+    const migration = "beta-mega-line-egg-gift-v1";
+    const existing = [...save.items, ...save.storage].find((item) => item.id === "beta-gift-digiegg" && item.category === "digiegg");
+    if (save.migrations.includes(migration)) return { egg: existing || null, granted: false };
+    const eligible = (candidates || []).filter((species) => species?.id && !save.ownedSpecies.includes(species.id) && !hasEgg(species.id));
+    if (!eligible.length) return { egg: null, granted: false };
+    const species = eligible[Math.floor(Math.random() * eligible.length)];
+    const egg = makeLineEgg(species, { id: "beta-gift-digiegg", name: "Regalo beta", starterEgg: false,
+      desc: `Regalo para testers: Digiegg de ${species.name}, con ruta estándar jugable hasta Mega.` });
+    (save.items.length < CAPACITY ? save.items : save.storage).push(egg);
+    save.migrations.push(migration);
+    persist(); renderInventory();
+    return { egg, granted: true };
   };
   window.dsoIsSpeciesOwned = (speciesId) => save.ownedSpecies.includes(speciesId);
   window.dsoGetOwnedSpecies = () => [...save.ownedSpecies];

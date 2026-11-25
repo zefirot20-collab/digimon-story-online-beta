@@ -219,6 +219,7 @@ const state = {
   bossEnraged: false,
   isNewGame: true,
   starterEggInitialized: false,
+  betaEggGiftInitialized: false,
   partnerId: "digimon_world_dawn_battle_0001",
   skillMoveIndex: 0,
   partnerAttribute: "Vaccine",
@@ -526,6 +527,18 @@ function initializeStarterEgg() {
   openStarterEgg(egg);
 }
 
+function initializeBetaEggGift() {
+  if (state.isNewGame || state.betaEggGiftInitialized || !sprites.length || !window.dsoGrantBetaEggGift) return;
+  const result = window.dsoGrantBetaEggGift(starterEggCandidates());
+  state.betaEggGiftInitialized = true;
+  if (result?.granted) showToastMessage(`Regalo beta: ${result.egg.speciesName} · tu Digiegg está en el inventario.`);
+}
+
+function initializePlayerEgg() {
+  if (state.isNewGame) initializeStarterEgg();
+  else initializeBetaEggGift();
+}
+
 function isRosterAvailable(sprite) {
   if (!hasCombatClips(sprite)) return false;
   if (!IS_BETA_MODE) return true;
@@ -557,7 +570,7 @@ function initCatalog(catalog) {
     ? storedId
     : findDefaultSprite("digimon_world_dawn", 1);
   if (!state.partnerId && !state.isNewGame) state.partnerId = sprites[0].id;
-  initializeStarterEgg();
+  initializePlayerEgg();
   const search = $("spriteSearch");
   const fillSelector = () => {
     const query = search.value.trim().toLowerCase();
@@ -623,7 +636,7 @@ function initCatalog(catalog) {
 }
 
 document.addEventListener("sprite-catalog-ready", (event) => initCatalog(event.detail));
-window.addEventListener("dso-systems-ready", initializeStarterEgg);
+window.addEventListener("dso-systems-ready", initializePlayerEgg);
 
 function spriteData(id) {
   return window.spriteCatalog?.[id];

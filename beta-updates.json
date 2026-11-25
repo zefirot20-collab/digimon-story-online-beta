@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.81",
+  "version": "0.1.0-beta.82",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.82-beta-tamer-egg-gift",
+      "date": "2026-11-25",
+      "type": "regalo beta",
+      "title": "Un Digiegg de línea completa para los Tamers beta",
+      "body": "Al volver a entrar, cada partida beta existente recibe una sola vez un Digiegg aleatorio de la selección inicial, con una ruta jugable hasta Mega. El regalo va al inventario o al almacén si está lleno; tu compañero actual y tu progreso se conservan."
+    },
     {
       "id": "0.1.0-beta.81-random-mega-line-starter-egg",
       "date": "2026-11-25",
