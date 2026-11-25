@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.78",
+  "version": "0.1.0-beta.79",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.79-locked-attribute-evolution-routes",
+      "date": "2026-11-25",
+      "type": "progresión y combate",
+      "title": "Atributo fijo y rutas de evolución recuperadas",
+      "body": "El atributo del compañero se muestra como un dato fijo y ya no se puede cambiar desde la ficha. Chicchimon recupera sus rutas de evolución Dawn/Dusk, y las partidas antiguas convierten los niveles ya ganados en puntos de entrenamiento disponibles. Si el catálogo no carga, la interfaz lo informa claramente."
+    },
     {
       "id": "0.1.0-beta.78-canonical-evolution-system",
       "date": "2026-11-25",

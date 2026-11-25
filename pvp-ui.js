@@ -30,7 +30,7 @@
   }
 
   function selectedSpecies() { return speciesList().find((item) => item.id === speciesSelect.value); }
-  function selectedAttribute() { return document.getElementById("partnerAttribute")?.value || "Vaccine"; }
+  function selectedAttribute() { return document.getElementById("partnerAttribute")?.textContent?.trim() || "Vaccine"; }
 
   async function request(path, options = {}) {
     const response = await fetch(path, {

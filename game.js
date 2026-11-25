@@ -638,7 +638,9 @@ function activateEvolutionProfile(speciesId) {
     } : {
       level: state.partnerLevel, bond: state.bond, familyExp: { ...state.evolutionFamilyExp },
       speciesExp: Number(state.evolutionSpeciesExp[speciesId]) || 0,
-      training: { ...state.evolutionTraining }, trainingPoints: state.evolutionTrainingPoints,
+      training: { ...state.evolutionTraining },
+      trainingPoints: Math.max(state.evolutionTrainingPoints, state.partnerLevel - 1
+        - Object.values(state.evolutionTraining).reduce((sum, value) => sum + (Number(value) || 0), 0)),
     };
     state.digimonProgress[speciesId] = profile;
   }
@@ -715,7 +717,7 @@ function loadProgress() {
   state.player.x = Math.max(TILE, Math.min(MAP_WIDTH - TILE, state.player.x));
   state.player.y = Math.max(TILE * 4, Math.min(MAP_HEIGHT - TILE, state.player.y));
   applyPlayer();
-  $("partnerAttribute").value = state.partnerAttribute;
+  $("partnerAttribute").textContent = state.partnerAttribute;
   $("skillElement").value = state.skillElement;
   updateSkillPresentation();
   renderTrainRoutes();
@@ -1020,7 +1022,9 @@ function evolutionRequirement(condition, currentSpecies) {
 }
 window.dsoEvolutionSnapshot = () => {
   const species = digimonRecord(sprites.find((item) => item.id === state.partnerId));
-  const routes = [...EVOLUTION_DATA.standardRoutes, ...EVOLUTION_DATA.armorRoutes].filter((route) => route.from === species?.id);
+  const speciesId = species?.id || (species?.sourceId ? `dwds-${String(species.sourceId).padStart(3, "0")}` : "");
+  const routes = [...(EVOLUTION_DATA.standardRoutes || []), ...(EVOLUTION_DATA.armorRoutes || [])]
+    .filter((route) => route.from === speciesId || Number(String(route.from).split("-").at(-1)) === Number(species?.sourceId));
   const options = routes.map((route) => {
     const target = [...(window.digimonCatalog?.values?.() || [])].find((item) => item.id === route.to);
     const sprite = target && sprites.find((item) => hasCombatClips(item) && item.sourceIndex === target.sourceIndex);
@@ -1038,7 +1042,9 @@ window.dsoEvolutionSnapshot = () => {
     };
   });
   return {
-    current: species?.name || "Compañero", stage: EVOLUTION_DATA.stageById?.[species?.sourceId] || "—", options,
+    current: species?.name || "Compañero", stage: EVOLUTION_DATA.stageById?.[species?.sourceId]
+      || EVOLUTION_DATA.stageById?.[String(species?.sourceId)] || "—", options,
+    catalogReady: (EVOLUTION_DATA.standardRoutes?.length || 0) > 0,
     trainingPoints: state.evolutionTrainingPoints, stats: { ...state.partnerStats }, training: { ...state.evolutionTraining },
     familyExp: { ...state.evolutionFamilyExp }, speciesExp: Number(state.evolutionSpeciesExp[species?.id]) || 0,
   };
@@ -3474,7 +3480,6 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   state.energy = 2;
   state.guarding = false;
   state.combatBusy = false;
-  $("partnerAttribute").disabled = true;
   const enemy = sprites.find((item) => item.id === state.enemyId);
   const enemyLabel = worldEntity.isBoss ? (worldEntity.storyBossName || STORY_BOSSES[state.regionIndex] || "Guardián de la Brecha") : enemy ? digimonDisplayName(enemy) : "Digimon salvaje";
   const enemySpecies = digimonRecord(enemy);
@@ -3574,7 +3579,6 @@ function closeCombat(victory, force = false) {
   state.enemyIsBoss = false;
   window.dsoMusic?.setScene("explore");
   state.combatBusy = false;
-  $("partnerAttribute").disabled = false;
   if (worldEntity) {
     if (victory) {
       worldEntity.respawnAt = performance.now() + 15000;
@@ -3867,11 +3871,6 @@ $("world").addEventListener("wheel", (event) => {
 $("playerName").addEventListener("input", (event) => {
   state.player.name = event.target.value.trim() || "Akira";
   applyPlayer();
-});
-$("partnerAttribute").addEventListener("change", (event) => {
-  state.partnerAttribute = event.target.value;
-  saveProgress(false);
-  if (state.inCombat) $("partnerTypeLabel").textContent = `COMPAÑERO · ${(digimonRecord(sprites.find((item) => item.id === state.partnerId))?.element || state.partnerAttribute).toUpperCase()}`;
 });
 $("skillElement").addEventListener("change", (event) => {
   if (Number.isInteger(Number(event.target.value))) state.skillMoveIndex = Number(event.target.value);
