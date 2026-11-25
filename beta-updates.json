@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.75",
+  "version": "0.1.0-beta.76",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.76-masaru-agumon-visibility",
+      "date": "2026-11-25",
+      "type": "personajes y animación",
+      "title": "Agumon ya acompaña visiblemente a Masaru",
+      "body": "Corregimos la hoja que aparecía junto a Masaru: ahora se muestra el sprite animado de Agumon, camina a su lado y tiene su propio rótulo en el Nexo."
+    },
     {
       "id": "0.1.0-beta.75-masaru-dats-investigation",
       "date": "2026-11-25",

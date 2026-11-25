@@ -1198,10 +1198,16 @@ function drawHubBuildings(cameraX, cameraY, now) {
   }
   const masaruX = HUB_TOWN.x + masaru.x * HUB_SCALE, masaruY = HUB_TOWN.y + masaru.y * HUB_SCALE;
   const facing = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[masaru.direction] || [0, 1];
-  const agumonX = masaruX - facing[0] * 23 + facing[1] * 8 - cameraX;
-  const agumonY = masaruY - facing[1] * 23 - facing[0] * 8 - cameraY;
-  const agumonId = "digimon_world_dawn_field0_0025";
-  drawDigimon(agumonId, agumonX, agumonY, 40, now, masaru.moving ? "walk" : "idle", "masaru-agumon");
+  const agumonX = masaruX - facing[0] * 28 + facing[1] * 8 - cameraX;
+  const agumonY = masaruY - facing[1] * 28 - facing[0] * 8 - cameraY;
+  const agumonId = "digimon_world_dawn_battle_0025";
+  drawDigimon(agumonId, agumonX, agumonY, 58, now, masaru.moving ? "walk" : "idle", "masaru-agumon");
+  ctx.fillStyle = "rgba(7,17,18,.88)";
+  ctx.fillRect(agumonX - 23, agumonY - 30, 46, 13);
+  ctx.strokeStyle = "rgba(105,224,214,.62)"; ctx.lineWidth = 1;
+  ctx.strokeRect(agumonX - 22.5, agumonY - 29.5, 45, 12);
+  ctx.fillStyle = "#aaf5e4"; ctx.font = "bold 7px monospace"; ctx.textAlign = "center";
+  ctx.fillText("AGUMON", agumonX, agumonY - 21);
   drawTamer(masaruX, masaruY, "DAIMON MASARU · TAMER", "#f0d68e", cameraX, cameraY,
     { lookId: "npc-fila-b-12", direction: masaru.direction, moving: masaru.moving, labelOffsetX: 18 });
   if (masaru.scanning && !state.dialogueOpen) {
