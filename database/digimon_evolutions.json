@@ -1,5 +1,14 @@
 {
-  "version": 1,
+  "version": 2,
+  "stageOrder": ["BABY", "IN-TRAINING", "ROOKIE", "CHAMPION", "ULTIMATE", "MEGA"],
+  "stageLabels": {
+    "BABY": "Bebé",
+    "IN-TRAINING": "Bebé II",
+    "ROOKIE": "Rookie",
+    "CHAMPION": "Champion",
+    "ULTIMATE": "Perfect",
+    "MEGA": "Mega"
+  },
   "source": {
     "games": [
       "Digimon World: Dawn (USA)",
