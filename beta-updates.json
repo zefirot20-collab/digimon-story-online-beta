@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.71",
+  "version": "0.1.0-beta.72",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.72-dialogue-ui-readability",
+      "date": "2026-11-25",
+      "type": "interfaz y personajes",
+      "title": "Retratos de NPC y diálogos más claros",
+      "body": "Ampliamos el retrato animado del personaje en las conversaciones y le dimos un marco propio. Los diálogos, las opciones y varios textos de interfaz ahora se leen mejor en escritorio y móvil."
+    },
     {
       "id": "0.1.0-beta.71-living-wild-digimon",
       "date": "2026-11-25",

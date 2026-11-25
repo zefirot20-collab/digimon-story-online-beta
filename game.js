@@ -2456,7 +2456,10 @@ function openWildDialogue(wild) {
   $("dialogueName").textContent = digimonDisplayName(spriteById.get(wild.spriteId));
   $("dialogueMood").textContent = `${wild.personality.toUpperCase()} · VÍNCULO ${wild.trust || 0}`;
   const portrait = $("dialoguePortrait");
+  portrait.classList.remove("dialogue-static-art");
   portrait.dataset.sprite = wild.spriteId;
+  const spriteFrameWidth = spriteById.get(wild.spriteId)?.frameWidth || 40;
+  portrait.dataset.spriteScale = String(Math.min(3.8, Math.max(1.45, 92 / spriteFrameWidth)));
   window.activateSprite?.(portrait, wild.spriteId, semanticAnimation(wild.spriteId, "idle"));
   const intro = wild.personality === "tímido" ? `«No te acerques de golpe… ¿querías hablar, ${state.player.name}?»`
     : wild.personality === "territorial" ? `«Te vi seguir la señal. Dime qué buscas, ${state.player.name}.»`
@@ -2477,8 +2480,24 @@ function openHubDialogue(name, lookId, lines) {
   $("dialogueName").textContent = name;
   $("dialogueMood").textContent = state.interiorIndex >= 0 ? "NEXO CENTRAL · SERVICIO" : "NEXO CENTRAL · PLAZA";
   const portrait = $("dialoguePortrait");
+  portrait._spriteToken = (portrait._spriteToken || 0) + 1;
   portrait.dataset.sprite = lookId;
-  window.activateSprite?.(portrait, lookId, semanticAnimation(lookId, "idle"));
+  const tamerLook = window.dsoTamerLooks?.[lookId];
+  if (tamerLook?.idle) {
+    const frameWidth = tamerLook.frameWidth || 34, frameHeight = tamerLook.frameHeight || 34;
+    const scale = Math.min(4.2, 112 / frameHeight);
+    portrait.style.width = `${Math.round(frameWidth * scale)}px`;
+    portrait.style.height = `${Math.round(frameHeight * scale)}px`;
+    portrait.style.backgroundImage = `url("${tamerLook.idle}")`;
+    portrait.style.backgroundSize = `${Math.round(frameWidth * scale)}px ${Math.round(frameHeight * scale)}px`;
+    portrait.style.backgroundPosition = "center";
+    portrait.style.backgroundRepeat = "no-repeat";
+    portrait.classList.add("dialogue-static-art");
+  } else {
+    const spriteFrameWidth = spriteById.get(lookId)?.frameWidth || 34;
+    portrait.dataset.spriteScale = String(Math.min(3.8, Math.max(1.45, 92 / spriteFrameWidth)));
+    window.activateSprite?.(portrait, lookId, semanticAnimation(lookId, "idle"));
+  }
   showDialogueLine();
   $("dialogueModal").classList.add("open");
   $("dialogueModal").setAttribute("aria-hidden", "false");

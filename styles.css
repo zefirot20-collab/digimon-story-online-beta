@@ -137,6 +137,71 @@ body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}
 .social-quest>small{color:#91cdb0;font:7px var(--mono);letter-spacing:.75px}
 .social-quest>strong{color:#e2ecd9;font:600 13px var(--display)}
 .social-quest>p{margin:0;color:#adbdac;font:9px/1.45 var(--body)}
+
+/* Dialogue portraits and a readable interface scale for the Digital World. */
+:root{--ui-caption:10px;--ui-body:14px}
+body{font-size:var(--ui-body)}
+.brand small,.eyebrow,.local-status,.world-status{font-size:10px}
+.menu-button,.save-button{font-size:10px}
+.section-heading,.card-kicker{font-size:10px}
+.mission-card .section-heading{font-size:9px}
+.mission-card>strong{font-size:19px}
+.mission-card p{font-size:12px;line-height:1.65}
+.objective,.hp-label{font-size:10px}
+.world-heading small{font-size:9px}
+.world-heading strong{font-size:17px}
+.world-controls-tip,.world-zoom output,.atmosphere-chip small,.atmosphere-chip b{font-size:9px}
+.partner-techniques span,.partner-techniques p{font-size:12px}
+.attribute-field,.attribute-select,.skill-element-select{font-size:10px}
+.system-header .eyebrow{font-size:9px}
+.system-intro{font-size:14px;line-height:1.7}
+.system-footer{font-size:10px;line-height:1.55}
+.inventory-tab,.subtle-button,.inventory-toolbar input{font-size:11px}
+.item-name,.item-inspector small{font-size:10px}
+.item-inspector p{font-size:13px;line-height:1.65}
+.item-cell{min-height:108px}
+.item-name{white-space:normal;line-height:1.35;text-wrap:balance}
+.world-chat>header b,.chat-line,.chat-placeholder,#chatForm input{font-size:11px}
+.chat-status,.world-chat>header small{font-size:9px}
+
+.dialogue-modal{padding:clamp(16px,4vh,36px)}
+.dialogue-panel{width:min(760px,95vw);max-height:min(92vh,820px);overflow:auto;padding:22px 26px 18px;border-color:#9eb27e;background:radial-gradient(ellipse at 10% 0%,#2b3b2a 0,transparent 42%),linear-gradient(145deg,#1b2820,#101813 78%);box-shadow:0 28px 100px #000c,0 0 40px #a6c87c12}
+.dialogue-speaker{grid-template-columns:132px minmax(0,1fr) 42px;gap:20px;padding-bottom:18px}
+.dialogue-portrait-frame{position:relative;display:grid;place-items:end center;width:124px;height:146px;overflow:hidden;border:1px solid #93ac7766;background:radial-gradient(ellipse at 50% 60%,#8eaa6240,transparent 67%),linear-gradient(180deg,#17231c,#0e1712);box-shadow:inset 0 0 28px #bddc9020,0 8px 26px #050a0770}
+#dialoguePortrait{position:absolute!important;z-index:1;left:50%;bottom:5px;flex:none;border:0;background:transparent!important;image-rendering:pixelated;filter:drop-shadow(0 8px 5px #03080699);transform:translateX(-50%)}
+.dialogue-static-art{animation:dialogue-static-breathe 2.8s ease-in-out infinite alternate}
+@keyframes dialogue-static-breathe{from{transform:translateX(-50%) translateY(0);filter:drop-shadow(0 7px 4px #03080699)}to{transform:translateX(-50%) translateY(-3px);filter:drop-shadow(0 9px 8px #03080699) brightness(1.04)}}
+.portrait-scanline{position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 5px,#d6efaf08 6px 7px);mask-image:linear-gradient(transparent,#000 18% 82%,transparent)}
+.dialogue-speaker-copy{align-self:center;min-width:0}
+.dialogue-speaker small{font-size:10px;letter-spacing:1.1px}
+.dialogue-speaker strong{margin-top:7px;font-size:clamp(25px,3.4vw,34px);line-height:1.05;letter-spacing:.1px}
+.dialogue-speaker span{margin-top:8px;font-size:10px;line-height:1.5;letter-spacing:.8px}
+#dialogueClose{width:40px;height:40px;font-size:25px}
+.dialogue-text{min-height:96px;margin:20px 2px;padding:6px 0 8px 18px;border-left:2px solid #a8c879;color:#e5ecdc;font:16px/1.8 var(--body);text-wrap:pretty}
+.dialogue-choices{gap:9px}
+.dialogue-choice{min-height:50px;padding:11px 14px;border-color:#52654f;background:linear-gradient(110deg,#1a271e,#17211a);font:500 13px/1.5 var(--body)}
+.dialogue-choice:hover,.dialogue-choice:focus-visible{box-shadow:0 0 0 2px #a6c27e30}
+.dialogue-footer{margin-top:18px;padding-top:13px;font:10px var(--mono);letter-spacing:.5px}
+#dialogueContinue{min-height:44px;padding:0 16px;font-size:10px}
+@media(max-width:720px){
+  .top-actions .menu-button{font-size:9px}
+  .top-actions .save-button{font-size:9px}
+  .system-intro{font-size:13px}
+  .dialogue-modal{align-items:end;padding:10px}
+  .dialogue-panel{width:100%;max-height:min(86dvh,760px);padding:15px 16px 13px}
+  .dialogue-speaker{grid-template-columns:88px minmax(0,1fr) 38px;gap:13px;padding-bottom:13px}
+  .dialogue-portrait-frame{width:82px;height:100px}
+  .dialogue-speaker small{font-size:9px}
+  .dialogue-speaker strong{font-size:25px}
+  .dialogue-speaker span{font-size:9px}
+  #dialogueClose{width:36px;height:36px}
+  .dialogue-text{min-height:72px;margin:14px 1px;padding-left:13px;font-size:15px;line-height:1.7}
+  .dialogue-choices{grid-template-columns:1fr;gap:7px}
+  .dialogue-choice{min-height:46px;padding:10px 12px;font-size:13px}
+  .dialogue-footer{margin-top:12px;padding-top:10px;font-size:9px}
+  #dialogueContinue{min-height:42px;font-size:9px}
+  .item-name{font-size:9px}
+}
 @media(max-width:900px){.game-loop-heading{align-items:stretch;flex-direction:column;gap:14px}.loop-now{flex-basis:auto}.game-loop-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.game-shell{height:auto;grid-template-rows:60px auto}.game-grid{min-height:0}.world-wrap{height:auto;min-height:0}.world{height:100%;min-height:360px}.game-loop{padding:24px 14px 34px}.game-loop-heading{margin-bottom:14px}.game-loop-steps{gap:7px}.game-loop-steps li{min-height:162px;padding:11px}.game-loop-steps li>small{left:11px;bottom:10px;font-size:5px}}
 @media(max-width:440px){.game-loop-steps{grid-template-columns:1fr}.game-loop-steps li{min-height:132px}.game-loop-steps li>small{font-size:6px}}
