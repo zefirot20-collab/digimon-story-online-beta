@@ -12,6 +12,7 @@ COPY assets/battle-stages ./assets/battle-stages
 COPY assets/battle-vfx ./assets/battle-vfx
 COPY assets/characters ./assets/characters
 COPY assets/digieggs ./assets/digieggs
+COPY assets/items ./assets/items
 COPY assets/music ./assets/music
 COPY assets/world-maps ./assets/world-maps
 COPY assets/sheets_rebuilt ./assets/sheets_rebuilt

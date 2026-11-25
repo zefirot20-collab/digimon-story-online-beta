@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.61",
+  "version": "0.1.0-beta.62",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.62-inventory-png-deploy",
+      "date": "2026-11-24",
+      "type": "inventario",
+      "title": "Sprites del inventario servidos en beta",
+      "body": "Corregimos la publicación de los archivos de imagen del inventario. Los iconos pixel art ahora se incluyen en la versión online y se comprueban durante el inicio del servicio."
+    },
     {
       "id": "0.1.0-beta.61-nonblocking-game-bootstrap",
       "date": "2026-11-24",

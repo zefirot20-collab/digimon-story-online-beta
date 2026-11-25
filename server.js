@@ -104,9 +104,11 @@ const server = http.createServer(async (req, res) => {
     const accessConfigured = !betaMode || Boolean(betaAccessCode && databaseReady);
     const hubMaps = ["plaza-de-tamers.png", "nexo-central.png", "nexo-central-ground.png", "nexo-central-foreground.png", "nexo-central-walkmask.png", "interior-casa.png", "interior-taller.png"];
     const hubAssetsReady = hubMaps.every((name) => fs.existsSync(path.join(root, "assets", "world-maps", name)));
-    const status = accessConfigured && hubAssetsReady ? 200 : 503;
+    const inventoryIcons = ["medpatch.png", "nano-cell.png", "signal-residue.png", "breach-core.png", "data-shard.png", "kernel-chip.png", "field-vest.png", "kernel-blade.png", "fiber-vest.png", "rapid-boots.png", "data-scanner.png", "data-bomb.png", "field-serum.png", "bond-prism.png", "data-stabilizer.png", "tracking-beacon.png"];
+    const inventoryAssetsReady = inventoryIcons.every((name) => fs.existsSync(path.join(root, "assets", "items", name)));
+    const status = accessConfigured && hubAssetsReady && inventoryAssetsReady ? 200 : 503;
     res.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured && hubAssetsReady ? "ok" : "degraded", version: appVersion, mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: databaseReady ? "presence" : false, pvp: "unranked-invite", hubAssetsReady }));
+    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured && hubAssetsReady && inventoryAssetsReady ? "ok" : "degraded", version: appVersion, mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: databaseReady ? "presence" : false, pvp: "unranked-invite", hubAssetsReady, inventoryAssetsReady }));
     return;
   }
 
