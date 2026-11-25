@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.68",
+  "version": "0.1.0-beta.69",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.69-landmark-remaster",
+      "date": "2026-11-25",
+      "type": "arte de zonas",
+      "title": "Hitos de zona con arte pixel nuevo",
+      "body": "Pradera de Datos, Ruinas de Kernel, Bosque Corrupto y Puerto de Comandos ahora tienen estructuras pixel art nuevas creadas para cada bioma. Ciudad Espejo conserva su edificio propio; Bosque de Raíces y Paso del Torrente mantienen sus escenarios y máscaras de recorrido. Los caminos, puntos de aparición y colisiones no se movieron."
+    },
     {
       "id": "0.1.0-beta.68-biome-pixel-art-kit",
       "date": "2026-11-25",

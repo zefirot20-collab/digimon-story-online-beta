@@ -88,7 +88,7 @@ const FIELD_SCENE_FILES = FIELD_SCENE_IDS.map((id) => ({
 }));
 const ZONE_ART_FILES = [
   ...["meadow", "ruins", "corrupt", "harbor", "city"].flatMap((kind) => [
-    `house-${kind}`,
+    `house-${kind}`, `landmark-${kind}`,
     `tree-${kind}-1`, `tree-${kind}-2`, `tree-${kind}-3`,
     `ground-${kind}-1`, `ground-${kind}-2`,
   ]),
@@ -1381,7 +1381,11 @@ function drawBuilding(x, y, label, cameraX, cameraY, accent) {
   x -= cameraX;
   y -= cameraY;
   const zone = regions[state.regionIndex];
-  const structure = ZONE_ART[`house-${zone.kind}`];
+  // The landmark art replaces the old procedural block buildings without
+  // changing their world anchors, collision lanes, or interaction distances.
+  const structure = ZONE_ART[`landmark-${zone.kind}`]?.naturalWidth
+    ? ZONE_ART[`landmark-${zone.kind}`]
+    : ZONE_ART[`house-${zone.kind}`];
   if (structure?.complete && structure.naturalWidth) {
     ctx.drawImage(structure, x - 56, y - 82, 112, 112);
     ctx.fillStyle = "rgba(8,17,14,.82)"; ctx.fillRect(x - 43, y + 29, 86, 14);
