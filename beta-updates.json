@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.74",
+  "version": "0.1.0-beta.75",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.75-masaru-dats-investigation",
+      "date": "2026-11-25",
+      "type": "historia y personajes",
+      "title": "La investigación de Masaru y Agumon avanza con la campaña",
+      "body": "DATS envió a Daimon Masaru y Agumon a rastrear el pulso que cruzó las redes humanas. Su expediente sigue las pistas de cada episodio: reúne dos Fragmentos de datos y entrégaselos a Masaru para recibir su análisis y apoyo. En el Nexo lo verás recorrer el muelle, escanear la señal e intercambiar datos con Iris; sus conversaciones cambian según lo que descubras y el desenlace de la campaña."
+    },
     {
       "id": "0.1.0-beta.74-masaru-combat-sync",
       "date": "2026-11-25",

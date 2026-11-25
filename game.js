@@ -242,6 +242,9 @@ const state = {
   storyStage: 0,
   campaignChapter: 0,
   campaignBosses: Array(regions.length).fill(false),
+  masaruBriefingSeen: false,
+  masaruReports: Array(regions.length).fill(false),
+  masaruActorPosition: null,
   endingChoice: "",
   endingSeen: false,
   partnerLevel: 1,
@@ -634,6 +637,8 @@ function loadProgress() {
       state.storyStage = Math.max(0, Math.min(5, Number(data.storyStage) || 0));
       state.campaignChapter = Math.max(0, Math.min(regions.length, Number(data.campaignChapter ?? (state.storyStage >= 5 ? 1 : 0)) || 0));
       state.campaignBosses = Array.from({length: regions.length}, (_, index) => Boolean(data.campaignBosses?.[index] ?? (index === 0 && state.storyStage >= 4)));
+      state.masaruBriefingSeen = Boolean(data.masaruBriefingSeen);
+      state.masaruReports = Array.from({length: regions.length}, (_, index) => Boolean(data.masaruReports?.[index]));
       state.objective = state.campaignBosses.filter(Boolean).length;
       state.endingChoice = ["recalibrate", "seal"].includes(data.endingChoice) ? data.endingChoice : "";
       state.endingSeen = Boolean(data.endingSeen);
@@ -765,6 +770,8 @@ function saveProgress(showToast = true) {
     storyStage: state.storyStage,
     campaignChapter: state.campaignChapter,
     campaignBosses: state.campaignBosses,
+    masaruBriefingSeen: state.masaruBriefingSeen,
+    masaruReports: state.masaruReports,
     endingChoice: state.endingChoice,
     endingSeen: state.endingSeen,
   })); } catch (_) {
@@ -880,6 +887,8 @@ window.dsoProgressSnapshot = () => ({
   storyStage: state.storyStage,
   campaignChapter: state.campaignChapter,
   campaignBosses: [...state.campaignBosses],
+  masaruBriefingSeen: state.masaruBriefingSeen,
+  masaruReports: [...state.masaruReports],
   endingChoice: state.endingChoice,
   endingSeen: state.endingSeen,
   partner: $("partnerName")?.textContent || "Digimon compañero",
@@ -1117,6 +1126,41 @@ function drawHubTrain(now, cameraX, cameraY) {
   ctx.fillText("E · ANDÉN DE RUTAS", x, y + 37);
 }
 
+const MASARU_ROUTE = [{ x: 410, y: 215 }, { x: 400, y: 220 }, { x: 390, y: 230 }, { x: 380, y: 240 }];
+
+function masaruRoutePoseAt(now, chapter) {
+  const legDuration = 2300, pauseDuration = 850, segmentDuration = legDuration + pauseDuration;
+  const offset = (chapter % MASARU_ROUTE.length) * segmentDuration;
+  const time = ((now + offset) % (MASARU_ROUTE.length * segmentDuration) + MASARU_ROUTE.length * segmentDuration)
+    % (MASARU_ROUTE.length * segmentDuration);
+  const segment = Math.floor(time / segmentDuration);
+  const phase = time - segment * segmentDuration;
+  const from = MASARU_ROUTE[segment];
+  const to = MASARU_ROUTE[(segment + 1) % MASARU_ROUTE.length];
+  const moving = phase < legDuration;
+  const t = moving ? Math.min(1, phase / legDuration) : 1;
+  const eased = t * t * (3 - 2 * t);
+  const dx = to.x - from.x, dy = to.y - from.y;
+  return {
+    x: from.x + dx * eased,
+    y: from.y + dy * eased,
+    moving,
+    direction: moving ? Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down")
+      : segment === 2 ? "left" : "down",
+    scanning: !moving,
+  };
+}
+
+function masaruWorldPose(now) {
+  if (state.dialogueEntityUid === "hub:Daimon Masaru" && state.masaruActorPosition) {
+    return { ...state.masaruActorPosition, moving: false, scanning: false };
+  }
+  const chapter = masaruCurrentChapter();
+  const pose = masaruRoutePoseAt(now, chapter);
+  state.masaruActorPosition = { ...pose };
+  return pose;
+}
+
 function drawHubBuildings(cameraX, cameraY, now) {
   const drawNameplate = (x, y, text, color = "#efe5bf") => {
     const sx = x - cameraX, sy = y - cameraY;
@@ -1142,16 +1186,47 @@ function drawHubBuildings(cameraX, cameraY, now) {
     { name: "IRIS · ANALISTA", lookId: "npc-fila-a-03", x: 345, y: 206 },
     { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 552, y: 218 },
   ];
+  const masaru = masaruWorldPose(now);
+  const irisLink = Math.hypot(masaru.x - town[2].x, masaru.y - town[2].y) < 55 && masaru.scanning;
   for (let i = 0; i < town.length; i += 1) {
     const npc = town[i], bob = Math.sin(now / 720 + i * 2) * 3;
     const x = HUB_TOWN.x + npc.x * HUB_SCALE, y = HUB_TOWN.y + (npc.y + bob) * HUB_SCALE;
     const labelOffsetX = i === 0 ? 25 : i === 1 ? -25 : i === 3 ? -18 : 0;
+    const direction = i === 2 && irisLink ? (masaru.x >= npc.x ? "right" : "left") : "down";
     drawTamer(x, y, npc.name, "#8fe0d5", cameraX, cameraY,
-      { lookId: npc.lookId, direction: "down", moving: false, labelOffsetX });
+      { lookId: npc.lookId, direction, moving: false, labelOffsetX });
   }
-  const masaruX = HUB_TOWN.x + 410 * HUB_SCALE, masaruY = HUB_TOWN.y + 215 * HUB_SCALE;
+  const masaruX = HUB_TOWN.x + masaru.x * HUB_SCALE, masaruY = HUB_TOWN.y + masaru.y * HUB_SCALE;
+  const facing = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[masaru.direction] || [0, 1];
+  const agumonX = masaruX - facing[0] * 23 + facing[1] * 8 - cameraX;
+  const agumonY = masaruY - facing[1] * 23 - facing[0] * 8 - cameraY;
+  const agumonId = "digimon_world_dawn_field0_0025";
+  drawDigimon(agumonId, agumonX, agumonY, 40, now, masaru.moving ? "walk" : "idle", "masaru-agumon");
   drawTamer(masaruX, masaruY, "DAIMON MASARU · TAMER", "#f0d68e", cameraX, cameraY,
-    { lookId: "npc-fila-b-12", direction: "right", moving: false, labelOffsetX: 18 });
+    { lookId: "npc-fila-b-12", direction: masaru.direction, moving: masaru.moving, labelOffsetX: 18 });
+  if (masaru.scanning && !state.dialogueOpen) {
+    const pulse = .5 + Math.sin(now / 210) * .5;
+    ctx.save();
+    ctx.strokeStyle = `rgba(103,235,239,${.24 + pulse * .42})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(agumonX, agumonY + 3, 16 + pulse * 4, 6 + pulse * 2, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = `rgba(143,255,232,${.52 + pulse * .4})`;
+    ctx.fillRect(agumonX - 1, agumonY - 12 - pulse * 3, 2, 5 + pulse * 3);
+    ctx.restore();
+  }
+  if (irisLink && !state.dialogueOpen) {
+    const irisX = HUB_TOWN.x + town[2].x * HUB_SCALE - cameraX;
+    const irisY = HUB_TOWN.y + town[2].y * HUB_SCALE - cameraY - 34;
+    const signalX = masaruX - cameraX;
+    const signalY = masaruY - cameraY - 34;
+    const pulse = (now % 900) / 900;
+    ctx.save();
+    ctx.strokeStyle = "rgba(101,226,221,.42)"; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(irisX, irisY); ctx.lineTo(signalX, signalY); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = "#b4fff0";
+    ctx.fillRect(irisX + (signalX - irisX) * pulse - 2, irisY + (signalY - irisY) * pulse - 2, 4, 4);
+    ctx.restore();
+  }
   drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 184 * HUB_SCALE, "CENTRO DE TAMERS", "#fff0c2");
 }
 
@@ -2052,6 +2127,7 @@ function updateRegionUI() {
 }
 
 function updateMissionUI() {
+  updateMasaruCaseUI();
   if (state.storyStage < 5) {
     const quest = [
       ["La señal bajo el muelle", "Habla con Iris en el Nexo Central para iniciar la investigación."],
@@ -2088,6 +2164,33 @@ function updateMissionUI() {
   }
   updateFieldLoop();
   updateFieldFavorUI();
+}
+
+function updateMasaruCaseUI() {
+  const card = $("masaruCase"), title = $("masaruCaseTitle"), text = $("masaruCaseText");
+  if (!card || !title || !text) return;
+  const chapter = masaruCurrentChapter();
+  const count = Math.min(2, window.dsoGetItemAmount?.("data-shard") || 0);
+  card.hidden = false;
+  if (!state.masaruBriefingSeen) {
+    title.textContent = "Daimon Masaru · DATS";
+    text.textContent = "Habla con Masaru. DATS lo envió a rastrear una señal que cruzó las redes humanas.";
+  } else if (state.campaignChapter >= regions.length && !state.masaruReports[regions.length - 1]) {
+    title.textContent = "Último registro pendiente · Paso del Torrente";
+    text.textContent = `Entrega 2 Fragmentos de datos a Masaru para cerrar el expediente: ${count} / 2.`;
+  } else if (state.campaignChapter >= regions.length) {
+    title.textContent = "Expediente completo";
+    text.textContent = "Los siete informes están listos. Habla con Masaru para enviar la conclusión de DATS.";
+  } else if (state.masaruReports[chapter]) {
+    title.textContent = `Informe enviado · ${regions[chapter].name}`;
+    text.textContent = "DATS recibió el análisis. Masaru y Agumon seguirán el siguiente rastro junto a Iris.";
+  } else if (masaruClueReady(chapter) || state.campaignBosses[chapter]) {
+    title.textContent = `Análisis de campo · ${regions[chapter].name}`;
+    text.textContent = `Reúne 2 Fragmentos de datos y entrégaselos a Masaru: ${count} / 2.`;
+  } else {
+    title.textContent = `Rastrear · ${regions[chapter].name}`;
+    text.textContent = "Sigue la pista de Iris y habla con los Digimon de la zona. Masaru compara la señal con los registros de DATS.";
+  }
 }
 
 
@@ -2269,6 +2372,7 @@ function showDialogueLine() {
 function showDialogueChoices() {
   if (String(state.dialogueEntityUid || "").startsWith("hub:")) {
     if (state.dialogueEntityUid === "hub:Iris") showIrisChoices();
+    else if (state.dialogueEntityUid === "hub:Daimon Masaru") showMasaruChoices();
     else closeDialogue();
     return;
   }
@@ -2323,6 +2427,123 @@ function showIrisChoices() {
     const button = document.createElement("button"); button.type = "button"; button.className = "dialogue-choice";
     button.textContent = label; button.addEventListener("click", () => chooseIrisAction(action)); return button;
   }));
+}
+
+const MASARU_REPORT_LINES = [
+  ["El patrón de los residuos coincide con una solicitud de ayuda, no con una intrusión.", "DATS confirma que la señal nació en una red humana. El Guardián intentaba mantener abierto el canal."],
+  ["El registro de Kernel conserva una orden que llegó desde un centro de datos apagado.", "Agumon encontró la misma firma en la señal que DATS detectó antes de enviarnos."],
+  ["El reloj del Bosque Corrupto repitió el instante en que comenzó el contacto.", "La señal llevaba horas intentando volver a su origen; no estaba atacando la red."],
+  ["La corriente del Puerto de Comandos transportó una respuesta humana por el cable submarino.", "DATS nunca había registrado una comunicación desde el Mundo Digital. Ya sabemos que ambos lados se estaban contestando."],
+  ["La Ciudad Espejo copió calles humanas para que pudiéramos reconocer el mensaje.", "La copia salió mal porque el Nexo interpretó la llamada de auxilio como una amenaza."],
+  ["La raíz enlaza el laboratorio del Proyecto Faro con el pulso que recibimos en DATS.", "Faro envió la señal para pedir ayuda cuando su red empezó a fallar. Agumon y yo ya tenemos el origen."],
+  ["El Nexo Primario preparó el cierre total para proteger los dos mundos.", "El expediente está completo. Voy a informar a DATS y dejar la decisión del puente en tus manos y las de Iris."],
+];
+
+function masaruCurrentChapter() {
+  return Math.min(regions.length - 1, Math.max(0, state.storyStage < 5 ? 0 : state.campaignChapter));
+}
+
+function masaruClueReady(chapter) {
+  return chapter === 0 ? state.storyStage >= 3 : Boolean(state.storyClues[chapter]);
+}
+
+function masaruStoryLines() {
+  const chapter = masaruCurrentChapter();
+  if (!state.masaruBriefingSeen) return [
+    "Soy Daimon Masaru, miembro de DATS. Nos enviaron al Nexo porque una señal del Mundo Digital atravesó redes humanas antes de que empezaran a fallar.",
+    "Mi misión es averiguar quién la envió y si es una llamada de auxilio o una amenaza. Agumon viene conmigo; Iris coordina la investigación desde aquí.",
+    "Voy a levantar un expediente para DATS. Cuando encontremos una pista clara, tráeme dos Fragmentos de datos y comparo su firma con nuestros registros.",
+  ];
+  if (state.campaignChapter >= regions.length && !state.masaruReports[regions.length - 1]) return [
+    "Iris tomó la decisión sobre el puente, pero el informe final de DATS todavía está incompleto.",
+    "Agumon y yo necesitamos dos Fragmentos de datos del Paso del Torrente para registrar cómo respondió el Nexo.",
+  ];
+  if (state.campaignChapter >= regions.length) return [
+    "El expediente de DATS está completo. La señal empezó como una llamada humana y el Mundo Digital trató de responder.",
+    state.endingChoice === "seal"
+      ? "Informaré a DATS de que el puente quedó sellado. Agumon y yo nos aseguraremos de que la señal no vuelva a poner a nadie en peligro."
+      : state.endingChoice === "recalibrate"
+        ? "DATS sabe que el puente quedó recalibrado. Agumon y yo vamos a vigilar el canal para que los dos mundos puedan hablar sin otra brecha."
+        : "Cuando Iris registre el desenlace, enviaré la conclusión a DATS. La respuesta final sobre el puente todavía te corresponde a ti." ,
+  ];
+  if (state.masaruReports[chapter]) return [
+    `Ya envié a DATS el informe de ${regions[chapter].name}.`,
+    chapter < regions.length - 1
+      ? "Agumon y yo seguiremos el siguiente rastro. Cuando Iris abra el próximo expediente, volveremos a comparar sus datos."
+      : "El origen está localizado. Solo falta cerrar el expediente junto a Iris.",
+  ];
+  if (state.storyStage < 5) {
+    if (state.storyStage === 0) return ["Estoy esperando que Iris confirme el primer rastro. La señal llegó por una red humana, pero su origen está del otro lado.", "Agumon y yo vinimos a investigar y a proteger a quien esté intentando responder."];
+    if (state.storyStage === 1) return ["Iris está reuniendo residuos de la señal para calibrar el estabilizador.", "DATS pidió que identifiquemos el origen antes de tratarla como una amenaza. Cuando aparezca la pista, tráeme dos Fragmentos de datos para el análisis."];
+    if (state.storyStage < 4) return ["El patrón de los residuos coincide con el pulso que detectó DATS.", "Activa el estabilizador y encuentra al Guardián. Agumon y yo vamos a registrar cómo reacciona la señal."];
+    return ["El Guardián protegía el borde de la brecha; no la abrió.", "Trae dos Fragmentos de datos cuando Iris confirme la pista. Quiero comparar el núcleo con el registro de DATS antes de informar a la base."];
+  }
+  if (state.campaignBosses[chapter]) return [
+    `${STORY_BOSSES[chapter]} cayó. Agumon y yo vimos la señal replegarse hacia el Nexo.`,
+    "Entrega la evidencia a Iris y vuelve con dos Fragmentos de datos. DATS necesita ambas lecturas para reconstruir el origen.",
+  ];
+  if (masaruClueReady(chapter)) return [
+    `La pista de ${regions[chapter].name} ya está localizada. Estoy esperando dos Fragmentos de datos para analizar su firma.`,
+    "Entrégamelos cuando quieras; Agumon y yo compararemos el registro mientras tú sigues el rastro del Guardián.",
+  ];
+  return [
+    `DATS recibió un eco de ${regions[chapter].name}, pero todavía no puedo identificar la fuente.`,
+    "Habla con los Digimon de la zona para encontrar la pista. Agumon y yo seguiremos vigilando el pulso desde el Nexo.",
+  ];
+}
+
+function showMasaruChoices() {
+  const chapter = masaruCurrentChapter();
+  const count = Math.min(2, window.dsoGetItemAmount?.("data-shard") || 0);
+  const ready = masaruClueReady(chapter) || Boolean(state.campaignBosses[chapter]);
+  const choices = [];
+  if (state.campaignChapter >= regions.length && state.masaruReports[regions.length - 1]) {
+    choices.push(["review", "Revisar el expediente DATS"]);
+  } else if (state.masaruReports[chapter]) {
+    choices.push(["review", `Revisar informe · ${regions[chapter].name}`]);
+  } else {
+    choices.push(["report", `Entregar Fragmentos al DATS · ${count} / 2`, ready && count >= 2]);
+  }
+  choices.push(["leave", "Seguir investigando"]);
+  $("dialogueText").textContent = ready
+    ? `DATS · ${regions[chapter].name} · Fragmentos de datos: ${count} / 2.`
+    : `El expediente de ${regions[chapter].name} espera una pista de campo.`;
+  $("dialogueMood").textContent = "DATS · INVESTIGACIÓN DE CAMPO";
+  $("dialogueFooterHint").textContent = "INFORME PERSONAL DE MASARU";
+  $("dialogueContinue").hidden = true;
+  $("dialogueChoices").replaceChildren(...choices.map(([action, label, enabled = true]) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "dialogue-choice"; button.textContent = label;
+    button.disabled = !enabled;
+    button.addEventListener("click", () => chooseMasaruAction(action));
+    return button;
+  }));
+}
+
+function chooseMasaruAction(action) {
+  if (action === "leave") return closeDialogue();
+  if (action === "report") {
+    const chapter = masaruCurrentChapter();
+    const itemCount = window.dsoGetItemAmount?.("data-shard") || 0;
+    if (!(masaruClueReady(chapter) || state.campaignBosses[chapter])) {
+      state.dialogueLines = ["Todavía no tenemos una lectura fiable. Encuentra la pista de la zona y vuelve con Agumon y conmigo."];
+    } else if (itemCount < 2 || !window.dsoConsumeMaterials?.({ "data-shard": 2 })) {
+      state.dialogueLines = [`Nos faltan Fragmentos de datos para el análisis. Tienes ${Math.min(2, itemCount)} de 2; los Digimon salvajes dejan algunos al derrotarlos.`];
+    } else {
+      state.masaruReports[chapter] = true;
+      state.bond = Math.min(100, state.bond + 2);
+      window.dsoGrantCurrency?.(10 + chapter * 2);
+      window.dsoGrantMaterial?.("nano-cell", 1);
+      state.dialogueLines = [...MASARU_REPORT_LINES[chapter], "Informe enviado a DATS · +vínculo · +DigiPlatinos · Celda nano recibida."];
+      saveProgress(false);
+      window.dispatchEvent(new Event("dso-progress-updated"));
+    }
+    state.dialogueLineIndex = 0; showDialogueLine(); updateMasaruCaseUI();
+    return;
+  }
+  state.dialogueLines = masaruStoryLines();
+  state.dialogueLineIndex = 0;
+  showDialogueLine();
 }
 
 function chooseIrisAction(action) {
@@ -2503,7 +2724,8 @@ function openHubDialogue(name, lookId, lines) {
   state.dialogueLines = lines;
   state.dialogueLineIndex = 0;
   $("dialogueName").textContent = name;
-  $("dialogueMood").textContent = state.interiorIndex >= 0 ? "NEXO CENTRAL · SERVICIO" : "NEXO CENTRAL · PLAZA";
+  $("dialogueMood").textContent = name === "Daimon Masaru" ? "DATS · INVESTIGACIÓN DE CAMPO"
+    : state.interiorIndex >= 0 ? "NEXO CENTRAL · SERVICIO" : "NEXO CENTRAL · PLAZA";
   const portrait = $("dialoguePortrait");
   portrait._spriteToken = (portrait._spriteToken || 0) + 1;
   portrait.dataset.sprite = lookId;
@@ -2540,7 +2762,7 @@ function advanceDialogue() {
   if (!state.dialogueOpen) return;
   if (state.dialogueLineIndex < state.dialogueLines.length - 1) {
     state.dialogueLineIndex += 1; showDialogueLine();
-  } else if (state.dialogueEntityUid === "hub:Iris") showDialogueChoices();
+  } else if (state.dialogueEntityUid === "hub:Iris" || state.dialogueEntityUid === "hub:Daimon Masaru") showDialogueChoices();
   else if (String(state.dialogueEntityUid || "").startsWith("hub:")) closeDialogue();
   else showDialogueChoices();
 }
@@ -2798,7 +3020,7 @@ function interact() {
       { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 170 * HUB_SCALE, y: HUB_TOWN.y + 278 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
       { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 130 * HUB_SCALE, y: HUB_TOWN.y + 287 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
       { name: "Iris", lookId: "npc-fila-a-03", x: HUB_TOWN.x + 345 * HUB_SCALE, y: HUB_TOWN.y + 206 * HUB_SCALE, text: "Estoy siguiendo una transmisión anómala bajo los muelles." },
-      { name: "Daimon Masaru", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 410 * HUB_SCALE, y: HUB_TOWN.y + 215 * HUB_SCALE },
+      { name: "Daimon Masaru", lookId: "npc-fila-b-12", x: HUB_TOWN.x + (state.masaruActorPosition?.x ?? 410) * HUB_SCALE, y: HUB_TOWN.y + (state.masaruActorPosition?.y ?? 215) * HUB_SCALE },
       { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 552 * HUB_SCALE, y: HUB_TOWN.y + 218 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
     ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
       .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];
@@ -2813,10 +3035,10 @@ function interact() {
                   : state.campaignBosses[state.campaignChapter] ? ["Recibí la señal del guardián.", `El episodio ${String(state.campaignChapter + 1).padStart(2,"0")} espera tu informe para abrir la próxima ruta.`]
                     : ["Las pistas de cada zona apuntan al Proyecto Faro.", STORY_BRIEFINGS[state.campaignChapter]]);
       } else if (npc.name === "Daimon Masaru") {
-        openHubDialogue(npc.name, npc.lookId, [
-          "Soy Daimon Masaru. Si hay un Digimon fuerte por aquí, lo voy a enfrentar.",
-          "Agumon y yo estamos listos para pelear. Muéstrame dónde hace falta fuerza.",
-        ]);
+        const lines = masaruStoryLines();
+        state.masaruBriefingSeen = true;
+        openHubDialogue(npc.name, npc.lookId, lines);
+        updateMasaruCaseUI(); saveProgress(false);
       } else openHubDialogue(npc.name, npc.lookId, [npc.text, "Los muelles conectan a pie el centro, el taller y el andén."]);
       return;
     }

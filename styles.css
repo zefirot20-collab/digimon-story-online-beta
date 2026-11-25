@@ -137,6 +137,8 @@ body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}
 .social-quest>small{color:#91cdb0;font:7px var(--mono);letter-spacing:.75px}
 .social-quest>strong{color:#e2ecd9;font:600 13px var(--display)}
 .social-quest>p{margin:0;color:#adbdac;font:9px/1.45 var(--body)}
+.masaru-case{border-left-color:#70d9dc;background:linear-gradient(100deg,#142b2b,#16251e 70%)}
+.masaru-case>small{color:#8be5df}
 
 /* Dialogue portraits and a readable interface scale for the Digital World. */
 :root{--ui-caption:10px;--ui-body:14px}
