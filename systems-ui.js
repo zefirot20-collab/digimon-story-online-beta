@@ -181,15 +181,15 @@
     return egg;
   };
   window.dsoGrantBetaEggGift = (candidates) => {
-    const migration = "beta-mega-line-egg-gift-v1";
-    const existing = [...save.items, ...save.storage].find((item) => item.id === "beta-gift-digiegg" && item.category === "digiegg");
+    const migration = "beta-mega-line-egg-gift-v2";
+    const existing = [...save.items, ...save.storage].find((item) => item.id === "beta-gift-digiegg-v2" && item.category === "digiegg");
     if (save.migrations.includes(migration)) return { egg: existing || null, granted: false };
     const pool = (candidates || []).filter((species) => species?.id);
     const unowned = pool.filter((species) => !save.ownedSpecies.includes(species.id) && !hasEgg(species.id));
     const eligible = unowned.length ? unowned : pool;
     if (!eligible.length) return { egg: null, granted: false };
     const species = eligible[Math.floor(Math.random() * eligible.length)];
-    const egg = makeLineEgg(species, { id: "beta-gift-digiegg", name: "Regalo beta", starterEgg: false,
+    const egg = makeLineEgg(species, { id: "beta-gift-digiegg-v2", name: "Regalo beta", starterEgg: false,
       desc: `Regalo para testers: Digiegg de ${species.name}, con ruta estándar jugable hasta Mega.` });
     (save.items.length < CAPACITY ? save.items : save.storage).push(egg);
     save.migrations.push(migration);

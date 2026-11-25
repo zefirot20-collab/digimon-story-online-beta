@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.83",
+  "version": "0.1.0-beta.84",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.84-beta-egg-redelivery",
+      "date": "2026-11-25",
+      "type": "regalo beta",
+      "title": "Reentrega del Digiegg para las cuentas beta",
+      "body": "Si no viste el huevo de la entrega anterior, vuelve a cargar el juego con tu cuenta beta. Se añadirá una sola vez al inventario o al almacén, sin cambiar tu compañero ni tu partida."
+    },
     {
       "id": "0.1.0-beta.83-server-delivered-beta-egg",
       "date": "2026-11-25",

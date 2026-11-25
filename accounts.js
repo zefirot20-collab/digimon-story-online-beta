@@ -14,8 +14,7 @@ const loginAttempts = new Map();
 const chatAttempts = new Map();
 const fakeSalt = "dso-invalid-user-salt";
 const fakeHash = crypto.scryptSync("invalid-password", fakeSalt, 64).toString("hex");
-const BETA_EGG_GIFT_MIGRATION = "beta-mega-line-egg-gift-v1";
-const BETA_EGG_GIFT_RELEASED_AT = Date.parse("2026-11-25T23:59:59Z");
+const BETA_EGG_GIFT_MIGRATION = "beta-mega-line-egg-gift-v2";
 let betaEggGiftCandidates;
 
 function hasCombatClips(sprite) {
@@ -64,8 +63,7 @@ function getBetaEggGiftCandidates() {
   return betaEggGiftCandidates;
 }
 
-function grantBetaEggGift(save, createdAt) {
-  if (Date.parse(createdAt) > BETA_EGG_GIFT_RELEASED_AT) return false;
+function grantBetaEggGift(save) {
   if (!save || typeof save !== "object" || Array.isArray(save)) return false;
   const inventory = save.inventory && typeof save.inventory === "object" && !Array.isArray(save.inventory)
     ? save.inventory : (save.inventory = {});
@@ -75,7 +73,7 @@ function grantBetaEggGift(save, createdAt) {
   inventory.migrations = Array.isArray(inventory.migrations) ? inventory.migrations : [];
   const allItems = [...inventory.items, ...inventory.storage];
   if (inventory.migrations.includes(BETA_EGG_GIFT_MIGRATION)
-    || allItems.some((item) => item.id === "beta-gift-digiegg")) return false;
+    || allItems.some((item) => item.id === "beta-gift-digiegg-v2")) return false;
   const candidates = getBetaEggGiftCandidates();
   const unowned = candidates.filter((species) =>
     !inventory.ownedSpecies.includes(species.id)
@@ -86,7 +84,7 @@ function grantBetaEggGift(save, createdAt) {
   const element = String(species.element || "Luz").toLowerCase();
   const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
   const egg = {
-    id: "beta-gift-digiegg", name: `Regalo beta · ${species.name}`, speciesId: species.id,
+    id: "beta-gift-digiegg-v2", name: `Regalo beta · ${species.name}`, speciesId: species.id,
     speciesName: species.name, sourceIndex: species.sourceIndex, element: species.element,
     category: "digiegg", icon: "🥚", iconSrc: `assets/digieggs/egg-${iconElement}.png`,
     rarity: "raro", qty: 1,
@@ -276,7 +274,7 @@ async function handle(req, res, pathname) {
       const result = await pool.query("SELECT save_data, created_at FROM tamers WHERE id = $1", [user.id]);
       const account = result.rows[0];
       const save = account?.save_data || {};
-      const betaGiftGranted = account ? grantBetaEggGift(save, account.created_at) : false;
+      const betaGiftGranted = account ? grantBetaEggGift(save) : false;
       if (betaGiftGranted) {
         await pool.query("UPDATE tamers SET save_data = $1, updated_at = NOW() WHERE id = $2", [JSON.stringify(save), user.id]);
       }
