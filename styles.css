@@ -107,5 +107,34 @@
 @media(max-width:720px){.world-chat{right:8px;bottom:8px;width:min(250px,62vw);height:185px}.hub-train-button{top:8px;padding:8px 10px;font-size:7px}.train-routes{grid-template-columns:1fr;padding:0 12px 14px}.shop-offers{padding:0 12px 16px}.shop-balance{margin:0 12px 12px}.shop-offer{grid-template-columns:36px 1fr}.shop-offer-icon{width:34px;height:34px}.shop-offer button{grid-column:2;justify-self:start}}
 .shop-offer-icon img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
 
+/* Keep the world in the first viewport while letting the full game page scroll. */
+html{height:auto;min-height:100%;scroll-behavior:smooth;scrollbar-color:#53634a #121a15}
+body{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}
+.game-shell{height:auto;min-height:100vh;grid-template-rows:70px minmax(calc(100vh - 70px),auto)}
+.game-grid{min-height:calc(100vh - 70px)}
+.world-wrap{height:calc(100vh - 102px);min-height:560px}
+.world{height:100%;min-height:520px}
+.hud{height:auto;min-height:100%;overflow:visible}
+.game-loop{width:min(1440px,100%);margin:0 auto;padding:30px clamp(18px,3vw,44px) 46px;border-top:1px solid #344238;background:linear-gradient(180deg,#121a15,#17221b 55%,#111813)}
+.game-loop-heading{display:flex;align-items:end;justify-content:space-between;gap:28px;max-width:1120px;margin:0 auto 20px}
+.game-loop-heading h2{margin:8px 0 5px;color:#edf1e3;font:600 clamp(24px,3vw,34px)/1 var(--display)}
+.game-loop-heading>div:first-child>p{max-width:570px;margin:0;color:#a8b4a5;font:11px/1.6 var(--body)}
+.loop-now{display:grid;gap:5px;flex:0 0 min(360px,40%);padding:12px 14px;border:1px solid #58674c;background:#1b281e}
+.loop-now small{color:#a7b68e;font:7px var(--mono);letter-spacing:1px}
+.loop-now strong{color:var(--lime);font:600 13px var(--mono);letter-spacing:.6px}
+.loop-now span{color:#c1ccba;font:9px/1.5 var(--body)}
+.game-loop-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:1120px;margin:0 auto;padding:0;list-style:none}
+.game-loop-steps li{position:relative;min-height:150px;padding:15px;border:1px solid #303e34;background:#141d17;transition:border-color .18s,background .18s,transform .18s}
+.game-loop-steps li.is-current{transform:translateY(-3px);border-color:#a9c476;background:linear-gradient(145deg,#263323,#17211a);box-shadow:0 8px 24px #05090655}
+.game-loop-steps li.is-complete{border-color:#466651;background:linear-gradient(145deg,#19271e,#141c17)}
+.loop-number{color:#90a17e;font:7px var(--mono);letter-spacing:.8px}
+.game-loop-steps h3{margin:8px 0 5px;color:#e4ecd9;font:600 18px var(--display)}
+.game-loop-steps p{margin:0;color:#a5b1a2;font:9px/1.55 var(--body)}
+.game-loop-steps li>small{position:absolute;bottom:12px;left:15px;color:#85977c;font:6px var(--mono);letter-spacing:.45px}
+.game-loop-steps li.is-current .loop-number,.game-loop-steps li.is-current>small{color:#d1e59b}
+@media(max-width:900px){.game-loop-heading{align-items:stretch;flex-direction:column;gap:14px}.loop-now{flex-basis:auto}.game-loop-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.game-shell{height:auto;grid-template-rows:60px auto}.game-grid{min-height:0}.world-wrap{height:auto;min-height:0}.world{height:100%;min-height:360px}.game-loop{padding:24px 14px 34px}.game-loop-heading{margin-bottom:14px}.game-loop-steps{gap:7px}.game-loop-steps li{min-height:162px;padding:11px}.game-loop-steps li>small{left:11px;bottom:10px;font-size:5px}}
+@media(max-width:440px){.game-loop-steps{grid-template-columns:1fr}.game-loop-steps li{min-height:132px}.game-loop-steps li>small{font-size:6px}}
+
 .train-route:disabled{opacity:.48;border-color:#303a32;background:#111814;color:#788478;cursor:not-allowed}.train-route:disabled:hover{border-color:#303a32;background:#111814}
 .wallet-launch{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:11px;padding:8px 9px;border:1px solid #586743;background:linear-gradient(90deg,#25331f,#1b261d);color:#c7d997;text-align:left;cursor:pointer}.wallet-launch:hover{border-color:#d6e787;background:#303d26}.wallet-launch>span{color:#a5b48d;font:7px var(--mono);letter-spacing:.8px}.wallet-launch>b{display:flex;align-items:center;gap:6px;color:#f1df8e;font:10px var(--mono)}.wallet-launch>b strong{font-size:12px}.wallet-launch>b i{color:#9eb976;font:18px var(--display);font-style:normal}.item-inspector .inspector-mark img{width:60px;height:60px;object-fit:contain;image-rendering:pixelated}.shop-balance strong{font-size:16px}

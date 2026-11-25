@@ -570,7 +570,8 @@ function loadProgress() {
       state.player.xp = Math.max(0, Number(data.xp) || 0);
       state.partnerLevel = Math.max(1, Number(data.partnerLevel) || 1);
       state.bond = Math.max(0, Math.min(100, Number(data.bond) || 0));
-      state.partnerHp = Math.max(1, Math.min(100, Number(data.partnerHp) || 100));
+      const savedPartnerHp = Number(data.partnerHp);
+      state.partnerHp = Math.max(0, Math.min(100, Number.isFinite(savedPartnerHp) ? savedPartnerHp : 100));
       state.regionIndex = Math.min(regions.length - 1, Math.max(0, data.regionIndex || 0));
       if (Array.isArray(data.defeated)) state.defeated = Array.from({length: regions.length}, (_, index) => Boolean(data.defeated[index]));
       if (Array.isArray(data.worldDigimon)) state.worldDigimon = data.worldDigimon.map((item) => ({
@@ -1985,6 +1986,7 @@ function updateMissionUI() {
     ][state.storyStage];
     $("missionTitle").textContent = quest[0];
     $("missionText").textContent = quest[1];
+    updateFieldLoop();
     return;
   }
   const chapter = state.campaignChapter;
@@ -2007,6 +2009,64 @@ function updateMissionUI() {
     $("missionTitle").textContent = `Episodio ${String(chapter + 1).padStart(2,"0")} · ${regions[chapter].name}`;
     $("missionText").textContent = "Habla con un Digimon y pregúntale por el mundo humano para descubrir qué alimenta la brecha.";
   }
+  updateFieldLoop();
+}
+
+
+function updateFieldLoop() {
+  const currentChapter = Math.min(state.campaignChapter, regions.length - 1);
+  let phase = 0;
+  if (!state.inHub && state.partnerHp <= 0) {
+    phase = 0;
+  } else if (state.storyStage < 5) {
+    phase = state.inHub ? (state.storyStage === 4 ? 3 : 0) : state.storyStage === 3 ? 2 : state.storyStage === 4 ? 3 : 1;
+  } else if (state.campaignChapter >= regions.length) {
+    phase = 3;
+  } else if (state.campaignBosses[currentChapter]) {
+    phase = 3;
+  } else if (state.inHub || state.regionIndex !== currentChapter) {
+    phase = 0;
+  } else {
+    phase = state.storyClues[currentChapter] ? 2 : 1;
+  }
+  const names = ["PREPARAR", "RASTREAR", "COMBATIR", "INFORMAR"];
+  const phaseLabel = $("fieldLoopPhase");
+  const actionLabel = $("fieldLoopAction");
+  const steps = $("fieldLoopSteps");
+  if (!phaseLabel || !actionLabel || !steps) return;
+  phaseLabel.textContent = state.endingChoice ? "CAMPAÑA CERRADA" : names[phase];
+  if (state.endingChoice) {
+    actionLabel.textContent = "El desenlace quedó registrado. Puedes seguir explorando y fortaleciendo el vínculo con tu compañero.";
+  } else if (!state.inHub && state.partnerHp <= 0) {
+    actionLabel.textContent = "Tu compañero está agotado. Usa un objeto de recuperación o vuelve al Nexo por el portal.";
+  } else if (phase === 0 && state.storyStage === 0) {
+    actionLabel.textContent = "Acércate a Iris en el Nexo Central y acepta la investigación.";
+  } else if (phase === 0) {
+    actionLabel.textContent = state.campaignBosses[currentChapter]
+      ? "Regresa al Nexo Central y lleva la evidencia a Iris."
+      : `Prepara a tu compañero y toma el tren hacia ${regions[currentChapter].name}.`;
+  } else if (phase === 1 && state.storyStage === 1) {
+    const residue = Math.min(3, window.dsoGetItemAmount?.("signal-residue") || 0);
+    actionLabel.textContent = `En Pradera de Datos, gana combates y reúne residuos de señal: ${residue} / 3.`;
+  } else if (phase === 1) {
+    actionLabel.textContent = `Explora ${regions[currentChapter].name}; habla con los Digimon y pregunta por el mundo humano.`;
+  } else if (phase === 2 && state.storyStage === 3) {
+    actionLabel.textContent = "Activa el Estabilizador en la Pradera y derrota al Guardián de la Brecha.";
+  } else if (phase === 2) {
+    actionLabel.textContent = `Encuentra a ${STORY_BOSSES[currentChapter]} y aprovecha sus debilidades elementales.`;
+  } else if (state.campaignChapter >= regions.length) {
+    actionLabel.textContent = "Habla con Iris en el Nexo para decidir el destino del puente entre mundos.";
+  } else if (state.inHub) {
+    actionLabel.textContent = "Habla con Iris, entrega la evidencia y reclama la recompensa del episodio.";
+  } else {
+    actionLabel.textContent = "El guardián cayó: vuelve al Nexo Central y entrega la evidencia a Iris.";
+  }
+  [...steps.querySelectorAll("[data-loop-step]")].forEach((step, index) => {
+    step.classList.toggle("is-current", index === phase && !state.endingChoice);
+    step.classList.toggle("is-complete", index < phase || Boolean(state.endingChoice));
+    if (index === phase && !state.endingChoice) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  });
 }
 
 function storyBossActive(index) {
@@ -2402,6 +2462,8 @@ function crossPortal(now) {
   pressed.clear();
   state.inHub = true;
   state.interiorIndex = -1;
+  state.partnerHp = 100;
+  updateProgressUI();
   state.mapWaypoint = null;
   state.player.moving = false;
   state.player.x = HUB_SPAWN.x; state.player.y = HUB_SPAWN.y;
@@ -2409,7 +2471,7 @@ function crossPortal(now) {
   camera.follow = true;
   camera.initialized = false;
   resetPartnerTrail();
-  showToastMessage("Volviste al Nexo Central · el muelle es una zona segura.");
+  showToastMessage("Volviste al Nexo Central · compañero recuperado en zona segura.");
   saveProgress(false);
   return true;
 }
@@ -2528,6 +2590,8 @@ function boardTrain(destination) {
     showToastMessage("Esta ruta todavía está cerrada. Completa el episodio actual y entrega el informe a Iris."); return;
   }
   closeTrainRoutes();
+  state.partnerHp = 100;
+  updateProgressUI();
   state.inHub = false; state.interiorIndex = -1; state.regionIndex = destination;
   state.mapWaypoint = null; pressed.clear();
   const arrival = regions[destination].portal;
@@ -2536,7 +2600,7 @@ function boardTrain(destination) {
   state.player.direction = "down";
   updateRegionUI();
   camera.follow = true; camera.initialized = false;
-  resetPartnerTrail(); showToastMessage(`Llegaste en tren a ${regions[destination].name}.`);
+  resetPartnerTrail(); showToastMessage(`Llegaste en tren a ${regions[destination].name}. Tu compañero partió recuperado.`);
   saveProgress(false);
 }
 
@@ -2844,6 +2908,10 @@ function setCombatActions(disabled) {
 function openCombat(worldEntity = nearestWorldDigimon()) {
   if (state.inCombat) return;
   if (!worldEntity) return;
+  if (state.partnerHp <= 0) {
+    showToastMessage("Tu compañero está agotado. Usa un parche o vuelve al portal del Nexo.");
+    return;
+  }
   clearCombatPlayback();
   state.inCombat = true;
   state.enemyIsBoss = Boolean(worldEntity.isBoss);
@@ -2853,7 +2921,6 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   state.enemyId = worldEntity.spriteId;
   worldEntity.behavior = "alert";
   worldEntity.interactionUntil = performance.now() + 6000;
-  state.partnerHp = 100;
   state.enemyMaxHp = 120 + state.regionIndex * 15;
   state.enemyHp = state.enemyMaxHp;
   state.energy = 2;
@@ -2998,6 +3065,13 @@ function closeCombat(victory, force = false) {
     ensureWorldDigimon();
     updateMissionUI();
     saveProgress(false);
+  } else {
+    updateProgressUI();
+    updateMissionUI();
+    saveProgress(false);
+    showToastMessage(state.partnerHp <= 0
+      ? "Compañero agotado · vuelve al Nexo por el portal o usa un objeto de recuperación."
+      : "Retirada del combate · el daño recibido permanece hasta recuperarte.");
   }
 }
 

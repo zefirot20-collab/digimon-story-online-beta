@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.69",
-  "publishedAt": "2026-11-24",
+  "version": "0.1.0-beta.70",
+  "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.70-field-loop-scroll",
+      "date": "2026-11-25",
+      "type": "jugabilidad",
+      "title": "Ciclo de expedición y recuperación en el Nexo",
+      "body": "La página ahora continúa hacia abajo con el ciclo PREPARAR → RASTREAR → COMBATIR → INFORMAR y marca la fase y el próximo objetivo de la partida. El HP recibido permanece entre encuentros: usa parches o sueros en el campo, o vuelve al Nexo por el portal para descansar. Al tomar el tren, el compañero parte recuperado."
+    },
     {
       "id": "0.1.0-beta.69-landmark-remaster",
       "date": "2026-11-25",
