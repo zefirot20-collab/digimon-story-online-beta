@@ -49,8 +49,9 @@
         name.classList.toggle("owner-identity", Boolean(user.isOwner));
         name.title = user.isOwner ? "Fundador de Digimon Story Online" : "Tamer conectado";
       }
-      const { save } = await request("/api/player/save", { signal: controller.signal });
+      const { save, betaGiftGranted } = await request("/api/player/save", { signal: controller.signal });
       replaceLocalSave(save);
+      window.DSO_BETA_EGG_GIFT_GRANTED = Boolean(betaGiftGranted);
       lastSaved = JSON.stringify(currentSave());
       return true;
     } catch (error) {

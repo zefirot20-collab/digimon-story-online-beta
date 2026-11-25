@@ -14,6 +14,89 @@ const loginAttempts = new Map();
 const chatAttempts = new Map();
 const fakeSalt = "dso-invalid-user-salt";
 const fakeHash = crypto.scryptSync("invalid-password", fakeSalt, 64).toString("hex");
+const BETA_EGG_GIFT_MIGRATION = "beta-mega-line-egg-gift-v1";
+const BETA_EGG_GIFT_RELEASED_AT = Date.parse("2026-11-25T23:59:59Z");
+let betaEggGiftCandidates;
+
+function hasCombatClips(sprite) {
+  const names = Object.keys(sprite?.animations || {});
+  const isEffect = (/^digimon_world_(dawn|dusk)_battle_/.test(sprite?.id) && sprite.sourceIndex === 0)
+    || (/^digimon_world_ds_battle_/.test(sprite?.id) && sprite.sourceIndex >= 256);
+  if (isEffect) return false;
+  const tracks = {};
+  for (const name of names) {
+    const match = name.match(/^CellAnime0?(\d+)$/i);
+    if (match) tracks[Number(match[1])] = true;
+  }
+  const cells = [0, 1, 2].every((index) => tracks[index]) || [1, 2, 3].every((index) => tracks[index]);
+  return sprite?.sourceBank === "battle"
+    && (cells || (names.some((name) => /atck|attack|atk|skill|shot/i.test(name))
+      && names.some((name) => /dmge|hurt|damage|hit/i.test(name))));
+}
+
+function getBetaEggGiftCandidates() {
+  if (betaEggGiftCandidates) return betaEggGiftCandidates;
+  const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "database", "digimon_catalog.json"), "utf8"));
+  const evolution = JSON.parse(fs.readFileSync(path.join(__dirname, "database", "digimon_evolutions.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "assets", "sprite-manifest.json"), "utf8"));
+  const byIndex = new Map((catalog.species || []).map((species) => [species.sourceIndex, species]));
+  const playable = new Set(Object.values(manifest.sprites || {})
+    .filter((sprite) => hasCombatClips(sprite) && /^digimon_world_(dawn|dusk)_battle_/.test(sprite.id))
+    .map((sprite) => byIndex.get(sprite.sourceIndex)?.id).filter(Boolean));
+  const stageOrder = evolution.stageOrder || [];
+  const routes = new Map();
+  for (const route of evolution.standardRoutes || []) {
+    if (!playable.has(route.from) || !playable.has(route.to)
+      || stageOrder.indexOf(route.toStage) <= stageOrder.indexOf(route.fromStage)) continue;
+    if (!routes.has(route.from)) routes.set(route.from, []);
+    routes.get(route.from).push(route.to);
+  }
+  const speciesById = new Map((catalog.species || []).map((species) => [species.id, species]));
+  const reachesMega = (id, visited = new Set()) => {
+    const species = speciesById.get(id);
+    if (!species || !playable.has(id) || visited.has(id)) return false;
+    if (evolution.stageById?.[species.sourceId] === "MEGA") return true;
+    const next = new Set(visited).add(id);
+    return (routes.get(id) || []).some((target) => reachesMega(target, next));
+  };
+  betaEggGiftCandidates = (catalog.species || []).filter((species) =>
+    evolution.stageById?.[species.sourceId] === "IN-TRAINING" && reachesMega(species.id));
+  return betaEggGiftCandidates;
+}
+
+function grantBetaEggGift(save, createdAt) {
+  if (Date.parse(createdAt) > BETA_EGG_GIFT_RELEASED_AT) return false;
+  if (!save || typeof save !== "object" || Array.isArray(save)) return false;
+  const inventory = save.inventory && typeof save.inventory === "object" && !Array.isArray(save.inventory)
+    ? save.inventory : (save.inventory = {});
+  inventory.items = Array.isArray(inventory.items) ? inventory.items : [];
+  inventory.storage = Array.isArray(inventory.storage) ? inventory.storage : [];
+  inventory.ownedSpecies = Array.isArray(inventory.ownedSpecies) ? inventory.ownedSpecies : [];
+  inventory.migrations = Array.isArray(inventory.migrations) ? inventory.migrations : [];
+  const allItems = [...inventory.items, ...inventory.storage];
+  if (inventory.migrations.includes(BETA_EGG_GIFT_MIGRATION)
+    || allItems.some((item) => item.id === "beta-gift-digiegg")) return false;
+  const candidates = getBetaEggGiftCandidates();
+  const unowned = candidates.filter((species) =>
+    !inventory.ownedSpecies.includes(species.id)
+      && !allItems.some((item) => item.category === "digiegg" && item.speciesId === species.id));
+  const eligible = unowned.length ? unowned : candidates;
+  if (!eligible.length) return false;
+  const species = eligible[crypto.randomInt(eligible.length)];
+  const element = String(species.element || "Luz").toLowerCase();
+  const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
+  const egg = {
+    id: "beta-gift-digiegg", name: `Regalo beta · ${species.name}`, speciesId: species.id,
+    speciesName: species.name, sourceIndex: species.sourceIndex, element: species.element,
+    category: "digiegg", icon: "🥚", iconSrc: `assets/digieggs/egg-${iconElement}.png`,
+    rarity: "raro", qty: 1,
+    desc: `Regalo para testers: Digiegg de ${species.name}, con ruta estándar jugable hasta Mega.`,
+    action: "ECLOSIONAR", starterEgg: false,
+  };
+  (inventory.items.length < 24 ? inventory.items : inventory.storage).push(egg);
+  inventory.migrations.push(BETA_EGG_GIFT_MIGRATION);
+  return true;
+}
 
 function send(res, status, body, extraHeaders = {}) {
   res.writeHead(status, {
@@ -190,8 +273,14 @@ async function handle(req, res, pathname) {
       send(res, 200, { user }); return;
     }
     if (pathname === "/api/player/save" && req.method === "GET") {
-      const result = await pool.query("SELECT save_data FROM tamers WHERE id = $1", [user.id]);
-      send(res, 200, { save: result.rows[0]?.save_data || {} }); return;
+      const result = await pool.query("SELECT save_data, created_at FROM tamers WHERE id = $1", [user.id]);
+      const account = result.rows[0];
+      const save = account?.save_data || {};
+      const betaGiftGranted = account ? grantBetaEggGift(save, account.created_at) : false;
+      if (betaGiftGranted) {
+        await pool.query("UPDATE tamers SET save_data = $1, updated_at = NOW() WHERE id = $2", [JSON.stringify(save), user.id]);
+      }
+      send(res, 200, { save, betaGiftGranted }); return;
     }
     if (pathname === "/api/player/save" && req.method === "PUT") {
       const body = await readJson(req);

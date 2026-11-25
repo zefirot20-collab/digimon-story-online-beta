@@ -220,6 +220,8 @@ const state = {
   isNewGame: true,
   starterEggInitialized: false,
   betaEggGiftInitialized: false,
+  betaEggGiftNotified: false,
+  betaEggGiftGranted: false,
   partnerId: "digimon_world_dawn_battle_0001",
   skillMoveIndex: 0,
   partnerAttribute: "Vaccine",
@@ -531,12 +533,16 @@ function initializeBetaEggGift() {
   if (state.isNewGame || state.betaEggGiftInitialized || !sprites.length || !window.dsoGrantBetaEggGift) return;
   const result = window.dsoGrantBetaEggGift(starterEggCandidates());
   state.betaEggGiftInitialized = true;
-  if (result?.granted) showToastMessage(`Regalo beta: ${result.egg.speciesName} · tu Digiegg está en el inventario.`);
+  state.betaEggGiftGranted = Boolean(result?.granted || window.DSO_BETA_EGG_GIFT_GRANTED);
 }
 
 function initializePlayerEgg() {
   if (state.isNewGame) initializeStarterEgg();
   else initializeBetaEggGift();
+  if ((state.betaEggGiftGranted || window.DSO_BETA_EGG_GIFT_GRANTED) && !state.betaEggGiftNotified) {
+    state.betaEggGiftNotified = true;
+    showToastMessage("Regalo beta recibido · revisa tu inventario o almacén.");
+  }
 }
 
 function isRosterAvailable(sprite) {

@@ -184,7 +184,9 @@
     const migration = "beta-mega-line-egg-gift-v1";
     const existing = [...save.items, ...save.storage].find((item) => item.id === "beta-gift-digiegg" && item.category === "digiegg");
     if (save.migrations.includes(migration)) return { egg: existing || null, granted: false };
-    const eligible = (candidates || []).filter((species) => species?.id && !save.ownedSpecies.includes(species.id) && !hasEgg(species.id));
+    const pool = (candidates || []).filter((species) => species?.id);
+    const unowned = pool.filter((species) => !save.ownedSpecies.includes(species.id) && !hasEgg(species.id));
+    const eligible = unowned.length ? unowned : pool;
     if (!eligible.length) return { egg: null, granted: false };
     const species = eligible[Math.floor(Math.random() * eligible.length)];
     const egg = makeLineEgg(species, { id: "beta-gift-digiegg", name: "Regalo beta", starterEgg: false,

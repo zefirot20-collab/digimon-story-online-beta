@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.82",
+  "version": "0.1.0-beta.83",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.83-server-delivered-beta-egg",
+      "date": "2026-11-25",
+      "type": "regalo beta",
+      "title": "El Digiegg beta queda guardado en tu cuenta",
+      "body": "El regalo ahora se entrega directamente al cargar la partida de una cuenta beta existente y queda guardado en el servidor. Si ya estabas jugando, recarga una vez; lo encontrarás en Inventario o Almacén sin perder tu compañero actual."
+    },
     {
       "id": "0.1.0-beta.82-beta-tamer-egg-gift",
       "date": "2026-11-25",
