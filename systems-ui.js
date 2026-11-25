@@ -17,25 +17,33 @@
     { id: "breach-core", name: "Núcleo de la brecha", category: "quest", icon: "✦", iconSrc: "assets/items/breach-core.png", rarity: "legendario", qty: 0, desc: "Núcleo estabilizado del guardián. Prueba que la transmisión tenía un origen físico.", action: "DETALLES" },
     { id: "data-shard", name: "Fragmento de datos", category: "material", icon: "◈", iconSrc: "assets/items/data-shard.png", rarity: "inusual", qty: 12, desc: "Material para estabilizar señales y activar digievoluciones.", action: "DETALLES" },
     { id: "kernel-chip", name: "Chip de Kernel", category: "material", icon: "▦", iconSrc: "assets/items/kernel-chip.png", rarity: "raro", qty: 4, desc: "Componente recuperado de las Ruinas de Kernel.", action: "DETALLES" },
+    { id: "faro-record", name: "Registro de Proyecto Faro", category: "quest", icon: "▤", iconSrc: "assets/items/faro-record.png", rarity: "raro", qty: 0, desc: "Copia cifrada del primer contacto humano. Entrégala a Iris para avanzar el episodio de las Ruinas de Kernel.", action: "DETALLES" },
+    { id: "chronicle-cube", name: "Cronocubo detenido", category: "quest", icon: "◷", iconSrc: "assets/items/chronicle-cube.png", rarity: "raro", qty: 0, desc: "El reloj congelado conserva la hora del primer pulso. Evidencia para el informe del Bosque Corrupto.", action: "DETALLES" },
+    { id: "tide-core", name: "Núcleo de la Marea", category: "quest", icon: "◉", iconSrc: "assets/items/tide-core.png", rarity: "épico", qty: 0, desc: "Ancla de datos recuperada del cable submarino. Llévala a Iris desde el Puerto de Comandos.", action: "DETALLES" },
+    { id: "mirror-fragment", name: "Esquirla de Ciudad Espejo", category: "quest", icon: "◇", iconSrc: "assets/items/mirror-fragment.png", rarity: "épico", qty: 0, desc: "Fragmento de una calle copiada entre mundos. Evidencia para el informe de Ciudad Espejo.", action: "DETALLES" },
+    { id: "root-seed", name: "Semilla de la Red", category: "quest", icon: "❋", iconSrc: "assets/items/root-seed.png", rarity: "épico", qty: 0, desc: "Núcleo vivo que conecta el laboratorio humano con el bosque. Entrégalo a Iris desde el Bosque de Raíces.", action: "DETALLES" },
+    { id: "nexus-key", name: "Llave del Nexo Primario", category: "quest", icon: "⚿", iconSrc: "assets/items/nexus-key.png", rarity: "legendario", qty: 0, desc: "Clave de autorización del sistema que une las siete brechas. Es la evidencia final para decidir el destino del puente.", action: "DETALLES" },
     { id: "field-vest", name: "Chaleco de exploración", category: "equipment", icon: "⬡", iconSrc: "assets/items/field-vest.png", rarity: "común", qty: 1, desc: "Chaleco ligero del Archivo. DEF +4.", action: "EQUIPAR", slot: "armor" },
   ];
-  let save = { items: items.filter((item) => item.qty > 0), storage: [], scans: {}, ownedSpecies: [], equipment: {}, migrations: [] };
+  let save = { items: items.filter((item) => item.qty > 0), storage: [], scans: {}, ownedSpecies: [], equipment: {}, migrations: [], digiPlatinum: 50 };
   const shopCatalog = [
     { id: "field-vest", name: "Chaleco de exploración", slot: "armor", icon: "⬡", iconSrc: "assets/items/field-vest.png", rarity: "común", cost: null, bonus: { def: 4 }, desc: "Chaleco ligero del Archivo. DEF +4." },
-    { id: "kernel-blade", name: "Sable de Kernel", slot: "weapon", icon: "⚔", iconSrc: "assets/items/kernel-blade.png", rarity: "raro", cost: 8, bonus: { atk: 8 }, desc: "Hoja de datos calibrada. ATQ +8." },
-    { id: "fiber-vest", name: "Armadura de fibra", slot: "armor", icon: "⬡", iconSrc: "assets/items/fiber-vest.png", rarity: "inusual", cost: 8, bonus: { def: 8 }, desc: "Chaleco reforzado para exploración. DEF +8." },
-    { id: "rapid-boots", name: "Botas de impulso", slot: "boots", icon: "»", iconSrc: "assets/items/rapid-boots.png", rarity: "inusual", cost: 6, bonus: { spd: 7 }, desc: "Ajuste de movimiento digital. VEL +7." },
+    { id: "kernel-blade", name: "Sable de Kernel", slot: "weapon", icon: "⚔", iconSrc: "assets/items/kernel-blade.png", rarity: "raro", cost: 90, bonus: { atk: 8 }, desc: "Hoja de datos calibrada. ATQ +8." },
+    { id: "fiber-vest", name: "Armadura de fibra", slot: "armor", icon: "⬡", iconSrc: "assets/items/fiber-vest.png", rarity: "inusual", cost: 85, bonus: { def: 8 }, desc: "Chaleco reforzado para exploración. DEF +8." },
+    { id: "rapid-boots", name: "Botas de impulso", slot: "boots", icon: "»", iconSrc: "assets/items/rapid-boots.png", rarity: "inusual", cost: 70, bonus: { spd: 7 }, desc: "Ajuste de movimiento digital. VEL +7." },
   ];
   const supplyCatalog = [
-    { id: "data-scanner", cost: 4 }, { id: "data-bomb", cost: 5 }, { id: "field-serum", cost: 4 },
-    { id: "bond-prism", cost: 5 }, { id: "tracking-beacon", cost: 3 },
+    { id: "medpatch", cost: 12 }, { id: "nano-cell", cost: 16 }, { id: "data-scanner", cost: 18 },
+    { id: "data-bomb", cost: 22 }, { id: "field-serum", cost: 18 }, { id: "bond-prism", cost: 22 },
+    { id: "tracking-beacon", cost: 10 },
   ].map(({ id, cost }) => ({ ...items.find((item) => item.id === id), cost }));
   let category = "all", selected = "medpatch", query = "";
+  const missionTab = document.createElement("button"); missionTab.className = "inventory-tab"; missionTab.dataset.category = "quest"; missionTab.textContent = "Misión"; document.querySelector(".inventory-tabs").append(missionTab);
   const storageTab = document.createElement("button"); storageTab.className = "inventory-tab"; storageTab.dataset.category = "storage"; storageTab.textContent = "Almacén"; document.querySelector(".inventory-tabs").append(storageTab);
   let loadedInventory = false;
   try {
     const stored = JSON.parse(localStorage.getItem(KEY));
-    if (stored && Array.isArray(stored.items)) { save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [], equipment: stored.equipment || {}, migrations: Array.isArray(stored.migrations) ? stored.migrations : [] }; loadedInventory = true; }
+    if (stored && Array.isArray(stored.items)) { save = { items: stored.items, storage: stored.storage || [], scans: stored.scans || {}, ownedSpecies: stored.ownedSpecies || [], equipment: stored.equipment || {}, migrations: Array.isArray(stored.migrations) ? stored.migrations : [], digiPlatinum: Number.isFinite(stored.digiPlatinum) ? Math.max(0, Math.floor(stored.digiPlatinum)) : 50 }; loadedInventory = true; }
   } catch (_) {}
   if (loadedInventory && ![...save.items, ...save.storage].some((item) => item.id === "nano-cell")) {
     const cell = items.find((item) => item.id === "nano-cell");
@@ -59,8 +67,28 @@
       item.desc = source.desc; item.action = "EQUIPAR"; item.slot = source.slot;
     }
   }
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); window.dsoAccount?.scheduleSave(); } catch (_) {} };
+  const updateWalletDisplays = () => {
+    const balance = Math.max(0, Math.floor(Number(save.digiPlatinum) || 0));
+    if ($("currencyBalance")) $("currencyBalance").textContent = balance.toLocaleString("es-UY");
+    if ($("shopBalance")) $("shopBalance").textContent = balance.toLocaleString("es-UY");
+  };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); window.dsoAccount?.scheduleSave(); updateWalletDisplays(); } catch (_) {} };
   if (newItemMigration || !loadedInventory) persist();
+  if (!save.migrations.includes("digiplatino-wallet-v1")) {
+    save.digiPlatinum = Math.max(50, save.digiPlatinum);
+    save.migrations.push("digiplatino-wallet-v1");
+    persist();
+  }
+  const campaignEvidenceIds = ["breach-core", "faro-record", "chronicle-cube", "tide-core", "mirror-fragment", "root-seed", "nexus-key"];
+  for (let index = 0; index < campaignEvidenceIds.length; index += 1) {
+    const progress = window.dsoProgressSnapshot?.();
+    if (!progress?.campaignBosses?.[index]) continue;
+    const submitted = index === 0 ? progress.storyStage >= 5 : index < (progress.campaignChapter || 0);
+    if (submitted || [...save.items, ...save.storage].some((item) => item.id === campaignEvidenceIds[index] && item.qty > 0)) continue;
+    const evidence = items.find((item) => item.id === campaignEvidenceIds[index]);
+    if (evidence) (save.items.length < CAPACITY ? save.items : save.storage).push({ ...evidence, qty: 1 });
+    persist();
+  }
   window.dsoGetEquipmentBonuses = () => Object.values(save.equipment || {}).reduce((total, id) => {
     const gear = shopCatalog.find((item) => item.id === id); if (gear) for (const [stat, amount] of Object.entries(gear.bonus)) total[stat] = (total[stat] || 0) + amount;
     return total;
@@ -72,8 +100,8 @@
     persist(); renderInventory(); window.dispatchEvent(new Event("dso-equipment-updated")); return true;
   };
   function renderShop() {
-    const balance = window.dsoGetItemAmount("data-shard");
-    $("shopBalance").textContent = balance;
+    const balance = window.dsoGetCurrency?.() || 0;
+    updateWalletDisplays();
     const offers = $("shopOffers"); offers.replaceChildren();
     const catalog = [
       ...shopCatalog.filter((item) => Number.isFinite(item.cost)).map((item) => ({ ...item, category: "equipment", action: "EQUIPAR" })),
@@ -90,11 +118,13 @@
       info.append(title, desc);
       const existing = save.items.find((item) => item.id === gear.id);
       const bagFull = !existing && save.items.length >= CAPACITY;
-      const button = document.createElement("button"); button.type = "button"; button.textContent = bagFull ? "MOCHILA LLENA" : `COMPRAR · ${gear.cost} ◈`; button.disabled = bagFull || balance < gear.cost;
+      const ownedGear = Boolean(existing && gear.category === "equipment");
+      const button = document.createElement("button"); button.type = "button"; button.textContent = ownedGear ? "YA ADQUIRIDO" : bagFull ? "MOCHILA LLENA" : `COMPRAR · ${gear.cost} ◆`; button.disabled = ownedGear || bagFull || balance < gear.cost;
       button.addEventListener("click", () => {
         const owned = save.items.find((item) => item.id === gear.id);
+        if (owned && gear.category === "equipment") { $("shopStatus").textContent = "Ya tienes este equipo. Puedes equiparlo desde el inventario."; return; }
         if (!owned && save.items.length >= CAPACITY) { $("shopStatus").textContent = "Libera un espacio de mochila antes de comprar."; return; }
-        if (!window.dsoConsumeMaterials?.({ "data-shard": gear.cost })) { $("shopStatus").textContent = "No tienes suficientes fragmentos de datos."; return; }
+        if (!window.dsoConsumeCurrency?.(gear.cost)) { $("shopStatus").textContent = "No tienes suficientes DigiPlatinos. Gana más con combates y misiones."; return; }
         if (owned && gear.category === "consumable") owned.qty += 1;
         else save.items.push({ id: gear.id, name: gear.name, category: gear.category, icon: gear.icon, iconSrc: gear.iconSrc, rarity: gear.rarity, qty: 1, desc: gear.desc, action: gear.action, slot: gear.slot });
         persist(); renderShop(); renderInventory(); $("shopStatus").textContent = `${gear.name} guardado en el inventario.`;
@@ -103,6 +133,24 @@
     }
   }
   window.dsoOpenShop = () => { renderShop(); modalOpen($("shopModal")); };
+  window.dsoGetCurrency = () => Math.max(0, Math.floor(Number(save.digiPlatinum) || 0));
+  window.dsoGrantCurrency = (amount) => {
+    const value = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!value) return 0;
+    save.digiPlatinum = window.dsoGetCurrency() + value;
+    persist();
+    if ($("shopModal")?.classList.contains("open")) renderShop();
+    return value;
+  };
+  window.dsoConsumeCurrency = (amount) => {
+    const value = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!value || window.dsoGetCurrency() < value) return false;
+    save.digiPlatinum = window.dsoGetCurrency() - value;
+    persist();
+    if ($("shopModal")?.classList.contains("open")) renderShop();
+    return true;
+  };
+  updateWalletDisplays();
   const hasEgg = (speciesId) => [...save.items, ...save.storage].some((item) => item.speciesId === speciesId && item.category === "digiegg");
   window.dsoHasSpeciesEgg = hasEgg;
   window.dsoEnsureStarterSpecies = (speciesId) => {
@@ -205,7 +253,7 @@
     loadUpdates();
   }
   function renderInventory() {
-    const source = category === "storage" ? save.storage : save.items;
+    const source = category === "storage" ? save.storage : category === "quest" ? [...save.items, ...save.storage].filter((item) => item.category === "quest") : save.items;
     const shown = source.filter((item) => (category === "all" || category === "storage" || item.category === category) && `${item.name} ${item.desc}`.toLowerCase().includes(query));
     $("itemGrid").innerHTML = shown.map((item) => `<button class="item-cell ${item.id === selected ? "selected" : ""} rarity-${escape(item.rarity)}" data-item="${escape(item.id)}"><span class="item-icon">${iconMarkup(item)}</span><span class="item-name">${escape(item.name)}</span>${item.qty > 1 ? `<b class="item-qty">${item.qty}</b>` : ""}</button>`).join("") || `<div class="empty-items">No hay objetos en esta categoría.</div>`;
     const current = source.find((item) => item.id === selected);
@@ -223,6 +271,7 @@
     }
   }
   $("inventoryOpen").addEventListener("click", () => { renderInventory(); modalOpen($("inventoryModal")); });
+  $("currencyOpen")?.addEventListener("click", () => window.dsoOpenShop());
   $("jogressOpen").addEventListener("click", () => { modalOpen($("jogressModal")); });
   $("updatesOpen").addEventListener("click", openUpdates);
   $("reloadBuildButton").addEventListener("click", () => window.location.reload());

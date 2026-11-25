@@ -60,6 +60,7 @@ const STORY_BOSSES = [
   "Guardián de la Brecha", "Centinela de Kernel", "Cronista Cero", "Leviatán de la Marea",
   "Reflejo Hueco", "Raíz de la Red", "Nexo Primario",
 ];
+const CAMPAIGN_EVIDENCE_IDS = ["breach-core", "faro-record", "chronicle-cube", "tide-core", "mirror-fragment", "root-seed", "nexus-key"];
 const STORY_BRIEFINGS = [
   "La primera brecha se abrió bajo los muelles. Reúne residuos en la Pradera, activa el estabilizador y vuelve a contarle a Iris qué respondió.",
   "El registro de la Pradera apunta a un centro de datos humano. En las Ruinas de Kernel, encuentra a un Digimon que recuerde quién envió las coordenadas.",
@@ -570,6 +571,7 @@ function loadProgress() {
       state.storyStage = Math.max(0, Math.min(5, Number(data.storyStage) || 0));
       state.campaignChapter = Math.max(0, Math.min(regions.length, Number(data.campaignChapter ?? (state.storyStage >= 5 ? 1 : 0)) || 0));
       state.campaignBosses = Array.from({length: regions.length}, (_, index) => Boolean(data.campaignBosses?.[index] ?? (index === 0 && state.storyStage >= 4)));
+      state.objective = state.campaignBosses.filter(Boolean).length;
       state.endingChoice = ["recalibrate", "seal"].includes(data.endingChoice) ? data.endingChoice : "";
       state.endingSeen = Boolean(data.endingSeen);
       if (saved) {
@@ -816,6 +818,7 @@ window.dsoProgressSnapshot = () => ({
   partner: $("partnerName")?.textContent || "Digimon compañero",
   tamer: state.player.name,
 });
+window.dsoCampaignEvidenceId = (index) => CAMPAIGN_EVIDENCE_IDS[index] || "";
 window.dsoChooseEnding = (choice) => {
   if (state.campaignChapter < regions.length || !["recalibrate", "seal"].includes(choice)) return false;
   state.endingChoice = choice;
@@ -2067,7 +2070,7 @@ function showIrisChoices() {
         : state.storyStage === 3 ? [["status", "Preguntar por la señal de la Pradera"]]
           : state.storyStage === 4 ? [["report", "Informar que el Guardián fue derrotado"]]
           : state.campaignChapter < regions.length
-            ? state.campaignBosses[state.campaignChapter] ? [["reportChapter", "Entregar informe y desbloquear la siguiente ruta"]] : [["chapter", `Revisar expediente · Episodio ${String(state.campaignChapter + 1).padStart(2,"0")}`]]
+            ? state.campaignBosses[state.campaignChapter] ? [["reportChapter", `Entregar evidencia · ${window.dsoGetItemAmount?.(CAMPAIGN_EVIDENCE_IDS[state.campaignChapter]) || 0} / 1`]] : [["chapter", `Revisar expediente · Episodio ${String(state.campaignChapter + 1).padStart(2,"0")}`]]
             : [["finale", state.endingChoice ? "Revisar el desenlace" : "Decidir el destino del puente"]];
   $("dialogueText").textContent = state.storyStage === 1
     ? `Iris necesita 3 residuos de señal. Tienes ${Math.min(3, residue)} / 3.`
@@ -2101,16 +2104,29 @@ function chooseIrisAction(action) {
     window.dsoGrantMaterial?.("nano-cell", 1);
   }
   if (action === "report" && state.storyStage === 4) {
+    if (!(window.dsoGetItemAmount?.(CAMPAIGN_EVIDENCE_IDS[0]) > 0)
+      || !window.dsoConsumeMaterials?.({ [CAMPAIGN_EVIDENCE_IDS[0]]: 1 })) {
+      state.dialogueLines = ["El núcleo del Guardián no aparece en tu inventario. Vuelve a la Pradera y revisa sus datos antes de entregar el informe."];
+      state.dialogueLineIndex = 0; showDialogueLine(); return;
+    }
     state.storyStage = 5;
     state.campaignBosses[0] = true;
     state.campaignChapter = 1;
     renderTrainRoutes();
     window.dsoGrantMaterial?.("kernel-chip", 2);
     window.dsoGrantMaterial?.("data-shard", 5);
+    window.dsoGrantCurrency?.(15);
   }
   if (action === "reportChapter" && state.campaignBosses[state.campaignChapter]) {
+    const evidenceId = CAMPAIGN_EVIDENCE_IDS[state.campaignChapter];
+    if (!(window.dsoGetItemAmount?.(evidenceId) > 0) || !window.dsoConsumeMaterials?.({ [evidenceId]: 1 })) {
+      state.dialogueLines = ["El informe necesita la evidencia del guardián. Revisa el apartado Misión de tu inventario."];
+      state.dialogueLineIndex = 0; showDialogueLine(); return;
+    }
     window.dsoGrantMaterial?.("data-shard", 4);
     window.dsoGrantMaterial?.("kernel-chip", 1);
+    const chapterReward = 15 + state.campaignChapter * 3;
+    window.dsoGrantCurrency?.(chapterReward);
     state.campaignChapter = Math.min(regions.length, state.campaignChapter + 1);
     renderTrainRoutes();
     updateRegionUI();
@@ -2878,6 +2894,7 @@ function closeCombat(victory, force = false) {
       if (state.regionIndex === 0) state.storyStage = 4;
       state.defeated[state.regionIndex] = true;
       state.objective = Math.min(regions.length, state.objective + 1);
+      window.dsoGrantMaterial?.(CAMPAIGN_EVIDENCE_IDS[state.regionIndex], 1);
     }
     state.bond = Math.min(100, state.bond + 12);
     state.player.xp += 35;
@@ -2895,10 +2912,11 @@ function closeCombat(victory, force = false) {
     const wildSpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
     const scanMessage = wildSpecies ? window.dsoAwardDigimonScan?.(wildSpecies) : "";
     window.dsoGrantMaterial?.("data-shard", 2);
-    if (defeatedBoss) window.dsoGrantMaterial?.("breach-core", 1);
     if (!defeatedBoss && state.regionIndex === 0) window.dsoGrantMaterial?.("signal-residue", 1);
     if (state.regionIndex >= 1) window.dsoGrantMaterial?.("kernel-chip", 1);
-    showToastMessage(`${scanMessage ? `${scanMessage} · ` : ""}${defeatedBoss ? "Guardián derrotado · +2 Fragmentos de datos" : "+2 Fragmentos de datos"} · +35 EXP`);
+    const platinumReward = defeatedBoss ? 20 + state.regionIndex * 5 : 3;
+    window.dsoGrantCurrency?.(platinumReward);
+    showToastMessage(`${scanMessage ? `${scanMessage} · ` : ""}${defeatedBoss ? "Guardián derrotado · evidencia recuperada" : "+2 Fragmentos de datos"} · +${platinumReward} DigiPlatinos · +35 EXP`);
     ensureWorldDigimon();
     updateMissionUI();
     saveProgress(false);

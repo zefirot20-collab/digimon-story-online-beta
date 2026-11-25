@@ -11,6 +11,15 @@
       "width": 64,
       "height": 64,
       "label": "Estabilizador de señal · icono de inventario"
+    },
+    {
+      "id": "0ac5b59f-e8d0-422b-97ae-80b5745d209d",
+      "jobId": "f7275f68-3f08-48a3-84f4-2c79c9ef27d5",
+      "file": "assets/items/campaign-evidence-source.png",
+      "sha256": "f67bc4f18b15f12e5c841c20bf778d496d964e2e333bcf3fb58bd31a628d19d1",
+      "width": 126,
+      "height": 126,
+      "label": "Hoja de seis evidencias de campaña · SpriteCook"
     }
   ],
   "sheets": [
@@ -23,6 +32,16 @@
       "sha256": "baab48d6aba5d739644188c2bb03df8de4c2abe38449edd3c1e53286a12030fb",
       "width": 128,
       "height": 128
+    },
+    {
+      "tool": "SpriteCook",
+      "projectId": "a041a620-f94b-42c3-868a-0098716725cc",
+      "assetId": "0ac5b59f-e8d0-422b-97ae-80b5745d209d",
+      "jobId": "f7275f68-3f08-48a3-84f4-2c79c9ef27d5",
+      "file": "assets/items/campaign-evidence-source.png",
+      "sha256": "f67bc4f18b15f12e5c841c20bf778d496d964e2e333bcf3fb58bd31a628d19d1",
+      "width": 126,
+      "height": 126
     }
   ],
   "slices": [
@@ -169,6 +188,60 @@
       "width": 32,
       "height": 32,
       "sha256": "890c9165d61a8812306ec46652d9ade4b0b88b13c0dec11dc3a323d6bf5b5c9c"
+    },
+    {
+      "itemId": "faro-record",
+      "file": "assets/items/faro-record.png",
+      "x": 0,
+      "y": 0,
+      "width": 42,
+      "height": 42,
+      "sha256": "8a58dae811a535ce9b43d0cdf1ceb3066a3f00c00bc3731ccaa7204605fc0124"
+    },
+    {
+      "itemId": "chronicle-cube",
+      "file": "assets/items/chronicle-cube.png",
+      "x": 42,
+      "y": 0,
+      "width": 42,
+      "height": 42,
+      "sha256": "abd149a4046a72fb6942e37cfd800f3eca61a0863bc739e78cd7c0b8b7b17a4e"
+    },
+    {
+      "itemId": "tide-core",
+      "file": "assets/items/tide-core.png",
+      "x": 84,
+      "y": 0,
+      "width": 42,
+      "height": 42,
+      "sha256": "fd2177bb124fbc5c37d09204baac708f581e31c941d47813053d7d414d5c733d"
+    },
+    {
+      "itemId": "mirror-fragment",
+      "file": "assets/items/mirror-fragment.png",
+      "x": 0,
+      "y": 42,
+      "width": 42,
+      "height": 42,
+      "sha256": "8ceeed00fb252e6585d345602b3b5f9baffa6cae50486f27ed0fdde6b6c4f5d9"
+    },
+    {
+      "itemId": "root-seed",
+      "file": "assets/items/root-seed.png",
+      "x": 42,
+      "y": 42,
+      "width": 42,
+      "height": 42,
+      "sha256": "6eb2ee84e5a1720b171b7a40134a9cb353daa6d1fb31d9e22774f59a5a21c021"
+    },
+    {
+      "itemId": "nexus-key",
+      "file": "assets/items/nexus-key.png",
+      "x": 84,
+      "y": 42,
+      "width": 42,
+      "height": 42,
+      "sha256": "1767f4eafa50e818bd9fd6c1629dc5b725df6d5b84a4b9e872aad84211b7a82d"
     }
   ]
 }

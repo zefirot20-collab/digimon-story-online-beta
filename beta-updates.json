@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.63",
+  "version": "0.1.0-beta.64",
   "publishedAt": "2026-11-24",
   "items": [
+    {
+      "id": "0.1.0-beta.64-digiplatino-campaign-economy",
+      "date": "2026-11-24",
+      "type": "economía y campaña",
+      "title": "DigiPlatinos, tienda del Nexo y evidencias de misión",
+      "body": "Estrenamos DigiPlatinos: comienzas con 50, ganas monedas al vencer Digimon y recibes más por guardianes e informes. La tienda vende consumibles y equipo sin gastar Fragmentos de datos. Cada guardián deja una evidencia pixel art propia que se entrega a Iris para abrir el siguiente episodio; la Llave del Nexo cierra la cadena de misiones y desbloquea la decisión final."
+    },
     {
       "id": "0.1.0-beta.63-seven-episode-campaign",
       "date": "2026-11-24",
