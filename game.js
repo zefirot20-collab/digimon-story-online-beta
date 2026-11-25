@@ -56,6 +56,28 @@ const regions = [
   { name: "Bosque de Raíces", kind: "meadow", sceneArt: true, enemyAttribute: "Data", weakElement: "Fuego", resistElement: "Agua", enemyAttackElement: "Planta", partnerWeakElement: "Fuego", partnerResistElement: "Planta", base: "#315e3d", light: "#5a8b50", dark: "#193528", path: "#c6c694", stone: "#668356", accent: "#9be776", sky: "#68b7a0", digimonSpawns: [[15,25],[20,40],[25,28],[30,30],[40,25],[50,30],[65,12]], portal: { x: 65, y: 12, arrivalX: 20, arrivalY: 40, rgb: "153,234,108" } },
   { name: "Paso del Torrente", kind: "harbor", sceneArt: true, enemyAttribute: "Virus", weakElement: "Eléctrico", resistElement: "Agua", enemyAttackElement: "Agua", partnerWeakElement: "Tierra", partnerResistElement: "Agua", base: "#35636a", light: "#5ab2a0", dark: "#163b4b", path: "#c6c694", stone: "#668a83", accent: "#8ee6d2", sky: "#61c9d0", digimonSpawns: [[32,42],[25,42],[35,45],[30,12],[52,18],[60,20],[65,12]], portal: { x: 60, y: 20, arrivalX: 32, arrivalY: 42, rgb: "87,220,212" } },
 ];
+const STORY_BOSSES = [
+  "Guardián de la Brecha", "Centinela de Kernel", "Cronista Cero", "Leviatán de la Marea",
+  "Reflejo Hueco", "Raíz de la Red", "Nexo Primario",
+];
+const STORY_BRIEFINGS = [
+  "La primera brecha se abrió bajo los muelles. Reúne residuos en la Pradera, activa el estabilizador y vuelve a contarle a Iris qué respondió.",
+  "El registro de la Pradera apunta a un centro de datos humano. En las Ruinas de Kernel, encuentra a un Digimon que recuerde quién envió las coordenadas.",
+  "El centinela protegía un reloj que marca la hora exacta del primer pulso. En el Bosque Corrupto, averigua qué servicio humano lo repitió.",
+  "El cable submarino es el siguiente ancla. En el Puerto de Comandos, escucha a los Digimon y localiza al guardián de la corriente.",
+  "La brecha empezó a copiar calles enteras. En Ciudad Espejo, descubre por qué el sistema está construyendo un segundo mundo.",
+  "Las señales llegan desde una reserva natural y convergen bajo las raíces. Investiga el laboratorio humano del Bosque de Raíces.",
+  "El puente del Paso del Torrente lleva al origen: el Nexo Primario, una defensa que intenta cerrar ambos mundos para protegerlos.",
+];
+const STORY_BOSS_LINES = [
+  ["El Guardián no abrió la brecha; estaba sosteniendo el borde para que no creciera.", "Su núcleo conserva el primer pulso. Llévaselo a Iris."],
+  ["El Centinela recibió una orden desde un centro de datos humano que figuraba como apagado.", "La orden tiene una firma: PROYECTO FARO."],
+  ["El Cronista Cero repitió durante días la hora del primer contacto.", "El pulso no era una invasión: era una llamada de emergencia."],
+  ["El Leviatán desvió la señal lejos de la red global.", "La antigua Jogress del cable ya no puede contenerla sola."],
+  ["El Reflejo Hueco copió la ciudad para que los humanos pudieran vernos.", "Cada copia volvió la brecha más inestable."],
+  ["La Raíz de la Red conectó el laboratorio humano con este bosque.", "En el registro final, Faro pide respuesta a una señal que nunca debía cruzar."],
+  ["El Nexo Primario es una defensa automática. Detectó dos mundos en riesgo y eligió sellarlos juntos.", "La última decisión ya no es suya. Llevemos el registro a Iris y elijamos qué hacer con el puente."],
+];
 const FIELD_SCENE_IDS = ["pradera", "ruinas", "bosque", "puerto", "ciudad", "bosque-raices", "paso-torrente"];
 const FIELD_SCENE_FILES = FIELD_SCENE_IDS.map((id) => ({
   ground: loadOptionalSceneImage(`field-${id}-ground.png`),
@@ -161,6 +183,10 @@ const state = {
   storyClues: Array(regions.length).fill(false),
   defeated: Array(regions.length).fill(false),
   storyStage: 0,
+  campaignChapter: 0,
+  campaignBosses: Array(regions.length).fill(false),
+  endingChoice: "",
+  endingSeen: false,
   partnerLevel: 1,
   bond: 0,
 };
@@ -542,6 +568,10 @@ function loadProgress() {
       }));
       if (Array.isArray(data.storyClues)) state.storyClues = Array.from({length: regions.length}, (_, index) => Boolean(data.storyClues[index]));
       state.storyStage = Math.max(0, Math.min(5, Number(data.storyStage) || 0));
+      state.campaignChapter = Math.max(0, Math.min(regions.length, Number(data.campaignChapter ?? (state.storyStage >= 5 ? 1 : 0)) || 0));
+      state.campaignBosses = Array.from({length: regions.length}, (_, index) => Boolean(data.campaignBosses?.[index] ?? (index === 0 && state.storyStage >= 4)));
+      state.endingChoice = ["recalibrate", "seal"].includes(data.endingChoice) ? data.endingChoice : "";
+      state.endingSeen = Boolean(data.endingSeen);
       if (saved) {
         if (Number.isFinite(data.x)) state.player.x = data.x;
         if (Number.isFinite(data.y)) state.player.y = data.y;
@@ -559,6 +589,7 @@ function loadProgress() {
   $("partnerAttribute").value = state.partnerAttribute;
   $("skillElement").value = state.skillElement;
   updateSkillPresentation();
+  renderTrainRoutes();
   updateRegionUI();
   updateProgressUI();
   resetPartnerTrail();
@@ -666,6 +697,10 @@ function saveProgress(showToast = true) {
     worldDigimon: state.worldDigimon,
     storyClues: state.storyClues,
     storyStage: state.storyStage,
+    campaignChapter: state.campaignChapter,
+    campaignBosses: state.campaignBosses,
+    endingChoice: state.endingChoice,
+    endingSeen: state.endingSeen,
   })); } catch (_) {
     if (showToast) showToastMessage("No se pudo guardar en este navegador");
     return;
@@ -774,9 +809,22 @@ window.dsoProgressSnapshot = () => ({
   defeated: [...state.defeated],
   storyClues: [...state.storyClues],
   storyStage: state.storyStage,
+  campaignChapter: state.campaignChapter,
+  campaignBosses: [...state.campaignBosses],
+  endingChoice: state.endingChoice,
+  endingSeen: state.endingSeen,
   partner: $("partnerName")?.textContent || "Digimon compañero",
   tamer: state.player.name,
 });
+window.dsoChooseEnding = (choice) => {
+  if (state.campaignChapter < regions.length || !["recalibrate", "seal"].includes(choice)) return false;
+  state.endingChoice = choice;
+  state.endingSeen = false;
+  saveProgress(false);
+  window.dispatchEvent(new Event("dso-progress-updated"));
+  return true;
+};
+window.dsoMarkEndingSeen = () => { state.endingSeen = true; saveProgress(false); };
 
 const EVOLUTION_LINES = {
   Chicchimon: ["Penguinmon", "Muchomon"], Penguinmon: ["Ikkakumon", "Dolphmon"], Muchomon: ["Akatorimon"],
@@ -1751,7 +1799,7 @@ function drawWorld(now, dt = 1 / 60) {
     ctx.fillRect(sx - 47, sy - 37, 94, 13);
     ctx.fillStyle = wild.behavior === "alert" ? "#ffb17e" : "#edf3dc";
     const personality = window.dsoT?.(({ "curioso": "Curioso", "tímido": "Tímido", "errante": "Errante", "sociable": "Sociable", "territorial": "Territorial" })[wild.personality] || wild.personality) || wild.personality;
-    ctx.fillText(wild.isBoss ? "GUARDIÁN DE LA BRECHA · JEFE" : `${digimonDisplayName(spriteById.get(wild.spriteId))} · ${personality.toUpperCase()}`,
+    ctx.fillText(wild.isBoss ? `${wild.storyBossName || STORY_BOSSES[wild.regionIndex] || "GUARDIÁN"} · JEFE` : `${digimonDisplayName(spriteById.get(wild.spriteId))} · ${personality.toUpperCase()}`,
       sx, sy - 27, 92);
     if (wild.speechUntil > now && wild.speechText) {
       ctx.font = "8px monospace";
@@ -1832,11 +1880,11 @@ function updateRegionUI() {
   } else {
     $("zoneLabel").textContent = region.name;
     $("zoneName").textContent = region.name;
-    $("worldStatus").textContent = state.defeated[state.regionIndex] ? "SEÑAL ESTABILIZADA" : "SEÑAL SALVAJE ACTIVA";
+    $("worldStatus").textContent = state.campaignBosses[state.regionIndex] ? "BRECHA ESTABILIZADA" : "SEÑAL SALVAJE ACTIVA";
     $("missionTitle").textContent = chapterNames[state.regionIndex];
     $("missionText").textContent = state.storyClues[state.regionIndex]
-      ? "Pista registrada. Investiga la brecha y conversa con el grupo antes de estabilizar la señal."
-      : "Habla con los Digimon de la zona y pregunta qué servicio humano empezó a fallar.";
+      ? `Pista registrada. Busca y derrota a ${STORY_BOSSES[state.regionIndex]} para estabilizar esta brecha.`
+      : "Habla con un Digimon de la zona y pregúntale por el mundo humano para registrar una pista.";
     $("trainBoardButton").hidden = true;
   }
   updateMissionUI();
@@ -1856,7 +1904,33 @@ function updateMissionUI() {
     ][state.storyStage];
     $("missionTitle").textContent = quest[0];
     $("missionText").textContent = quest[1];
+    return;
   }
+  const chapter = state.campaignChapter;
+  if (chapter >= regions.length) {
+    $("missionTitle").textContent = "El puente entre mundos";
+    $("missionText").textContent = state.endingChoice ? "La investigación terminó. Habla con Iris para revisar el desenlace." : "Las siete brechas están estabilizadas. Vuelve al Nexo Central y habla con Iris para decidir el destino del puente.";
+  } else if (state.inHub) {
+    $("missionTitle").textContent = `Episodio ${String(chapter + 1).padStart(2,"0")} · ${regions[chapter].name}`;
+    $("missionText").textContent = state.campaignBosses[chapter] ? "Informe listo. Habla con Iris en el Nexo Central para cerrar el episodio y abrir la siguiente ruta." : "Toma el tren a la zona del expediente. Habla con los Digimon y pregunta por el mundo humano.";
+  } else if (state.regionIndex !== chapter) {
+    $("missionTitle").textContent = `Episodio ${String(chapter + 1).padStart(2,"0")} · ${regions[chapter].name}`;
+    $("missionText").textContent = state.regionIndex < chapter ? "Este sector ya fue investigado. Vuelve al tren y viaja a la zona del episodio actual." : "Esta ruta sigue cerrada. Termina el episodio anterior y entrega el informe a Iris.";
+  } else if (state.campaignBosses[chapter]) {
+    $("missionTitle").textContent = `${STORY_BOSSES[chapter]} · informe`;
+    $("missionText").textContent = "El guardián cayó y la brecha está estable. Regresa al Nexo Central y entrega los datos a Iris.";
+  } else if (state.storyClues[chapter]) {
+    $("missionTitle").textContent = `${STORY_BOSSES[chapter]} · jefe`;
+    $("missionText").textContent = `La pista reveló al guardián. Encuentra y derrota a ${STORY_BOSSES[chapter]}.`;
+  } else {
+    $("missionTitle").textContent = `Episodio ${String(chapter + 1).padStart(2,"0")} · ${regions[chapter].name}`;
+    $("missionText").textContent = "Habla con un Digimon y pregúntale por el mundo humano para descubrir qué alimenta la brecha.";
+  }
+}
+
+function storyBossActive(index) {
+  if (index === 0) return state.storyStage === 3 && !state.campaignBosses[0];
+  return state.storyStage >= 5 && state.campaignChapter === index && Boolean(state.storyClues[index]) && !state.campaignBosses[index];
 }
 
 function ensureWorldDigimon() {
@@ -1874,10 +1948,12 @@ function ensureWorldDigimon() {
   let group = state.worldDigimon.filter((item) => item.regionIndex === regionIndex);
   group = group.filter((item) => sprites.some((sprite) => sprite.id === item.spriteId));
   if (group.length >= 7) {
-    if (regionIndex === 0 && group[4]) {
-      group[4].uid = "r0-4-breach-guardian";
-      group[4].isBoss = state.storyStage === 3;
-      if (state.storyStage >= 4) group[4].personality = "errante";
+    if (group[4]) {
+      group[4].uid = regionIndex === 0 ? "r0-4-breach-guardian" : `r${regionIndex}-story-boss`;
+      group[4].isBoss = storyBossActive(regionIndex);
+      group[4].storyBossName = STORY_BOSSES[regionIndex];
+      if (group[4].isBoss) { group[4].personality = "territorial"; group[4].behavior = "alert"; group[4].respawnAt = 0; }
+      else if (state.campaignBosses[regionIndex]) group[4].personality = "errante";
     }
     state.worldDigimon = state.worldDigimon.filter((item) => item.regionIndex !== regionIndex).concat(group);
     return;
@@ -1898,13 +1974,15 @@ function ensureWorldDigimon() {
     const uid = regionIndex === 0 && i === 4 ? "r0-4-breach-guardian" : `r${regionIndex}-${i}-${sprite.sourceIndex}`;
     group.push({ uid, regionIndex, spriteId: sprite.id, speciesId: digimonRecord(sprite)?.id || null,
       x: tx * TILE, y: ty * TILE, homeX: tx * TILE, homeY: ty * TILE, targetX: tx * TILE, targetY: ty * TILE,
-      direction: "down", personality: personalities[i], isBoss: regionIndex === 0 && i === 4 && state.storyStage === 3, behavior: "idle", wait: 1 + i * .3,
+      direction: "down", personality: personalities[i], isBoss: i === 4 && storyBossActive(regionIndex), storyBossName: i === 4 ? STORY_BOSSES[regionIndex] : "", behavior: "idle", wait: 1 + i * .3,
       interactionUntil: 0, respawnAt: 0 });
   }
-  if (regionIndex === 0 && group[4]) {
-    group[4].uid = "r0-4-breach-guardian";
-    group[4].isBoss = state.storyStage === 3;
-    if (state.storyStage >= 4) group[4].personality = "errante";
+  if (group[4]) {
+    group[4].uid = regionIndex === 0 ? "r0-4-breach-guardian" : `r${regionIndex}-story-boss`;
+    group[4].isBoss = storyBossActive(regionIndex);
+    group[4].storyBossName = STORY_BOSSES[regionIndex];
+    if (group[4].isBoss) { group[4].personality = "territorial"; group[4].behavior = "alert"; group[4].respawnAt = 0; }
+    else if (state.campaignBosses[regionIndex]) group[4].personality = "errante";
   }
   state.worldDigimon = state.worldDigimon.filter((item) => item.regionIndex !== regionIndex).concat(group);
   if (!state.activeWorldDigimonUid && group[0]) state.enemyId = group[0].spriteId;
@@ -1988,7 +2066,9 @@ function showIrisChoices() {
       : state.storyStage === 2 ? [["status", "Preguntar por el estabilizador"]]
         : state.storyStage === 3 ? [["status", "Preguntar por la señal de la Pradera"]]
           : state.storyStage === 4 ? [["report", "Informar que el Guardián fue derrotado"]]
-            : [["chapter", "Ver el próximo frente de investigación"]];
+          : state.campaignChapter < regions.length
+            ? state.campaignBosses[state.campaignChapter] ? [["reportChapter", "Entregar informe y desbloquear la siguiente ruta"]] : [["chapter", `Revisar expediente · Episodio ${String(state.campaignChapter + 1).padStart(2,"0")}`]]
+            : [["finale", state.endingChoice ? "Revisar el desenlace" : "Decidir el destino del puente"]];
   $("dialogueText").textContent = state.storyStage === 1
     ? `Iris necesita 3 residuos de señal. Tienes ${Math.min(3, residue)} / 3.`
     : "¿Qué necesitas?";
@@ -2006,8 +2086,10 @@ function chooseIrisAction(action) {
     check: [`Registro actualizado: ${Math.min(3, window.dsoGetItemAmount?.("signal-residue") || 0)} de 3 residuos.`, "Los combates en Pradera de Datos dejan expuestos pequeños restos de esa transmisión."],
     calibrate: ["Los residuos encajan. Ya calibré el estabilizador; actívalo en Pradera de Datos desde el inventario.", "La descarga debería atraer al Digimon que está anclando la brecha. No lo confundas con una señal común."],
     status: ["La señal está activa. El guardián la está manteniendo abierta.", "Activa el estabilizador en la Pradera para obligarlo a mostrarse."],
-    report: ["Buen trabajo. El guardián dejó un núcleo estable y la señal dejó de expandirse hacia el mundo humano.", "Voy a enviar los datos al Archivo. Este registro abre la investigación del siguiente sector."],
-    chapter: ["El siguiente rastro apunta al centro de datos humano.", "Voy a preparar el expediente del capítulo siguiente mientras los equipos comparan los registros."],
+    report: [...STORY_BOSS_LINES[0], "Archivo el primer informe. El siguiente rastro apunta al centro de datos humano."],
+    chapter: [STORY_BRIEFINGS[state.campaignChapter] || "La investigación está completa. Queda decidir el destino del puente.", "Habla con los Digimon de esta zona y pregunta por el mundo humano. La pista hará aparecer al guardián de la brecha."],
+    reportChapter: [...(STORY_BOSS_LINES[state.campaignChapter] || []), "El informe queda archivado y la siguiente ruta ya está abierta."],
+    finale: ["Proyecto Faro no intentó invadir el Mundo Digital: fue una llamada de emergencia enviada por humanos cuando sus redes empezaron a fallar.", "El Nexo Primario interpretó la llamada como una amenaza y preparó un cierre total. Ahora puedes recalibrar el puente para mantener el contacto o sellarlo para proteger ambos mundos."],
   };
   if (action === "start" && state.storyStage === 0) state.storyStage = 1;
   if (action === "check" && state.storyStage === 1 && (window.dsoGetItemAmount?.("signal-residue") || 0) >= 3) {
@@ -2020,9 +2102,20 @@ function chooseIrisAction(action) {
   }
   if (action === "report" && state.storyStage === 4) {
     state.storyStage = 5;
+    state.campaignBosses[0] = true;
+    state.campaignChapter = 1;
+    renderTrainRoutes();
     window.dsoGrantMaterial?.("kernel-chip", 2);
     window.dsoGrantMaterial?.("data-shard", 5);
   }
+  if (action === "reportChapter" && state.campaignBosses[state.campaignChapter]) {
+    window.dsoGrantMaterial?.("data-shard", 4);
+    window.dsoGrantMaterial?.("kernel-chip", 1);
+    state.campaignChapter = Math.min(regions.length, state.campaignChapter + 1);
+    renderTrainRoutes();
+    updateRegionUI();
+  }
+  if (action === "finale" && state.campaignChapter >= regions.length) window.dispatchEvent(new Event("dso-ending-unlocked"));
   const script = lines[action] || lines.status;
   state.dialogueLines = script; state.dialogueLineIndex = 0;
   $("dialogueMood").textContent = "NEXO CENTRAL · INVESTIGACIÓN";
@@ -2060,9 +2153,12 @@ function chooseDialogueTopic(topic, wild) {
     wild.scanInvited = true;
     if (message) showToastMessage(message);
   }
-  if (topic === "human" && !state.storyClues[state.regionIndex]) {
+  if (topic === "human" && !state.storyClues[state.regionIndex]
+    && (state.regionIndex === 0 || (state.storyStage >= 5 && state.campaignChapter === state.regionIndex))) {
     state.storyClues[state.regionIndex] = true;
-    $("missionText").textContent = "Pista humana registrada. Conversa con el grupo y luego decide si vas a desafiar a un Digimon.";
+    if (state.regionIndex > 0) ensureWorldDigimon();
+    updateMissionUI();
+    $("missionText").textContent = state.regionIndex === 0 ? "Pista humana registrada. Usa el estabilizador para revelar al guardián." : `Pista humana registrada. Busca a ${STORY_BOSSES[state.regionIndex]}.`;
     $("dialogueFooterHint").textContent = "PISTA AGREGADA A LA CRÓNICA";
     saveProgress(false);
     window.dispatchEvent(new Event("dso-progress-updated"));
@@ -2261,9 +2357,11 @@ function renderTrainRoutes() {
   const container = $("trainRoutes"); container.replaceChildren();
   for (let index = 0; index < regions.length; index += 1) {
     const button = document.createElement("button"); button.type = "button"; button.className = "train-route";
+    const unlocked = state.storyStage < 5 ? index === 0 : index <= state.campaignChapter;
+    button.disabled = !unlocked;
     const number = document.createElement("small"); number.textContent = `SECTOR ${String(index + 1).padStart(2, "0")}`;
     const title = document.createElement("strong"); title.textContent = regions[index].name;
-    const detail = document.createElement("span"); detail.textContent = `${regions[index].enemyAttribute} · RUTA SALVAJE`;
+    const detail = document.createElement("span"); detail.textContent = unlocked ? `${regions[index].enemyAttribute} · ${index === state.campaignChapter && index < regions.length ? "EPISODIO ACTUAL" : "RUTA ABIERTA"}` : "COMPLETA EL EPISODIO ANTERIOR";
     button.append(number, title, detail); button.addEventListener("click", () => boardTrain(index)); container.append(button);
   }
 }
@@ -2332,6 +2430,9 @@ function closeTrainRoutes() {
 
 function boardTrain(destination) {
   if (!state.inHub || !Number.isInteger(destination) || !regions[destination]) return;
+  if (state.storyStage < 5 ? destination !== 0 : destination > state.campaignChapter) {
+    showToastMessage("Esta ruta todavía está cerrada. Completa el episodio actual y entrega el informe a Iris."); return;
+  }
   closeTrainRoutes();
   state.inHub = false; state.interiorIndex = -1; state.regionIndex = destination;
   state.mapWaypoint = null; pressed.clear();
@@ -2377,7 +2478,12 @@ function interact() {
       if (npc.name === "Iris") {
         openHubDialogue("Iris", npc.lookId, state.storyStage === 0
           ? ["La señal de Pradera de Datos está afectando conexiones del mundo humano.", "¿Me ayudas a localizar su origen?"]
-          : ["Sigo la transmisión que viene de Pradera de Datos.", state.storyStage === 1 ? `Trae tres residuos para calibrar el estabilizador. Tienes ${Math.min(3, window.dsoGetItemAmount?.("signal-residue") || 0)}.` : state.storyStage === 2 ? "Ya calibré el estabilizador. Actívalo en la Pradera para revelar al guardián." : "Tenemos que cerrar la brecha antes de que alcance la red humana."]);
+          : state.storyStage === 1 ? ["Sigo la transmisión que viene de Pradera de Datos.", `Trae tres residuos para calibrar el estabilizador. Tienes ${Math.min(3, window.dsoGetItemAmount?.("signal-residue") || 0)}.`]
+            : state.storyStage === 2 ? ["Los tres residuos ya calibraron el estabilizador.", "Actívalo en la Pradera para revelar al guardián que mantiene abierta la brecha."]
+              : state.storyStage < 5 ? ["La brecha sigue activa en Pradera de Datos.", "Cuando derrotes al Guardián, vuelve aquí y entrégame su núcleo."]
+                : state.campaignChapter >= regions.length ? ["Los siete informes están completos. El Nexo Primario espera nuestra respuesta.", "Revisa las opciones de investigación para decidir si mantenemos el puente o lo sellamos."]
+                  : state.campaignBosses[state.campaignChapter] ? ["Recibí la señal del guardián.", `El episodio ${String(state.campaignChapter + 1).padStart(2,"0")} espera tu informe para abrir la próxima ruta.`]
+                    : ["Las pistas de cada zona apuntan al Proyecto Faro.", STORY_BRIEFINGS[state.campaignChapter]]);
       } else openHubDialogue(npc.name, npc.lookId, [npc.text, "Los muelles conectan a pie el centro, el taller y el andén."]);
       return;
     }
@@ -2661,7 +2767,7 @@ function openCombat(worldEntity = nearestWorldDigimon()) {
   state.combatBusy = false;
   $("partnerAttribute").disabled = true;
   const enemy = sprites.find((item) => item.id === state.enemyId);
-  const enemyLabel = worldEntity.isBoss ? "Guardián de la Brecha" : enemy ? digimonDisplayName(enemy) : "Digimon salvaje";
+  const enemyLabel = worldEntity.isBoss ? (worldEntity.storyBossName || STORY_BOSSES[state.regionIndex] || "Guardián de la Brecha") : enemy ? digimonDisplayName(enemy) : "Digimon salvaje";
   const enemySpecies = digimonRecord(enemy);
   state.enemyAttackName = "Ataque digital";
   state.enemyAttackElement = regions[state.regionIndex].enemyAttackElement;
@@ -2767,9 +2873,12 @@ function closeCombat(victory, force = false) {
   }
   state.activeWorldDigimonUid = null;
   if (victory) {
-    if (defeatedBoss) state.storyStage = 4;
-    state.defeated[state.regionIndex] = true;
-    state.objective = Math.min(regions.length, state.objective + 1);
+    if (defeatedBoss) {
+      state.campaignBosses[state.regionIndex] = true;
+      if (state.regionIndex === 0) state.storyStage = 4;
+      state.defeated[state.regionIndex] = true;
+      state.objective = Math.min(regions.length, state.objective + 1);
+    }
     state.bond = Math.min(100, state.bond + 12);
     state.player.xp += 35;
     state.partnerLevel = Math.max(state.partnerLevel, state.partnerLevel + 1);
@@ -2778,18 +2887,19 @@ function closeCombat(victory, force = false) {
       state.player.level += 1;
     }
     updateProgressUI();
-    $("missionTitle").textContent = ["Una señal en la ciudad", "El centro de datos", "Servicios fuera de tiempo", "La señal bajo el mar", "La ciudad reflejada", "El llamado de las raíces", "El puente sobre la grieta"][state.regionIndex];
-    $("missionText").textContent = state.storyClues[state.regionIndex]
-      ? "Brecha estabilizada con una pista humana registrada. Explora la zona y contrasta lo que cuentan los Digimon."
-      : "Brecha estabilizada. Habla con el grupo para averiguar qué cambió en la red humana.";
-    $("worldStatus").textContent = "SEÑAL ESTABILIZADA";
+    $("missionTitle").textContent = defeatedBoss ? `${STORY_BOSSES[state.regionIndex]} · derrotado` : "Encuentro concluido";
+    $("missionText").textContent = defeatedBoss
+      ? state.regionIndex === 0 ? "El núcleo de la brecha está a salvo. Vuelve al Nexo Central y cuenta a Iris lo que encontraste." : "El guardián cayó. Vuelve al Nexo Central y entrega el informe a Iris para avanzar."
+      : "El Digimon se retiró. Sigue explorando: solo el guardián de la brecha puede cerrar este episodio.";
+    $("worldStatus").textContent = defeatedBoss ? "BRECHA ESTABILIZADA" : "SEÑAL ACTIVA";
     const wildSpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
     const scanMessage = wildSpecies ? window.dsoAwardDigimonScan?.(wildSpecies) : "";
     window.dsoGrantMaterial?.("data-shard", 2);
     if (defeatedBoss) window.dsoGrantMaterial?.("breach-core", 1);
     if (!defeatedBoss && state.regionIndex === 0) window.dsoGrantMaterial?.("signal-residue", 1);
     if (state.regionIndex >= 1) window.dsoGrantMaterial?.("kernel-chip", 1);
-    showToastMessage(`${scanMessage ? `${scanMessage} · ` : ""}+2 Fragmentos de datos · +35 EXP`);
+    showToastMessage(`${scanMessage ? `${scanMessage} · ` : ""}${defeatedBoss ? "Guardián derrotado · +2 Fragmentos de datos" : "+2 Fragmentos de datos"} · +35 EXP`);
+    ensureWorldDigimon();
     updateMissionUI();
     saveProgress(false);
   }
