@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.73",
+  "version": "0.1.0-beta.74",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.74-masaru-combat-sync",
+      "date": "2026-11-25",
+      "type": "combate y personajes",
+      "title": "Masaru y los ataques ya están sincronizados",
+      "body": "Daimon Masaru aparece con su nombre y habla como Tamer junto a Agumon. En combate, cada ataque sale desde el Digimon atacante y el golpe, el sonido y la reacción del objetivo ocurren al llegar el efecto."
+    },
     {
       "id": "0.1.0-beta.73-npc-portraits-and-idles",
       "date": "2026-11-25",

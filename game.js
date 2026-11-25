@@ -829,7 +829,7 @@ window.dsoUseItem = (itemId) => {
   return false;
 };
 
-function useDataBomb() {
+async function useDataBomb() {
   state.combatBusy = true;
   setCombatActions(true);
   $("turnLabel").textContent = "OBJETO · BOMBA DE DATOS";
@@ -839,20 +839,22 @@ function useDataBomb() {
   playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "attack", 430);
   const matchup = calculateDamage(35, state.partnerAttribute, state.enemyAttribute,
     "Eléctrico", state.enemyWeakElement, state.enemyResistElement);
-  const effectDuration = launchAttackEffect(combatSprite("ally"), $("enemyVisual"), "Eléctrico", false, false, 35, matchup.combined);
-  setTimeout(async () => {
-    if (!state.inCombat) return;
-    const damage = matchup.damage;
-    state.enemyHp = Math.max(0, state.enemyHp - damage);
-    updateCombatUI(); window.dsoSfx?.attack("Eléctrico");
-    popDamage("enemy", damage);
-    showCombatBadge($("enemyVisual"), matchup.combined, { element: "Eléctrico" });
-    $("combatLog").textContent = `Bomba de datos · ${damage} de daño eléctrico${matchup.elemental > 1 ? " · debilidad explotada" : ""}.`;
-    if (state.enemyHp <= 0) {
-      $("turnLabel").textContent = "VICTORIA";
-      await playDataAbsorption(); closeCombat(true, true);
-    } else enemyTurn("El rival responde al ataque del objeto.");
-  }, Math.max(430, effectDuration));
+  const effect = launchAttackEffect(combatSprite("ally"), $("enemyVisual"), "Eléctrico", false, false, 35, matchup.combined);
+  await Promise.all([effect, new Promise((resolve) => setTimeout(resolve, 240))]);
+  if (!state.inCombat) return;
+  window.dsoSfx?.attack("Eléctrico");
+  animateOnce($("enemyVisual"), "damaged");
+  playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
+  const damage = matchup.damage;
+  state.enemyHp = Math.max(0, state.enemyHp - damage);
+  updateCombatUI();
+  popDamage("enemy", damage);
+  showCombatBadge($("enemyVisual"), matchup.combined, { element: "Eléctrico" });
+  $("combatLog").textContent = `Bomba de datos · ${damage} de daño eléctrico${matchup.elemental > 1 ? " · debilidad explotada" : ""}.`;
+  if (state.enemyHp <= 0) {
+    $("turnLabel").textContent = "VICTORIA";
+    await playDataAbsorption(); closeCombat(true, true);
+  } else setTimeout(() => enemyTurn("El rival responde al ataque del objeto."), 400);
 }
 
 function updateProgressUI() {
@@ -1147,8 +1149,8 @@ function drawHubBuildings(cameraX, cameraY, now) {
     drawTamer(x, y, npc.name, "#8fe0d5", cameraX, cameraY,
       { lookId: npc.lookId, direction: "down", moving: false, labelOffsetX });
   }
-  const conductorX = HUB_TOWN.x + 625 * HUB_SCALE, conductorY = HUB_TOWN.y + 180 * HUB_SCALE;
-  drawTamer(conductorX, conductorY, "VEE · CONDUCTORA", "#f0d68e", cameraX, cameraY,
+  const masaruX = HUB_TOWN.x + 410 * HUB_SCALE, masaruY = HUB_TOWN.y + 215 * HUB_SCALE;
+  drawTamer(masaruX, masaruY, "DAIMON MASARU · TAMER", "#f0d68e", cameraX, cameraY,
     { lookId: "npc-fila-b-12", direction: "right", moving: false, labelOffsetX: 18 });
   drawNameplate(HUB_TOWN.x + 384 * HUB_SCALE, HUB_TOWN.y + 184 * HUB_SCALE, "CENTRO DE TAMERS", "#fff0c2");
 }
@@ -2796,7 +2798,7 @@ function interact() {
       { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 170 * HUB_SCALE, y: HUB_TOWN.y + 278 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
       { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 130 * HUB_SCALE, y: HUB_TOWN.y + 287 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
       { name: "Iris", lookId: "npc-fila-a-03", x: HUB_TOWN.x + 345 * HUB_SCALE, y: HUB_TOWN.y + 206 * HUB_SCALE, text: "Estoy siguiendo una transmisión anómala bajo los muelles." },
-      { name: "Vee", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 625 * HUB_SCALE, y: HUB_TOWN.y + 180 * HUB_SCALE, text: "Desde este andén el tren conecta el Nexo con los siete sectores de exploración." },
+      { name: "Daimon Masaru", lookId: "npc-fila-b-12", x: HUB_TOWN.x + 410 * HUB_SCALE, y: HUB_TOWN.y + 215 * HUB_SCALE },
       { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 552 * HUB_SCALE, y: HUB_TOWN.y + 218 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
     ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
       .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];
@@ -2810,6 +2812,11 @@ function interact() {
                 : state.campaignChapter >= regions.length ? ["Los siete informes están completos. El Nexo Primario espera nuestra respuesta.", "Revisa las opciones de investigación para decidir si mantenemos el puente o lo sellamos."]
                   : state.campaignBosses[state.campaignChapter] ? ["Recibí la señal del guardián.", `El episodio ${String(state.campaignChapter + 1).padStart(2,"0")} espera tu informe para abrir la próxima ruta.`]
                     : ["Las pistas de cada zona apuntan al Proyecto Faro.", STORY_BRIEFINGS[state.campaignChapter]]);
+      } else if (npc.name === "Daimon Masaru") {
+        openHubDialogue(npc.name, npc.lookId, [
+          "Soy Daimon Masaru. Si hay un Digimon fuerte por aquí, lo voy a enfrentar.",
+          "Agumon y yo estamos listos para pelear. Muéstrame dónde hace falta fuerza.",
+        ]);
       } else openHubDialogue(npc.name, npc.lookId, [npc.text, "Los muelles conectan a pie el centro, el taller y el andén."]);
       return;
     }
@@ -2968,71 +2975,89 @@ function showCombatBadge(target, multiplier, { element = "Nulo", critical = fals
 }
 
 function launchAttackEffect(source, target, element = "Físico", critical = false, guarded = false, power = 20, matchup = 1) {
-  const arena = document.querySelector(".battlefield");
-  if (!arena || !source || !target) return;
-  const startPoint = combatPoint(arena, source, .38);
-  const endPoint = combatPoint(arena, target, .38);
-  if (!startPoint || !endPoint) return;
-  const startX = startPoint.x;
-  const startY = startPoint.y;
-  const endX = endPoint.x;
-  const endY = endPoint.y;
-  const color = guarded ? "#dceba7" : ELEMENT_COLORS[element] || "#dce9c5";
-  const hitLevel = guarded ? "guarded" : critical ? "critical" : matchup >= 1.5 || power >= 31 ? "heavy" : matchup <= .5 ? "glancing" : "normal";
-  const physical = element === "Físico";
-  const projectileFile = physical && power >= 31 ? "physical-pierce.png" : ATTACK_VFX[element] || ATTACK_VFX.Nulo;
-  const impactFile = guarded ? "impact-ring.png"
-    : physical ? critical ? "physical-heavy.png" : hitLevel === "heavy" ? "physical-impact.png" : "physical-slash.png"
-      : projectileFile;
-  const imageUrl = `${BATTLE_VFX_PATH}${projectileFile}`;
-  const direction = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
-  const projectile = document.createElement("span");
-  projectile.className = `attack-projectile sprite-vfx ${element === "Físico" ? "physical" : "elemental"} ${hitLevel}`;
-  projectile.style.setProperty("--attack-color", color);
-  projectile.style.left = `${startX}px`;
-  projectile.style.top = `${startY}px`;
-  const projectileImage = document.createElement("img");
-  projectileImage.src = imageUrl;
-  projectileImage.alt = "";
-  projectileImage.setAttribute("aria-hidden", "true");
-  projectile.append(projectileImage);
-  document.body.append(projectile);
-  const travelDistance = Math.hypot(endX - startX, endY - startY);
-  const duration = element === "Físico"
-    ? Math.max(400, Math.min(680, 360 + travelDistance * .34))
-    : Math.max(560, Math.min(900, 500 + travelDistance * .48));
-  const startScale = hitLevel === "heavy" || hitLevel === "critical" ? .72 : .55;
-  const endScale = hitLevel === "critical" ? 1.5 : hitLevel === "heavy" ? 1.28 : hitLevel === "glancing" ? .72 : 1;
-  projectile.animate([
-    { transform: `translate(-50%,-50%) scale(${startScale}) rotate(${direction}deg)`, opacity: 0, offset: 0 },
-    { transform: `translate(-50%,-50%) scale(${endScale}) rotate(${direction}deg)`, opacity: 1, offset: .22 },
-    { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(${endScale}) rotate(${direction}deg)`, opacity: 1, offset: .82 },
-    { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(.35) rotate(${direction}deg)`, opacity: 0, offset: 1 },
-  ], { duration, easing: "linear", fill: "forwards" }).onfinish = () => {
-    projectile.remove();
-    const impact = document.createElement("span");
-    impact.className = `attack-impact sprite-vfx ${hitLevel}`;
-    impact.style.setProperty("--attack-color", color);
-    impact.style.left = `${endX}px`;
-    impact.style.top = `${endY}px`;
-    const impactImage = document.createElement("img");
-    impactImage.className = "attack-impact-sprite";
-    impactImage.src = `${BATTLE_VFX_PATH}${impactFile}`;
-    impactImage.alt = "";
-    impactImage.setAttribute("aria-hidden", "true");
-    impact.append(impactImage);
-    if (hitLevel === "heavy" || hitLevel === "critical") {
-      const ring = document.createElement("img");
-      ring.className = "attack-impact-ring";
-      ring.src = `${BATTLE_VFX_PATH}impact-ring.png`;
-      ring.alt = "";
-      ring.setAttribute("aria-hidden", "true");
-      impact.append(ring);
-    }
-    document.body.append(impact);
-    setTimeout(() => impact.remove(), hitLevel === "critical" ? 800 : 650);
-  };
-  return duration;
+  return new Promise((resolve) => {
+    const arena = document.querySelector(".battlefield");
+    if (!arena || !source || !target) { resolve(0); return; }
+    const startPoint = combatPoint(arena, source, .38);
+    const endPoint = combatPoint(arena, target, .38);
+    if (!startPoint || !endPoint) { resolve(0); return; }
+    const sourceRect = source.getBoundingClientRect();
+    const travelX = endPoint.x - startPoint.x;
+    const startX = startPoint.x + Math.sign(travelX) * Math.min(20, sourceRect.width * .24);
+    const startY = startPoint.y;
+    const endX = endPoint.x;
+    const endY = endPoint.y;
+    const color = guarded ? "#dceba7" : ELEMENT_COLORS[element] || "#dce9c5";
+    const hitLevel = guarded ? "guarded" : critical ? "critical" : matchup >= 1.5 || power >= 31 ? "heavy" : matchup <= .5 ? "glancing" : "normal";
+    const physical = element === "Físico";
+    const projectileFile = physical && power >= 31 ? "physical-pierce.png" : ATTACK_VFX[element] || ATTACK_VFX.Nulo;
+    const impactFile = guarded ? "impact-ring.png"
+      : physical ? critical ? "physical-heavy.png" : hitLevel === "heavy" ? "physical-impact.png" : "physical-slash.png"
+        : projectileFile;
+    const direction = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
+    const emitter = document.createElement("span");
+    emitter.className = "attack-launch";
+    emitter.style.setProperty("--attack-color", color);
+    emitter.style.left = `${startX}px`;
+    emitter.style.top = `${startY}px`;
+    document.body.append(emitter);
+    setTimeout(() => emitter.remove(), 260);
+
+    const projectile = document.createElement("span");
+    projectile.className = `attack-projectile sprite-vfx ${element === "Físico" ? "physical" : "elemental"} ${hitLevel}`;
+    projectile.style.setProperty("--attack-color", color);
+    projectile.style.left = `${startX}px`;
+    projectile.style.top = `${startY}px`;
+    const projectileImage = document.createElement("img");
+    projectileImage.src = `${BATTLE_VFX_PATH}${projectileFile}`;
+    projectileImage.alt = "";
+    projectileImage.setAttribute("aria-hidden", "true");
+    projectile.append(projectileImage);
+    document.body.append(projectile);
+    const travelDistance = Math.hypot(endX - startX, endY - startY);
+    const duration = element === "Físico"
+      ? Math.max(400, Math.min(680, 360 + travelDistance * .34))
+      : Math.max(560, Math.min(900, 500 + travelDistance * .48));
+    const startScale = hitLevel === "heavy" || hitLevel === "critical" ? .72 : .55;
+    const endScale = hitLevel === "critical" ? 1.5 : hitLevel === "heavy" ? 1.28 : hitLevel === "glancing" ? .72 : 1;
+    let settled = false;
+    const settle = (hit) => {
+      if (settled) return;
+      settled = true;
+      projectile.remove();
+      if (!hit) { resolve(0); return; }
+      const impact = document.createElement("span");
+      impact.className = `attack-impact sprite-vfx ${hitLevel}`;
+      impact.style.setProperty("--attack-color", color);
+      impact.style.left = `${endX}px`;
+      impact.style.top = `${endY}px`;
+      const impactImage = document.createElement("img");
+      impactImage.className = "attack-impact-sprite";
+      impactImage.src = `${BATTLE_VFX_PATH}${impactFile}`;
+      impactImage.alt = "";
+      impactImage.setAttribute("aria-hidden", "true");
+      impact.append(impactImage);
+      if (hitLevel === "heavy" || hitLevel === "critical") {
+        const ring = document.createElement("img");
+        ring.className = "attack-impact-ring";
+        ring.src = `${BATTLE_VFX_PATH}impact-ring.png`;
+        ring.alt = "";
+        ring.setAttribute("aria-hidden", "true");
+        impact.append(ring);
+      }
+      document.body.append(impact);
+      setTimeout(() => impact.remove(), hitLevel === "critical" ? 800 : 650);
+      resolve(duration);
+    };
+    const animation = projectile.animate([
+      { transform: `translate(-50%,-50%) scale(${startScale}) rotate(${direction}deg)`, opacity: 0, offset: 0 },
+      { transform: `translate(-50%,-50%) scale(${endScale}) rotate(${direction}deg)`, opacity: 1, offset: .22 },
+      { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(${endScale}) rotate(${direction}deg)`, opacity: 1, offset: .82 },
+      { transform: `translate(calc(-50% + ${endX - startX}px),calc(-50% + ${endY - startY}px)) scale(.35) rotate(${direction}deg)`, opacity: 0, offset: 1 },
+    ], { duration, easing: "linear", fill: "forwards" });
+    animation.onfinish = () => settle(true);
+    animation.oncancel = () => settle(false);
+  });
 }
 
 function playCombatAnimation(id, element, semantic, duration = 600) {
@@ -3181,6 +3206,11 @@ async function playDataAbsorption() {
 
 function closeCombat(victory, force = false) {
   if (!state.inCombat || (state.combatBusy && !force)) return;
+  for (const projectile of document.querySelectorAll(".attack-projectile")) {
+    projectile.getAnimations().forEach((animation) => animation.cancel());
+    projectile.remove();
+  }
+  document.querySelectorAll(".attack-launch,.attack-impact").forEach((effect) => effect.remove());
   const worldEntity = state.worldDigimon.find((item) => item.uid === state.activeWorldDigimonUid);
   const defeatedBoss = Boolean(worldEntity?.isBoss);
   combatModal.classList.remove("open");
@@ -3243,7 +3273,7 @@ function closeCombat(victory, force = false) {
   }
 }
 
-function enemyTurn(text) {
+async function enemyTurn(text) {
   const enrageStarted = state.enemyIsBoss && state.enemyHp <= state.enemyMaxHp * .5 && !state.bossEnraged;
   if (enrageStarted) state.bossEnraged = true;
   const enemySpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
@@ -3266,15 +3296,13 @@ function enemyTurn(text) {
   const attackDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "attack", 450);
   const effectMatchup = calculateDamage(state.enemyAttackPower || 20, state.enemyAttribute, state.partnerAttribute,
     state.enemyAttackElement, state.partnerWeakElement, state.partnerResistElement);
-  const enemyEffectDuration = launchAttackEffect($("enemyVisual"), combatSprite("ally"),
+  const enemyEffect = launchAttackEffect($("enemyVisual"), combatSprite("ally"),
     state.enemyAttackElement || "Físico", false, state.guarding, state.enemyAttackPower || 20, effectMatchup.combined);
-  const impactDelay = Math.max(enemyEffectDuration, Math.round(attackDuration * .52));
-  setTimeout(() => {
-    if (!state.inCombat) return;
-    const enemySpecies = digimonRecord(sprites.find((item) => item.id === state.enemyId));
-    const partnerDefense = state.partnerStats?.def || 38;
-    const defenseScale = 100 / (100 + partnerDefense * .15);
-    const baseDamage = ((state.enemyAttackPower || 10 + Math.round((enemySpecies?.stats.atk || 40) * .1))
+  await Promise.all([enemyEffect, new Promise((resolve) => setTimeout(resolve, Math.round(attackDuration * .52)))]);
+  if (!state.inCombat) return;
+  const partnerDefense = state.partnerStats?.def || 38;
+  const defenseScale = 100 / (100 + partnerDefense * .15);
+  const baseDamage = ((state.enemyAttackPower || 10 + Math.round((enemySpecies?.stats.atk || 40) * .1))
       + Math.min(6, state.regionIndex * 2)) * defenseScale;
     const attackMatchup = calculateDamage(baseDamage, state.enemyAttribute, state.partnerAttribute,
       state.enemyAttackElement, state.partnerWeakElement, state.partnerResistElement);
@@ -3305,15 +3333,14 @@ function enemyTurn(text) {
     const multiplierText = totalMultiplier !== 1 ? ` · ×${formatMultiplier(totalMultiplier)}` : "";
     $("combatLog").textContent = `${$("enemyBattleName").textContent} usa ${state.enemyAttackName || state.enemyAttackElement}: ${damage} de daño${multiplierText}${modifier}${elementEffect}${guarded ? " · defensa redujo el golpe" : ""}.${enrageStarted ? " El núcleo entra en sobrecarga y fortalece sus técnicas." : ""}`;
     $("turnLabel").textContent = "TU TURNO";
-    setTimeout(() => {
-      if (!state.inCombat) return;
-      state.combatBusy = false;
-      setCombatActions(false);
-    }, Math.max(120, partnerHurtDuration));
-  }, impactDelay);
+  setTimeout(() => {
+    if (!state.inCombat) return;
+    state.combatBusy = false;
+    setCombatActions(false);
+  }, Math.max(120, partnerHurtDuration));
 }
 
-function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
+async function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   if (!state.inCombat || state.combatBusy) return;
   const partnerSprite = sprites.find((item) => item.id === state.partnerId);
   const partnerSpecies = digimonRecord(partnerSprite);
@@ -3353,19 +3380,18 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   const damage = matchup.damage;
   animateOnce(document.querySelector(".battle-avatar"), skill ? "skill" : "action");
   const partnerAttackDuration = playCombatAnimation(state.partnerId, $("battlePartnerSprite"), "attack", 500);
-  const effectDuration = launchAttackEffect(combatSprite("ally"), $("enemyVisual"),
+  const effect = launchAttackEffect(combatSprite("ally"), $("enemyVisual"),
     skill ? moveElement : "Físico", critical, false, basePower, matchup.combined);
-  const impactDelay = Math.max(effectDuration, Math.round(partnerAttackDuration * .52));
-  setTimeout(() => {
-    if (!state.inCombat) return;
-    window.dsoSfx?.attack(skill ? moveElement : "Físico", critical);
-    animateOnce($("enemyVisual"), "damaged");
-    const enemyHurtDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
-    state.enemyHp = Math.max(0, state.enemyHp - damage);
-    updateCombatUI();
-    popDamage("enemy", damage);
-    showCombatBadge($("enemyVisual"), matchup.combined, { element: skill ? moveElement : "Físico", critical });
-    const effects = [];
+  await Promise.all([effect, new Promise((resolve) => setTimeout(resolve, Math.round(partnerAttackDuration * .52)))]);
+  if (!state.inCombat) return;
+  window.dsoSfx?.attack(skill ? moveElement : "Físico", critical);
+  animateOnce($("enemyVisual"), "damaged");
+  const enemyHurtDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
+  state.enemyHp = Math.max(0, state.enemyHp - damage);
+  updateCombatUI();
+  popDamage("enemy", damage);
+  showCombatBadge($("enemyVisual"), matchup.combined, { element: skill ? moveElement : "Físico", critical });
+  const effects = [];
     if (matchup.attribute > 1) effects.push("ventaja de atributo");
     if (matchup.attribute < 1) effects.push("desventaja de atributo");
     if (skill && matchup.elemental > 1) effects.push(`debilidad a ${moveElement}`);
@@ -3382,7 +3408,6 @@ function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
     } else {
       setTimeout(() => enemyTurn(`${$("enemyBattleName").textContent} contraataca.`), Math.max(280, enemyHurtDuration));
     }
-  }, impactDelay);
 }
 
 function performGuard() {

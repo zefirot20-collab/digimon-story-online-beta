@@ -1,4 +1,6 @@
 /* SpriteCook battle effects: the attack silhouette itself carries its element. */
+.attack-launch{position:fixed;z-index:29;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#fff9d9 0 7%,var(--attack-color) 18%,color-mix(in srgb,var(--attack-color) 42%,transparent) 43%,transparent 72%);filter:drop-shadow(0 0 8px var(--attack-color));pointer-events:none;transform:translate(-50%,-50%) scale(.35);animation:attack-launch-burst .24s ease-out both;}
+@keyframes attack-launch-burst{35%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
 .attack-projectile.sprite-vfx{position:fixed;z-index:30;display:grid;place-items:center;width:64px;height:64px;border:0;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 0 7px var(--attack-color));pointer-events:none;will-change:transform,opacity;}
 .attack-projectile.sprite-vfx.elemental{width:74px;height:74px;}
 .attack-projectile.sprite-vfx.physical{width:64px;height:64px;border:0;border-radius:0;background:none;box-shadow:none;}

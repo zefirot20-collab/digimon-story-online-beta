@@ -66,7 +66,7 @@ def main():
     labels = {
         "SPAWN": (355, 245), "ARCHIVE": (307, 243), "WORKSHOP": (390, 231),
         "MIRA": (170, 278), "NARA": (130, 287), "TARO": (552, 218),
-        "VEE": (625, 180), "TRAIN": (660, 190),
+        "MASARU": (410, 215), "TRAIN": (660, 190),
     }
     marker = ImageDraw.Draw(preview)
     for name, (x, y) in labels.items():
@@ -77,7 +77,7 @@ def main():
     # Fail early if a gameplay anchor is outside its corresponding structure.
     samples = {"spawn": (355, 245), "archive": (307, 243), "workshop": (390, 231),
                "Mira": (170, 278), "Nara": (130, 287), "Taro": (552, 218),
-               "Vee": (625, 180), "train": (660, 190),
+               "Daimon Masaru": (410, 215), "train": (660, 190),
                "west upper walkway": (150, 118), "east upper walkway": (480, 111),
                "west stairs": (214, 190), "east stairs": (427, 190),
                "station stairs": (590, 190)}
@@ -88,7 +88,7 @@ def main():
     forbidden = [(25, 250), (250, 300), (480, 300), (730, 220), (730, 166),
                  (655, 240), (390, 300), (40, 90), (140, 260), (310, 205), (470, 200)]
     bad += [f"blocked area leaked at {point}" for point in forbidden if supports(point)]
-    for name in ("Mira", "Nara", "Taro", "Vee"):
+    for name in ("Mira", "Nara", "Taro", "Daimon Masaru"):
         x, y = samples[name]
         if not all(supports((x, y + dy)) for dy in (-3, 0, 3)):
             bad.append(f"{name} bob animation leaves the walk mesh")
