@@ -53,3 +53,7 @@ Los conteos se obtuvieron leyendo las tablas FAT/FNT de las ROM locales. Los nom
 ## Nexo Central
 
 La plaza de Tamers usa el grupo 16a/16b y el andén sobre el agua usa 10a/10b; los interiores usan 6a/6b y 7a/7b. Los nombres describen el uso elegido, no nombres oficiales de los mapas. `tools/extract_spawn_hub.py` conserva el PNG compuesto y exporta para el grupo 10 las capas separadas `nexo-central-ground.png` y `nexo-central-foreground.png`. El cliente dibuja el terreno primero y el techo/barandas después de los personajes, para que la escena tenga profundidad. `nexo-central-walkmask.png` se genera desde superficies trazadas y nombradas en `tools/build_nexo_walkmask.py`: muelles, pasarelas, escaleras y andén. Una verificación de conectividad asegura que spawn, entradas, NPC y tren se alcancen desde la misma malla; puntos de agua conocidos deben permanecer bloqueados.
+
+## Centro de Tamers (Nexo Central) generado
+
+Desde beta.95 el Nexo se genera con `tools/generate_nexo_central.py`: arte (`assets/world-maps/nexo-central.png`) y máscara de colisión (`nexo-central-walkmask.png`) salen de la misma geometría. Es arte original con estilo de DS (contornos, sombreado en tres tonos), no copia de sprites de la ROM. Las capas `ground` y `foreground` anteriores se eliminaron. Las coordenadas de puntos de interés están en `HUB_*` de `game.js` y deben coincidir con el generador.

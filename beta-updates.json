@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.94",
+  "version": "0.1.0-beta.95",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.95-centro-de-tamers",
+      "date": "2026-11-26",
+      "type": "mundo",
+      "title": "Nuevo Centro de Tamers",
+      "body": "El Centro de Tamers se rehizo desde cero y es casi el doble de grande: una isla con plaza, muelle, bosque en los bordes, el Archivo, el Taller y la estación del tren. El estilo recuerda a los Digimon World de DS. Los portales, los NPC y el tren están en sus nuevos lugares. Recargá la pestaña para verlo."
+    },
     {
       "id": "0.1.0-beta.94-terrenos",
       "date": "2026-11-26",

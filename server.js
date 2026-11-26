@@ -114,7 +114,7 @@ async function handleRequest(req, res) {
 
   if (pathname === "/healthz") {
     const accessConfigured = !betaMode || Boolean(betaAccessCode && databaseReady);
-    const hubMaps = ["plaza-de-tamers.png", "nexo-central.png", "nexo-central-ground.png", "nexo-central-foreground.png", "nexo-central-walkmask.png", "interior-casa.png", "interior-taller.png"];
+    const hubMaps = ["plaza-de-tamers.png", "nexo-central.png", "nexo-central-walkmask.png", "interior-casa.png", "interior-taller.png"];
     const hubAssetsReady = hubMaps.every((name) => fs.existsSync(path.join(root, "assets", "world-maps", name)));
     const inventoryIcons = ["medpatch.png", "nano-cell.png", "signal-residue.png", "breach-core.png", "data-shard.png", "kernel-chip.png", "field-vest.png", "kernel-blade.png", "fiber-vest.png", "rapid-boots.png", "data-scanner.png", "data-bomb.png", "field-serum.png", "bond-prism.png", "data-stabilizer.png", "tracking-beacon.png"];
     const inventoryAssetsReady = inventoryIcons.every((name) => fs.existsSync(path.join(root, "assets", "items", name)));
