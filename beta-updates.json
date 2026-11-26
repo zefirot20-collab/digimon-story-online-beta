@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.89",
+  "version": "0.1.0-beta.90",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.90-huevo-y-evoluciones",
+      "date": "2026-11-25",
+      "type": "regalo beta",
+      "title": "Regalo de Digiegg para los tamers y evoluciones en línea",
+      "body": "Los tamers que ya tenían cuenta reciben su Digiegg de regalo al cargar la partida. Las evoluciones también vuelven a estar disponibles en la versión publicada. Recargá la pestaña para ver el regalo."
+    },
     {
       "id": "0.1.0-beta.89-beta-tamer-restart",
       "date": "2026-11-25",

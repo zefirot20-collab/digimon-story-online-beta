@@ -8,5 +8,6 @@ tools
 **/*.nds
 database/*
 !database/digimon_catalog.json
+!database/digimon_evolutions.json
 !database/migrations/
 !database/migrations/**

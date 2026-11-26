@@ -86,3 +86,28 @@ test("EXP evolution requirements are capped at the target stage limit, other con
   assert.equal(JSON.stringify(cap({ type: "LEVEL", value: 71 }, 15000)), JSON.stringify({ type: "LEVEL", value: 71 }));
   assert.equal(JSON.stringify(cap({ type: "DARK EXP", value: 3600 }, undefined)), JSON.stringify({ type: "DARK EXP", value: 3600 }));
 });
+
+test("existing tamers receive the beta egg gift once, and a missing data file does not throw", () => {
+  const source = fs.readFileSync(`${root}/accounts.js`, "utf8");
+  const pieces = ["let betaEggGiftCandidates;", "const BETA_EGG_GIFT_MIGRATION", "function hasCombatClips", "function getBetaEggGiftCandidates", "function grantBetaEggGift"]
+    .map((name) => (name.startsWith("let") ? name : name.startsWith("const") ? source.slice(source.indexOf(name), source.indexOf(";", source.indexOf(name)) + 1) : extractFunction(source, name.replace("function ", ""))));
+  const run = (fsImpl) => {
+    const context = {
+      fs: fsImpl, path: require("node:path"), __dirname: root, crypto: require("node:crypto"),
+      console: { error() {} }, JSON, Map, Set, Array, Object, Number, String,
+    };
+    vm.runInNewContext(`${pieces.join("\n")}\nthis.grant = grantBetaEggGift;`, context);
+    return context.grant;
+  };
+  const grant = run(fs);
+  const save = { inventory: { items: [], storage: [], ownedSpecies: [], migrations: [] } };
+  const first = grant(save);
+  assert.equal(first.granted, true);
+  assert.equal(save.inventory.items.length, 1);
+  const again = grant(save);
+  assert.equal(again.granted, false);
+  assert.equal(save.inventory.items.length, 1, "the gift is not duplicated");
+  const missingFile = { readFileSync(file, enc) { if (String(file).includes("digimon_evolutions.json")) throw new Error("ENOENT"); return fs.readFileSync(file, enc); } };
+  const safe = run(missingFile)({ inventory: { items: [], storage: [], ownedSpecies: [], migrations: [] } });
+  assert.equal(safe.granted, false);
+});

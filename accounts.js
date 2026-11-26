@@ -80,12 +80,18 @@ function grantBetaEggGift(save) {
     inventory.migrations.push(BETA_EGG_GIFT_MIGRATION);
     return { changed: true, granted: false, egg: knownGift };
   }
-  const candidates = getBetaEggGiftCandidates();
+  let candidates;
+  try {
+    candidates = getBetaEggGiftCandidates();
+  } catch (error) {
+    console.error("No se pudo preparar el regalo beta:", error.message);
+    return { changed: false, granted: false, egg: null };
+  }
   const unowned = candidates.filter((species) =>
     !inventory.ownedSpecies.includes(species.id)
       && !allItems.some((item) => item.category === "digiegg" && item.speciesId === species.id));
   const eligible = unowned.length ? unowned : candidates;
-  if (!eligible.length) return false;
+  if (!eligible.length) return { changed: false, granted: false, egg: null };
   const species = eligible[crypto.randomInt(eligible.length)];
   const element = String(species.element || "Luz").toLowerCase();
   const iconElement = ["agua", "acero", "fuego", "hielo", "luz", "oscuridad", "planta", "tierra"].includes(element) ? element : "luz";
