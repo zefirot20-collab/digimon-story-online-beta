@@ -1073,6 +1073,12 @@ const EVOLUTION_CONDITION_LABELS = {
   "APTITUDE STAT": "Aptitud", "FRIENDSHIP % STAT": "Vínculo", "SPECIES EXP": "EXP de especie",
   "BEFRIENDED DIGIMON ID": "Compañero registrado", "DIGIMON ID IN PARTY": "Digimon en el roster",
 };
+// Caps EXP requirements at the target stage's limit (database/digimon_evolutions.json → expCapByStage).
+// Only EXP conditions are capped; the ROM value stays in the data file as reference.
+function capEvolutionCondition(condition, cap) {
+  if (!cap || !String(condition?.type || "").endsWith(" EXP") || Number(condition.value) <= cap) return condition;
+  return { ...condition, value: cap };
+}
 function evolutionRequirement(condition, currentSpecies) {
   const value = Number(condition.value) || 0;
   if (condition.type === "LEVEL") return { label: `Nivel ${value}`, current: state.partnerLevel, target: value, met: state.partnerLevel >= value };
@@ -1116,7 +1122,8 @@ window.dsoEvolutionSnapshot = () => {
   const options = routes.map((route) => {
     const target = [...(window.digimonCatalog?.values?.() || [])].find((item) => item.id === route.to);
     const sprite = target && sprites.find((item) => hasCombatClips(item) && item.sourceIndex === target.sourceIndex);
-    const reqs = (route.conditions || []).map((condition) => evolutionRequirement(condition, species));
+    const expCap = EVOLUTION_DATA.expCapByStage?.[route.toStage];
+    const reqs = (route.conditions || []).map((condition) => evolutionRequirement(capEvolutionCondition(condition, expCap), species));
     if (route.itemId) {
       const item = EVOLUTION_DATA.armorItems.find((entry) => entry.itemId === route.itemId);
       const itemId = item?.id || `armor-egg-${route.itemId}`;

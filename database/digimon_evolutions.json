@@ -421,6 +421,13 @@
     "499": "MEGA",
     "500": "MEGA"
   },
+  "expCapByStage": {
+    "_nota": "Tope de EXP requerida por etapa de destino (concepto B). Cada victoria da +50 EXP de familia y +50 EXP de especie. Los valores originales de la ROM siguen en cada ruta; el juego aplica el tope al mostrar y evaluar el requisito.",
+    "ROOKIE": 1200,
+    "CHAMPION": 2400,
+    "ULTIMATE": 6000,
+    "MEGA": 15000
+  },
   "standardRoutes": [
     {
       "id": "standard:dwds-080:dwds-120:0",

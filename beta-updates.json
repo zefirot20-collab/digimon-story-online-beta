@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.85",
+  "version": "0.1.0-beta.86",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.86-evolution-exp-caps",
+      "date": "2026-11-25",
+      "type": "evolución",
+      "title": "Evoluciones con EXP más alcanzable",
+      "body": "Las evoluciones que pedían decenas de miles de EXP de familia o de especie ahora tienen un tope por etapa: Rookie 1.200, Champion 2.400, Perfect 6.000 y Mega 15.000. Tus victorias ya cuentan para estas rutas sin cambiar nada. Recargá la pestaña para ver la versión nueva."
+    },
     {
       "id": "0.1.0-beta.85-beta-egg-live-sync",
       "date": "2026-11-25",

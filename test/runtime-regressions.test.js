@@ -74,3 +74,15 @@ test("presence publishing is capped below one request per second", async () => {
   await context.window.dsoAccount.publishPresence({ x: 0, y: 0 });
   assert.equal(requests, 2);
 });
+
+test("EXP evolution requirements are capped at the target stage limit, other conditions are untouched", () => {
+  const source = fs.readFileSync(`${root}/game.js`, "utf8");
+  const code = extractFunction(source, "capEvolutionCondition");
+  const context = {};
+  vm.runInNewContext(`${code}; this.cap = capEvolutionCondition;`, context);
+  const cap = context.cap;
+  assert.equal(JSON.stringify(cap({ type: "DARK EXP", value: 50000 }, 15000)), JSON.stringify({ type: "DARK EXP", value: 15000 }));
+  assert.equal(JSON.stringify(cap({ type: "SPECIES EXP", value: 1100 }, 1200)), JSON.stringify({ type: "SPECIES EXP", value: 1100 }));
+  assert.equal(JSON.stringify(cap({ type: "LEVEL", value: 71 }, 15000)), JSON.stringify({ type: "LEVEL", value: 71 }));
+  assert.equal(JSON.stringify(cap({ type: "DARK EXP", value: 3600 }, undefined)), JSON.stringify({ type: "DARK EXP", value: 3600 }));
+});
