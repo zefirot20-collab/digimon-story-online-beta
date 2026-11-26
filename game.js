@@ -19,9 +19,19 @@ function loadHubMapImage(filename) {
   image.src = `/assets/world-maps/${filename}?v=${encodeURIComponent(APP_ASSET_VERSION)}`;
   return image;
 }
+// Arte opcional que todavía no está extraído en el repo. Estas regiones usan su dibujo procedural
+// (ver docs/MAP_ASSET_CATALOG.md). Si se agrega el archivo, quitarlo de este conjunto.
+const UNAVAILABLE_SCENE_ART = new Set([
+  "field-pradera-ground.png", "field-pradera-foreground.png", "field-pradera-walkmask.png",
+  "field-ruinas-ground.png", "field-ruinas-foreground.png", "field-ruinas-walkmask.png",
+  "field-bosque-ground.png", "field-bosque-foreground.png", "field-bosque-walkmask.png",
+  "field-puerto-ground.png", "field-puerto-foreground.png", "field-puerto-walkmask.png",
+  "field-ciudad-ground.png", "field-ciudad-foreground.png", "field-ciudad-walkmask.png",
+  "interior-taller-walkmask.png", "zone-art/landmark-city.png",
+]);
 function loadOptionalSceneImage(filename) {
   const image = new Image();
-  image.src = `/assets/world-maps/${filename}?v=${encodeURIComponent(APP_ASSET_VERSION)}`;
+  if (!UNAVAILABLE_SCENE_ART.has(filename)) image.src = `/assets/world-maps/${filename}?v=${encodeURIComponent(APP_ASSET_VERSION)}`;
   return image;
 }
 const HUB_TOWN_IMAGE = loadHubMapImage("nexo-central.png");
@@ -168,6 +178,7 @@ HUB_INTERIOR_WALK_MASK_IMAGES.forEach((image, index) => {
 
 function reloadLocalSceneAssets(version) {
   const reload = (image, filename) => {
+    if (UNAVAILABLE_SCENE_ART.has(filename)) return;
     image.src = `/assets/world-maps/${filename}?v=${encodeURIComponent(version)}`;
   };
   reload(HUB_TOWN_IMAGE, "nexo-central.png");
