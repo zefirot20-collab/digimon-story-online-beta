@@ -28,6 +28,10 @@ test("combat cannot be closed by fleeing while a turn is resolving", () => {
     performance: { now: () => 0 },
     $(selector) { return { disabled: true }; },
     updateProgressUI() {},
+    updateMissionUI() {},
+    saveProgress() {},
+    showToastMessage() {},
+    document: { querySelectorAll: () => [] },
   };
   vm.runInNewContext(`${code}; closeCombat(false);`, context);
   assert.equal(state.inCombat, true);
@@ -48,6 +52,7 @@ test("presence publishing is capped below one request per second", async () => {
     document: { getElementById: (id) => elements.get(id) || null, addEventListener() {}, visibilityState: "visible" },
     window: { DSO_RUNTIME: { betaMode: true }, addEventListener() {} },
     performance: { now: () => now },
+    AbortController,
     console,
     setTimeout,
     clearTimeout,

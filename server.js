@@ -10,6 +10,16 @@ const appVersion = require("./package.json").version;
 const betaMode = process.env.BETA_MODE !== "false";
 const betaAccessCode = process.env.BETA_ACCESS_CODE || "";
 const failedAttempts = new Map();
+// Drop IPs whose failed beta-code attempts are all older than the 5-minute window,
+// so the map cannot grow without bound from one-off visitors.
+setInterval(() => {
+  const cutoff = Date.now() - 5 * 60_000;
+  for (const [ip, times] of failedAttempts) {
+    const recent = times.filter((time) => time > cutoff);
+    if (recent.length) failedAttempts.set(ip, recent);
+    else failedAttempts.delete(ip);
+  }
+}, 60_000).unref();
 let databaseReady = false;
 const publicFiles = new Set([
   "/index.html", "/styles.css", "/game.js", "/i18n.js", "/sprite-animator.js", "/music-manager.js", "/music-sfx.js",
