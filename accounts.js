@@ -14,6 +14,8 @@ const loginAttempts = new Map();
 const chatAttempts = new Map();
 const fakeSalt = "dso-invalid-user-salt";
 const fakeHash = crypto.scryptSync("invalid-password", fakeSalt, 64).toString("hex");
+const BETA_TAMER_RESET_ID = "beta-tamers-progress-reset-2026-11-25";
+let betaTamerResetStatus = null;
 const BETA_EGG_GIFT_MIGRATION = "beta-mega-line-egg-gift-v3";
 let betaEggGiftCandidates;
 
@@ -136,9 +138,52 @@ async function initialize() {
   const migrationDir = path.join(__dirname, "database", "migrations");
   const migrations = fs.readdirSync(migrationDir).filter((name) => name.endsWith(".sql")).sort();
   for (const name of migrations) await pool.query(fs.readFileSync(path.join(migrationDir, name), "utf8"));
+  await resetBetaTamerProgressOnce();
   await pool.query("DELETE FROM tamer_sessions WHERE expires_at <= NOW()");
   return true;
 }
+
+async function resetBetaTamerProgressOnce() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS dso_maintenance_runs (
+    operation_id TEXT PRIMARY KEY,
+    completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    details JSONB NOT NULL DEFAULT '{}'::jsonb
+  )`);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const claim = await client.query(`INSERT INTO dso_maintenance_runs (operation_id)
+      VALUES ($1) ON CONFLICT (operation_id) DO NOTHING RETURNING operation_id`, [BETA_TAMER_RESET_ID]);
+    if (!claim.rowCount) {
+      const previous = await client.query("SELECT completed_at, details FROM dso_maintenance_runs WHERE operation_id = $1", [BETA_TAMER_RESET_ID]);
+      await client.query("COMMIT");
+      betaTamerResetStatus = { operationId: BETA_TAMER_RESET_ID, ...previous.rows[0]?.details, completedAt: previous.rows[0]?.completed_at, alreadyApplied: true };
+      return;
+    }
+    const tamers = await client.query("UPDATE tamers SET save_data = '{}'::jsonb, updated_at = NOW()");
+    const presence = await client.query("DELETE FROM world_presence");
+    const sessions = await client.query("DELETE FROM tamer_sessions");
+    const details = {
+      tamersReset: tamers.rowCount,
+      presencesCleared: presence.rowCount,
+      sessionsInvalidated: sessions.rowCount,
+      accountsAndPasswordsPreserved: true,
+      chatHistoryPreserved: true,
+    };
+    await client.query("UPDATE dso_maintenance_runs SET details = $1 WHERE operation_id = $2", [JSON.stringify(details), BETA_TAMER_RESET_ID]);
+    await client.query("COMMIT");
+    sessionCache.clear();
+    betaTamerResetStatus = { operationId: BETA_TAMER_RESET_ID, ...details, alreadyApplied: false };
+    console.info("Beta Tamer progress reset completed", betaTamerResetStatus);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+function maintenanceStatus() { return betaTamerResetStatus; }
 
 function available() { return Boolean(pool); }
 
@@ -363,4 +408,4 @@ async function handle(req, res, pathname) {
   }
 }
 
-module.exports = { available, getSession, handle, initialize };
+module.exports = { available, getSession, handle, initialize, maintenanceStatus };

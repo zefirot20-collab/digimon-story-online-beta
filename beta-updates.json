@@ -1,9 +1,16 @@
 {
-  "version": "0.1.0-beta.88",
+  "version": "0.1.0-beta.89",
   "publishedAt": "2026-11-25",
   "items": [
     {
-      "id": "0.1.0-beta.88-tema-violeta",
+      "id": "0.1.0-beta.89-beta-tamer-restart",
+      "date": "2026-11-25",
+      "type": "reinicio de beta",
+      "title": "Nueva partida para todos los Tamers beta",
+      "body": "Reiniciamos el progreso de las partidas beta para empezar desde cero. Las cuentas y contraseñas se conservaron; inicia sesión de nuevo para crear tu partida nueva."
+    },
+    {
+      "id": "0.1.0-beta.89-tema-violeta",
       "date": "2026-11-25",
       "type": "diseño",
       "title": "Nuevo tema violeta y efectos de combate completos",

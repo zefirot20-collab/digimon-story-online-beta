@@ -118,7 +118,7 @@ const server = http.createServer(async (req, res) => {
     const inventoryAssetsReady = inventoryIcons.every((name) => fs.existsSync(path.join(root, "assets", "items", name)));
     const status = accessConfigured && hubAssetsReady && inventoryAssetsReady ? 200 : 503;
     res.writeHead(status, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured && hubAssetsReady && inventoryAssetsReady ? "ok" : "degraded", version: appVersion, mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: databaseReady ? "presence" : false, pvp: "unranked-invite", hubAssetsReady, inventoryAssetsReady }));
+    res.end(req.method === "HEAD" ? undefined : JSON.stringify({ status: accessConfigured && hubAssetsReady && inventoryAssetsReady ? "ok" : "degraded", version: appVersion, mode: betaMode ? "beta" : "owner", accessConfigured, database: databaseReady, accounts: databaseReady, multiplayer: true, sharedWorld: databaseReady ? "presence" : false, pvp: "unranked-invite", hubAssetsReady, inventoryAssetsReady, betaTamerReset: accounts.maintenanceStatus() }));
     return;
   }
 
