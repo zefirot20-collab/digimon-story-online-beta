@@ -2154,9 +2154,10 @@ function drawTamer(x, y, name, tint = "#d6b56e", cameraX = 0, cameraY = 0, ident
     ctx.fillRect(x + 3, y - 23, 5, 4);
   }
   if (look.faceImage?.complete && look.faceImage.naturalWidth) {
+    const previousSmoothing = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(look.faceImage, x - 7, y - 27, 14, 16);
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = previousSmoothing;
   } else {
     ctx.fillStyle = "#f3f0d9"; ctx.fillRect(x - 3, y - 20, 2, 2);
   }
