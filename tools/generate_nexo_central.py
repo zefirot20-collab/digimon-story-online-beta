@@ -1,69 +1,80 @@
-"""Genera el Centro de Tamers (Nexo Central) desde cero: arte y máscara de colisión.
+"""Centro de Tamers (Nexo Central), generado tile por tile desde cero.
 
-Arte y máscara salen de la MISMA geometría, así que no pueden desalinearse.
-Coordenadas en píxeles locales del mapa (1152 x 576). En game.js, HUB_SCALE = 1.5
-y las constantes HUB_* usan estos mismos valores (ver el bloque HUB_LAYOUT ahí).
+Mapa en tiles de 16 px (72 x 36 tiles = 1152 x 576 px). Arte y máscara de colisión
+salen del mismo mapa de tiles, así que no pueden desalinearse. En game.js,
+HUB_SCALE = 1.5 y las constantes HUB_* usan las mismas coordenadas locales (px).
 
 Salida:
   assets/world-maps/nexo-central.png           arte completo (opaco)
   assets/world-maps/nexo-central-walkmask.png  R=255 caminable, 0 bloqueado
 
-Uso:  python3 tools/generate_nexo_central.py
-Requiere Pillow y numpy. Los tiles de suelo salen de assets/terrain-tiles/.
+Uso: python3 tools/generate_nexo_central.py   (requiere Pillow y numpy)
 """
 import math
 import os
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-W, H = 1152, 576
-CX, CY = 576, 300            # centro de la isla
-RX, RY = 540, 250            # radio de la isla
-PLAZA = (576, 300, 120)      # cx, cy, radio
-FOUNTAIN = (576, 300, 26)
+T = 16
+COLS, ROWS = 72, 36
+W, H = COLS * T, ROWS * T
 
-# Puntos de interés (locales). Deben coincidir con HUB_LAYOUT en game.js.
-SPAWN = (576, 380)
-TRAIN = (930, 232)
-ARCHIVO_POI = (280, 345)
-TALLER_POI = (840, 420)
-IRIS = (576, 205)
-TARO = (900, 430)
-MIRA = (300, 372)
-NARA = (255, 378)
-NAMEPLATE = (576, 160)
-MASARU_ROUTE = [(520, 240), (506, 252), (492, 264), (478, 276)]
+# Paleta (estilo DS: colores planos, muy saturados, contornos oscuros).
+OUTLINE = (34, 26, 46)
+WATER = [(40, 112, 196), (50, 128, 214), (34, 96, 178)]
+FOAM = (236, 250, 255)
+SHORE = (168, 226, 255)
+GRASS = [(96, 190, 84), (86, 178, 76), (108, 202, 96)]
+GRASS_DARK = (52, 132, 60)
+GRASS_LIGHT = (150, 226, 110)
+SAND = [(233, 205, 148), (224, 194, 136)]
+SAND_EDGE = (150, 112, 70)
+STONE = [(196, 204, 212), (186, 194, 204), (206, 214, 222)]
+GROUT = (150, 160, 172)
+WOOD = [(170, 116, 66), (158, 106, 60)]
+WOOD_GAP = (110, 74, 42)
 
-BUILDINGS = {  # x0, y0, x1, y1 (bloqueados)
-    "archivo": (215, 230, 345, 320),
-    "taller": (780, 300, 900, 390),
-    "estacion": (840, 160, 960, 212),
+# Geometría en px (múltiplos de 16 para que caiga en la cuadrícula).
+CX, CY, RX, RY = 576, 304, 544, 256        # isla
+PLAZA = (576, 304, 112)                    # cx, cy, radio
+FOUNTAIN = (576, 304, 24)
+BUILDINGS = {                              # x0, y0, x1, y1 (px, bloqueados)
+    "archivo": (208, 224, 336, 320),
+    "taller": (768, 304, 896, 384),
+    "estacion": (832, 160, 960, 208),
 }
-PATHS = [  # polilíneas de camino (ancho 36)
-    [(456, 300), (380, 310), (296, 352)],
-    [(696, 300), (760, 330), (840, 412)],
-    [(660, 250), (760, 236), (930, 232)],
-    [(576, 390), (576, 500)],
+PIER = (544, 416, 608, 512)
+PATHS = [                                   # polilíneas en px, ancho 32
+    [(448, 304), (368, 320), (288, 352)],
+    [(704, 304), (752, 336), (832, 416)],
+    [(640, 240), (752, 232), (928, 232)],
+    [(576, 384), (576, 480)],
 ]
-PIER = (548, 420, 604, 500)  # muelle sobre el agua (caminable)
+
+# Puntos de interés en px. Deben coincidir con HUB_* en game.js.
+SPAWN = (576, 384)
+TRAIN = (928, 232)
+ARCHIVO_POI = (288, 352)
+TALLER_POI = (848, 416)
+IRIS = (576, 208)
+TARO = (896, 432)
+MIRA = (304, 368)
+NARA = (256, 384)
+NAMEPLATE = (576, 160)
+MASARU_ROUTE = [(512, 240), (496, 256), (480, 272), (464, 272)]
 
 
 def island_d(x, y):
-    """Distancia normalizada al borde de la isla (1.0 = borde) con costa irregular."""
     ang = math.atan2((y - CY) / RY, (x - CX) / RX)
     edge = 1 + 0.035 * math.sin(7 * ang) + 0.02 * math.sin(13 * ang + 1)
     return math.hypot((x - CX) / RX, (y - CY) / RY) / edge
 
 
-def on_path(x, y, half=18):
-    for line in PATHS:
-        for (ax, ay), (bx, by) in zip(line, line[1:]):
-            dx, dy = bx - ax, by - ay
-            t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
-            if math.hypot(x - (ax + dx * t), y - (ay + dy * t)) <= half:
-                return True
-    return False
+def hash01(x, y, salt=0):
+    v = (x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)
+    v = ((v ^ (v >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((v ^ (v >> 16)) & 0xFFFF) / 0xFFFF
 
 
 def in_rect(x, y, r):
@@ -74,61 +85,152 @@ def in_circle(x, y, c):
     return math.hypot(x - c[0], y - c[1]) <= c[2]
 
 
-def hash01(x, y, salt=0):
-    v = (x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)
-    v = (v ^ (v >> 13)) * 1274126177 & 0xFFFFFFFF
-    return ((v ^ (v >> 16)) & 0xFFFF) / 0xFFFF
+def dist_seg(x, y, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(x - (ax + dx * t), y - (ay + dy * t))
 
 
-def blocked_by_static(x, y):
-    if any(in_rect(x, y, r) for r in BUILDINGS.values()):
-        return True
-    return in_circle(x, y, FOUNTAIN)
+def on_path(x, y, half=16):
+    return any(dist_seg(x, y, *a, *b) <= half
+               for line in PATHS for a, b in zip(line, line[1:]))
 
 
-# Árboles: colocados sobre una rejilla con hash, lejos de caminos, plaza y edificios.
-TREES = []
-for gy in range(40, H - 40, 46):
-    for gx in range(40, W - 40, 46):
-        x = gx + (hash01(gx, gy, 1) - .5) * 22
-        y = gy + (hash01(gx, gy, 2) - .5) * 22
-        if island_d(x, y) > .86 or hash01(gx, gy, 3) > .62:
-            continue
-        if in_circle(x, y, (PLAZA[0], PLAZA[1], PLAZA[2] + 36)):
-            continue
-        if any(in_rect(x, y, (r[0] - 30, r[1] - 30, r[2] + 30, r[3] + 30)) for r in BUILDINGS.values()):
-            continue
-        if on_path(x, y, half=44) or in_rect(x, y, (PIER[0] - 30, PIER[1] - 30, PIER[2] + 30, PIER[3] + 30)):
-            continue
-        if in_rect(x, y, (TRAIN[0] - 60, TRAIN[1] - 40, TRAIN[0] + 90, TRAIN[1] + 40)):
-            continue
-        TREES.append((x, y))
+def tile_center(c, r):
+    return c * T + T / 2, r * T + T / 2
 
 
-def build_walkmask():
-    mask = np.zeros((H, W), dtype=np.uint8)
-    for y in range(H):
-        for x in range(W):
+# ---------- Mapa en tiles ----------
+def build_tiles():
+    """Cada celda: 'w' agua, 'l' pasto, 's' arena, 'p' plaza, 'd' muelle, 'b' bloqueado, 't' árbol, 'f' fuente."""
+    grid = [["w"] * COLS for _ in range(ROWS)]
+    for r in range(ROWS):
+        for c in range(COLS):
+            x, y = tile_center(c, r)
             if in_rect(x, y, PIER):
-                mask[y, x] = 255
+                grid[r][c] = "d"
                 continue
-            if island_d(x, y) >= .96:
+            if island_d(x, y) >= .97:
                 continue
-            if blocked_by_static(x, y):
+            if any(in_rect(x, y, b) for b in BUILDINGS.values()):
+                grid[r][c] = "b"
+            elif in_circle(x, y, FOUNTAIN):
+                grid[r][c] = "f"
+            elif in_rect(x, y, (PLAZA[0] - 112, PLAZA[1] - 88, PLAZA[0] + 112, PLAZA[1] + 88)):
+                grid[r][c] = "p"
+            elif on_path(x, y):
+                grid[r][c] = "s"
+            else:
+                grid[r][c] = "l"
+    # Árboles: sobre la grilla, con hash, lejos de caminos, plaza y edificios.
+    for r in range(1, ROWS - 1):
+        for c in range(1, COLS - 1):
+            if grid[r][c] != "l" or hash01(c, r, 3) > .16:
                 continue
-            mask[y, x] = 255
-    for tx, ty in TREES:  # tronco: bloquea un círculo chico en la base
-        yy, xx = np.ogrid[:H, :W]
-        mask[(xx - tx) ** 2 + (yy - (ty + 8)) ** 2 <= 12 ** 2] = 0
+            x, y = tile_center(c, r)
+            if island_d(x, y) > .8 or y > H - 120:
+                continue
+            near = any(in_rect(x, y, (b[0] - 28, b[1] - 28, b[2] + 28, b[3] + 28)) for b in BUILDINGS.values())
+            if near or on_path(x, y, half=40) or in_circle(x, y, (PLAZA[0], PLAZA[1], PLAZA[2] + 40)):
+                continue
+            if in_rect(x, y, (TRAIN[0] - 80, TRAIN[1] - 40, TRAIN[0] + 96, TRAIN[1] + 40)):
+                continue
+            if in_rect(x, y, (NAMEPLATE[0] - 70, NAMEPLATE[1] - 30, NAMEPLATE[0] + 70, NAMEPLATE[1] + 30)):
+                continue
+            if in_rect(x, y, (SPAWN[0] - 40, SPAWN[1] - 40, SPAWN[0] + 40, SPAWN[1] + 40)):
+                continue
+            grid[r][c] = "t"
+    return grid
+
+
+WALKABLE = set("lspd")
+
+
+def build_walkmask(grid):
+    mask = np.zeros((H, W), dtype=np.uint8)
+    for r in range(ROWS):
+        for c in range(COLS):
+            if grid[r][c] in WALKABLE:
+                mask[r * T:(r + 1) * T, c * T:(c + 1) * T] = 255
     return mask
 
 
-OUTLINE = (34, 26, 46)
+# ---------- Dibujo de tiles ----------
+def dither(img, x0, y0, x1, y1, col_a, col_b, salt):
+    px = img.load()
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            px[x, y] = col_a if hash01(x, y, salt) > .5 else col_b
+
+
+def draw_water(img, c, r, grid):
+    x0, y0 = c * T, r * T
+    band = (y0 // 4) % 3
+    col = WATER[band]
+    d = ImageDraw.Draw(img)
+    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=col)
+    for k in range(3):  # brillos de onda
+        xx = x0 + (k * 6 + (r * 3) % 6) % (T - 3)
+        d.line([(xx, y0 + 5 + k * 4), (xx + 2, y0 + 5 + k * 4)], fill=WATER[0] if band else (92, 160, 232))
+    # Espuma en la costa.
+    near_land = any(0 <= rr < ROWS and 0 <= cc < COLS and grid[rr][cc] in WALKABLE | {"t", "b"}
+                    for rr in (r - 1, r, r + 1) for cc in (c - 1, c, c + 1))
+    if near_land:
+        d.rectangle([x0, y0, x0 + T - 1, y0 + 2], fill=SHORE)
+        if hash01(c, r, 21) > .5:
+            d.point([(x0 + 5, y0 + 6), (x0 + 10, y0 + 10)], fill=FOAM)
+
+
+def draw_grass(img, c, r):
+    x0, y0 = c * T, r * T
+    base = GRASS[int(hash01(c, r, 1) * 3)]
+    d = ImageDraw.Draw(img)
+    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=base)
+    for k in range(7):  # manchas de ruido en píxeles
+        px_, py_ = x0 + int(hash01(c, r, 30 + k) * (T - 1)), y0 + int(hash01(c, r, 40 + k) * (T - 1))
+        d.point((px_, py_), fill=GRASS_DARK if k % 2 else GRASS_LIGHT)
+    if hash01(c, r, 5) > .55:  # tuft en V
+        tx, ty = x0 + 3 + int(hash01(c, r, 6) * 9), y0 + 4 + int(hash01(c, r, 7) * 8)
+        d.point([(tx, ty), (tx + 2, ty), (tx + 1, ty - 1)], fill=GRASS_DARK)
+    if hash01(c, r, 8) > .93:
+        d.point((x0 + 8, y0 + 8), fill=(255, 214, 92) if hash01(c, r, 9) > .5 else (255, 120, 170))
+
+
+def draw_sand(img, c, r, grid):
+    x0, y0 = c * T, r * T
+    d = ImageDraw.Draw(img)
+    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=SAND[int(hash01(c, r, 11) * 2)])
+    for k in range(4):
+        d.point((x0 + int(hash01(c, r, 12 + k) * 15), y0 + int(hash01(c, r, 20 + k) * 15)), fill=SAND_EDGE)
+    # Borde de camino donde el vecino no es camino.
+    for dc, dr, edge in [(-1, 0, [(x0, y0), (x0, y0 + T - 1)]), (1, 0, [(x0 + T - 1, y0), (x0 + T - 1, y0 + T - 1)]),
+                         (0, -1, [(x0, y0), (x0 + T - 1, y0)]), (0, 1, [(x0, y0 + T - 1), (x0 + T - 1, y0 + T - 1)])]:
+        rr, cc = r + dr, c + dc
+        if 0 <= rr < ROWS and 0 <= cc < COLS and grid[rr][cc] not in ("s", "d", "p"):
+            d.line(edge, fill=SAND_EDGE)
+
+
+def draw_plaza(img, c, r):
+    x0, y0 = c * T, r * T
+    d = ImageDraw.Draw(img)
+    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=STONE[int(hash01(c, r, 13) * 3)])
+    d.line([(x0, y0 + 7), (x0 + T - 1, y0 + 7)], fill=GROUT)
+    d.line([(x0 + 7, y0), (x0 + 7, y0 + 7)], fill=GROUT)
+    d.line([(x0 + 15, y0 + 8), (x0 + 15, y0 + 15)], fill=GROUT)
+    d.line([(x0 + 8, y0 + 15), (x0 + 8, y0 + 15)], fill=GROUT)
+
+
+def draw_pier(img, c, r):
+    x0, y0 = c * T, r * T
+    d = ImageDraw.Draw(img)
+    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=WOOD[(r // 1) % 2])
+    d.line([(x0, y0 + 5), (x0 + T - 1, y0 + 5)], fill=WOOD_GAP)
+    d.line([(x0, y0 + 11), (x0 + T - 1, y0 + 11)], fill=WOOD_GAP)
+    d.line([(x0 + 7, y0), (x0 + 7, y0 + 4)], fill=WOOD_GAP)
 
 
 def place(base, layer):
-    """Dibuja una capa con contorno oscuro de 1 px, al estilo de los juegos de DS."""
-    from PIL import ImageChops, ImageFilter
+    """Contorno oscuro de 1 px alrededor de una capa, luego la capa encima."""
     alpha = layer.getchannel("A")
     ring = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(3)), alpha)
     base.paste(OUTLINE, (0, 0), ring)
@@ -139,203 +241,163 @@ def new_layer():
     return Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
 
-def shade_block(d, rect, light, mid, dark):
-    """Bloque con sombreado en tres tonos (luz arriba-izquierda)."""
+def draw_tree(layer, tx, ty):
+    """Árbol de 32 px: tronco en el tile, copa de tres tonos con textura."""
+    d = ImageDraw.Draw(layer)
+    d.rectangle([tx + 6, ty + 8, tx + 9, ty + 15], fill=(120, 80, 46))
+    cx, cy, rad = tx + 8, ty - 6, 13
+    for yy in range(cy - rad, cy + rad + 1):
+        for xx in range(cx - rad, cx + rad + 1):
+            if (xx - cx) ** 2 + ((yy - cy) * 1.1) ** 2 > rad * rad:
+                continue
+            shade = 2 if (xx - cx) + (yy - cy) > 6 else 1 if (xx - cx) + (yy - cy) > -2 else 0
+            if (xx - cx) + (yy - cy) < -9:
+                shade = 0
+            col = [(44, 120, 58), (62, 146, 70), (92, 182, 92)][shade]
+            if hash01(xx, yy, 60) > .9:
+                col = [(36, 100, 50), (120, 206, 110), (30, 90, 44)][int(hash01(xx, yy, 61) * 3)]
+            d.point((xx, yy), fill=col)
+
+
+def draw_house(layer, name, rect):
     x0, y0, x1, y1 = rect
-    d.rectangle([x0, y0, x1, y1], fill=mid)
-    d.rectangle([x0, y0, x1, y0 + 3], fill=light)
-    d.rectangle([x0, y0, x0 + 3, y1], fill=light)
-    d.rectangle([x1 - 3, y0, x1, y1], fill=dark)
-    d.rectangle([x0, y1 - 3, x1, y1], fill=dark)
+    d = ImageDraw.Draw(layer)
+    style = {
+        "archivo": dict(wall=(240, 232, 214), wall2=(214, 204, 184), roof=(70, 118, 196), roof2=(48, 84, 150), trim=(44, 76, 140)),
+        "taller": dict(wall=(236, 214, 170), wall2=(210, 186, 144), roof=(214, 110, 48), roof2=(164, 78, 32), trim=(150, 74, 30)),
+        "estacion": dict(wall=(104, 110, 148), wall2=(84, 90, 126), roof=(136, 92, 186), roof2=(100, 64, 146), trim=(74, 52, 110)),
+    }[name]
+    roof_h = 40
+    # Muro con tablas o planchas (dos tonos).
+    for yy in range(y0 + roof_h, y1):
+        col = style["wall"] if ((yy - y0) // 8) % 2 == 0 else style["wall2"]
+        d.line([(x0, yy), (x1 - 1, yy)], fill=col)
+    # Techo de tejas en filas alternadas.
+    for yy in range(y0, y0 + roof_h):
+        row = (yy - y0) // 6
+        col = style["roof"] if row % 2 == 0 else style["roof2"]
+        off = 0 if row % 2 == 0 else 5
+        d.line([(x0 - 6, yy), (x1 + 5, yy)], fill=col)
+        for xx in range(x0 - 6 + off, x1 + 6, 10):
+            d.point((xx, yy), fill=style["trim"])
+    d.rectangle([x0 - 6, y0 + roof_h - 3, x1 + 5, y0 + roof_h], fill=style["trim"])
+    d.rectangle([x0 - 6, y0, x1 + 5, y0 + 1], fill=(255, 255, 255))
+    # Ventanas con marco y reflejo.
+    for wx in range(x0 + 16, x1 - 28, 40):
+        wy = y0 + roof_h + 14
+        d.rectangle([wx - 2, wy - 2, wx + 17, wy + 19], fill=style["trim"])
+        d.rectangle([wx, wy, wx + 15, wy + 17], fill=(120, 226, 240))
+        d.line([(wx + 7, wy), (wx + 7, wy + 17)], fill=style["trim"])
+        d.line([(wx + 2, wy + 2), (wx + 5, wy + 2)], fill=(236, 255, 255))
+    # Puerta con alero.
+    dx = (x0 + x1) // 2
+    d.rectangle([dx - 13, y1 - 36, dx + 13, y1], fill=(92, 58, 36))
+    d.rectangle([dx - 13, y1 - 36, dx + 13, y1 - 33], fill=(150, 100, 60))
+    d.rectangle([dx - 18, y1 - 40, dx + 18, y1 - 35], fill=style["roof"])
+    d.line([(dx - 18, y1 - 40), (dx + 18, y1 - 40)], fill=(255, 255, 255))
+    d.rectangle([x0 - 6, y1 - 4, x1 + 5, y1], fill=(120, 108, 92))
 
 
-def build_art(mask):
-    from PIL import ImageFilter  # noqa: F401  (usado por place)
-    base = Image.new("RGB", (W, H), (38, 104, 186))
-    px = base.load()
-    for y in range(H):  # mar en bandas con crestas blancas, estilo DS
-        band = (y // 6) % 3
-        for x in range(W):
-            d = island_d(x, y)
-            if d < .96:
-                continue
-            if d < 1.0:
-                px[x, y] = (255, 255, 255)
-            elif d < 1.03:
-                px[x, y] = (168, 226, 255)
-            else:
-                shade = (38, 104, 186) if band == 0 else (46, 122, 206) if band == 1 else (30, 88, 170)
-                if (x + y // 6 * 5) % 23 == 0 and band == 1:
-                    shade = (150, 214, 250)
-                px[x, y] = shade
+def draw_station_extras(layer):
+    d = ImageDraw.Draw(layer)
+    x0, y0, x1, y1 = BUILDINGS["estacion"]
+    d.rectangle([x0 + 20, y0 + 4, x1 - 20, y0 + 22], fill=(255, 236, 170))
+    d.line([(x0 + 20, y0 + 4), (x1 - 20, y0 + 4)], fill=(200, 150, 60))
+    # Andén.
+    d.rectangle([852, 212, 1004, 252], fill=(140, 143, 156))
+    d.line([(852, 212), (1004, 212)], fill=(255, 211, 77))
+    for xx in range(860, 1004, 24):
+        d.line([(xx, 226), (xx, 252)], fill=(112, 114, 126))
 
-    tiles = {}
-    for name in ["grass-1", "grass-2", "grass-3", "grass-4", "stone-light-1", "stone-light-2", "stone-light-3",
-                 "sand-1", "sand-2", "sand-3", "sand-4"]:
-        im = Image.open(os.path.join(ROOT, "assets", "terrain-tiles", name + ".png")).convert("RGB")
-        tiles[name] = im.resize((32, 32), Image.NEAREST)
-    # Pasto saturado y limpio (paleta DS): verde vivo con tufts oscuros.
-    grass_base = [(96, 190, 84), (84, 176, 76), (110, 202, 96)]
-    grass = []
-    for k in ["grass-1", "grass-2", "grass-3", "grass-4"]:
-        t = Image.blend(tiles[k], Image.new("RGB", (32, 32), (92, 178, 80)), .55)
-        grass.append(t)
-    stone = [tiles[k] for k in ["stone-light-1", "stone-light-2", "stone-light-3"]]
-    sand = [tiles[k] for k in ["sand-1", "sand-2", "sand-3", "sand-4"]]
 
-    for ty in range(0, H, 32):
-        for tx in range(0, W, 32):
-            cx, cy = tx + 16, ty + 16
-            if island_d(cx, cy) >= .96 and not in_rect(cx, cy, PIER):
-                continue
-            h = int(hash01(tx, ty, 4) * 4)
-            if in_circle(cx, cy, PLAZA):
-                tile = stone[h % 3]
-            elif on_path(cx, cy, half=20):
-                tile = sand[h]
-            else:
-                # Pasto pixel a pixel con tufts de ruido: sin el mosaico de bloques.
-                for yy in range(ty, ty + 32):
-                    for xx in range(tx, tx + 32):
-                        r = hash01(xx, yy, 11)
-                        if r > .93:
-                            base.putpixel((xx, yy), (52, 132, 60))
-                        elif r < .07:
-                            base.putpixel((xx, yy), (150, 226, 110))
-                        else:
-                            base.putpixel((xx, yy), grass_base[h % 3] if hash01(xx // 4, yy // 4, 12) > .5 else (86, 180, 78))
-                continue
-            base.paste(tile, (tx, ty))
+def draw_fountain(img):
+    fx, fy, fr = FOUNTAIN
+    d = ImageDraw.Draw(img)
+    d.ellipse([fx - fr - 8, fy - fr - 8, fx + fr + 8, fy + fr + 8], fill=OUTLINE)
+    d.ellipse([fx - fr - 5, fy - fr - 5, fx + fr + 5, fy + fr + 5], fill=(210, 218, 228))
+    d.ellipse([fx - fr, fy - fr, fx + fr, fy + fr], fill=(60, 168, 226))
+    d.ellipse([fx - fr + 7, fy - fr + 7, fx + fr - 9, fy + fr - 11], fill=(120, 210, 242))
+    d.rectangle([fx - 2, fy - 8, fx + 2, fy + 2], fill=(236, 252, 255))
+    d.ellipse([fx - 7, fy - 10, fx + 7, fy - 6], fill=(236, 252, 255))
 
-    draw = ImageDraw.Draw(base)
-    # Tufts de pasto oscuro y flores, en pixeles nítidos.
-    for ty in range(0, H, 8):
-        for tx in range(0, W, 8):
-            if island_d(tx, ty) >= .94 or on_path(tx, ty, 22) or in_circle(tx, ty, (PLAZA[0], PLAZA[1], PLAZA[2] + 8)):
-                continue
-            h = hash01(tx, ty, 7)
-            if h > .86:
-                draw.line([(tx, ty + 2), (tx, ty)], fill=(52, 128, 58))
-                draw.point((tx + 1, ty + 1), fill=(60, 140, 66))
-            elif h < .03:
-                c = (255, 110, 170) if hash01(tx, ty, 8) > .5 else (255, 214, 92)
-                draw.rectangle([tx, ty, tx + 1, ty + 1], fill=c)
 
-    # Caminos: borde marrón oscuro y relleno de arena, con franjas (DS).
-    for line in PATHS:
-        draw.line(line, fill=(150, 112, 70), width=40, joint="curve")
-    for line in PATHS:
-        draw.line(line, fill=(233, 205, 148), width=32, joint="curve")
-    for line in PATHS:
-        draw.line(line, fill=(214, 184, 126), width=4)  # huella central sutil
+def build_art(grid):
+    img = Image.new("RGB", (W, H), WATER[0])
+    for r in range(ROWS):
+        for c in range(COLS):
+            k = grid[r][c]
+            if k == "w":
+                draw_water(img, c, r, grid)
+            elif k in ("l", "t"):
+                draw_grass(img, c, r)
+            elif k == "s":
+                draw_sand(img, c, r, grid)
+            elif k == "p":
+                draw_plaza(img, c, r)
+            elif k == "d":
+                draw_pier(img, c, r)
+            elif k == "f":
+                draw_plaza(img, c, r)
+            elif k == "b":
+                draw_grass(img, c, r)
+    # Farolas y bancos de la plaza.
+    d = ImageDraw.Draw(img)
+    for lx, ly in [(PLAZA[0] - 96, PLAZA[1] - 48), (PLAZA[0] + 96, PLAZA[1] - 48),
+                   (PLAZA[0] - 96, PLAZA[1] + 48), (PLAZA[0] + 96, PLAZA[1] + 48)]:
+        d.rectangle([lx - 1, ly - 8, lx + 1, ly + 5], fill=OUTLINE)
+        d.rectangle([lx - 3, ly - 12, lx + 3, ly - 7], fill=(255, 232, 130), outline=OUTLINE)
+    for bx, by in [(PLAZA[0] - 64, PLAZA[1] + 72), (PLAZA[0] + 64, PLAZA[1] + 72)]:
+        d.rectangle([bx - 12, by, bx + 12, by + 5], fill=(170, 112, 60), outline=OUTLINE)
+    draw_fountain(img)
 
-    # Plaza: juntas de baldosas.
-    for yy in range(PLAZA[1] - PLAZA[2], PLAZA[1] + PLAZA[2], 18):
-        for xx in range(PLAZA[0] - PLAZA[2], PLAZA[0] + PLAZA[2], 18):
-            if in_circle(xx, yy, PLAZA):
-                draw.line([(xx, yy), (xx + 17, yy)], fill=(160, 170, 182))
-                draw.line([(xx, yy), (xx, yy + 17)], fill=(160, 170, 182))
-
-    # Muelle de tablones con postes.
-    x0, y0, x1, y1 = PIER
-    draw.rectangle([x0, y0, x1, y1], fill=(170, 116, 66))
-    for yy in range(y0, y1, 7):
-        draw.line([(x0, yy), (x1, yy)], fill=(120, 80, 44))
-    for xx in (x0 + 2, x1 - 3):
-        draw.rectangle([xx, y1 - 2, xx + 2, y1 + 10], fill=(80, 54, 36))
-
-    # Sombras proyectadas (sobre el suelo, antes de los objetos).
+    # Sombras proyectadas.
     shadow = new_layer()
     sd = ImageDraw.Draw(shadow)
-    for r in BUILDINGS.values():
-        sd.rectangle([r[0] + 8, r[1] + 10, r[2] + 10, r[3] + 10], fill=(20, 60, 30, 110))
-    base.paste(Image.alpha_composite(base.convert("RGBA"), shadow).convert("RGB"))
-    draw = ImageDraw.Draw(base)
+    for r_ in BUILDINGS.values():
+        sd.rectangle([r_[0] + 8, r_[1] + 10, r_[2] + 10, r_[3] + 10], fill=(20, 60, 30, 120))
+    img = Image.alpha_composite(img.convert("RGBA"), shadow).convert("RGB")
 
-    # Objetos en orden de profundidad (y inferior primero), con contorno.
-    objects = []
-    for name, r in BUILDINGS.items():
-        objects.append((r[3], "house", name, r))
-    for tx, ty in TREES:
-        objects.append((ty + 12, "tree", None, (tx, ty)))
-    objects.sort(key=lambda o: o[0])
-
-    for _, kind, name, data in objects:
+    # Objetos en orden de profundidad.
+    objs = [(r_[3], "house", n, r_) for n, r_ in BUILDINGS.items()]
+    for r in range(ROWS):
+        for c in range(COLS):
+            if grid[r][c] == "t":
+                x, y = tile_center(c, r)
+                objs.append((y + 8, "tree", None, (c * T, r * T)))
+    objs.sort(key=lambda o: o[0])
+    for _, kind, name, data in objs:
         layer = new_layer()
-        ld = ImageDraw.Draw(layer)
         if kind == "tree":
-            tx, ty = data
-            ld.rectangle([tx + 7, ty + 6, tx + 12, ty + 16], fill=(120, 80, 46))
-            ld.ellipse([tx - 12, ty - 22, tx + 24, ty + 14], fill=(44, 120, 58))
-            ld.ellipse([tx - 10, ty - 24, tx + 18, ty + 4], fill=(70, 156, 74))
-            ld.ellipse([tx - 4, ty - 22, tx + 8, ty - 12], fill=(140, 220, 120))
-            ld.ellipse([tx + 6, ty + 4, tx + 22, ty + 14], fill=(30, 92, 46))
+            draw_tree(layer, *data)
         else:
-            x0, y0, x1, y1 = data
-            walls = {"archivo": ((240, 232, 214), (250, 250, 240), (206, 196, 176)),
-                     "taller": ((236, 214, 170), (255, 236, 196), (196, 166, 124)),
-                     "estacion": ((104, 110, 148), (140, 146, 186), (74, 78, 112))}[name]
-            roof = {"archivo": ((70, 118, 196), (96, 146, 220), (44, 76, 140)),
-                    "taller": ((214, 110, 48), (242, 146, 74), (160, 74, 30)),
-                    "estacion": ((136, 92, 186), (168, 124, 214), (96, 62, 140))}[name]
-            shade_block(ld, (x0, y0 + 26, x1, y1), *walls)
-            shade_block(ld, (x0 - 6, y0, x1 + 6, y0 + 30), *roof)
-            for rx in range(x0 - 4, x1 + 4, 9):  # tejas
-                ld.line([(rx, y0 + 4), (rx, y0 + 28)], fill=roof[2])
-            for wx in range(x0 + 14, x1 - 22, 36):  # ventanas con marco
-                ld.rectangle([wx - 2, y0 + 40, wx + 16, y0 + 62], fill=(40, 56, 80))
-                ld.rectangle([wx, y0 + 42, wx + 14, y0 + 60], fill=(120, 226, 240))
-                ld.rectangle([wx + 6, y0 + 42, wx + 8, y0 + 60], fill=(40, 56, 80))
-                ld.line([(wx + 1, y0 + 44), (wx + 4, y0 + 44)], fill=(230, 255, 255))
-            dx = (x0 + x1) // 2
-            ld.rectangle([dx - 11, y1 - 30, dx + 11, y1], fill=(92, 58, 36))
-            ld.rectangle([dx - 11, y1 - 30, dx + 11, y1 - 27], fill=(150, 100, 60))
-            ld.rectangle([dx - 15, y1 - 34, dx + 15, y1 - 30], fill=roof[1])  # alero de la puerta
-            ld.rectangle([x0, y1 - 6, x1, y1], fill=(120, 108, 92))
+            draw_house(layer, name, data)
             if name == "estacion":
-                ld.rectangle([x0 + 18, y0 + 6, x1 - 18, y0 + 20], fill=(255, 236, 170))
-                ld.rectangle([x0 + 18, y0 + 6, x1 - 18, y0 + 8], fill=(200, 150, 60))
-        place(base, layer)
-    draw = ImageDraw.Draw(base)
-
-    # Fuente de la plaza con borde de piedra y chorro.
-    fx, fy, fr = FOUNTAIN
-    draw.ellipse([fx - fr - 9, fy - fr - 9, fx + fr + 9, fy + fr + 9], fill=OUTLINE)
-    draw.ellipse([fx - fr - 6, fy - fr - 6, fx + fr + 6, fy + fr + 6], fill=(210, 218, 228))
-    draw.ellipse([fx - fr, fy - fr, fx + fr, fy + fr], fill=(60, 168, 226))
-    draw.ellipse([fx - fr + 6, fy - fr + 6, fx + fr - 10, fy + fr - 12], fill=(110, 204, 240))
-    draw.ellipse([fx - 10, fy - 12, fx - 4, fy - 6], fill=(230, 250, 255))
-    draw.rectangle([fx - 2, fy - 6, fx + 2, fy + 2], fill=(230, 250, 255))
-    # Farolas con halo.
-    for lx, ly in [(PLAZA[0] - 96, PLAZA[1] - 40), (PLAZA[0] + 96, PLAZA[1] - 40),
-                   (PLAZA[0] - 96, PLAZA[1] + 40), (PLAZA[0] + 96, PLAZA[1] + 40)]:
-        draw.rectangle([lx - 1, ly - 10, lx + 1, ly + 4], fill=OUTLINE)
-        draw.rectangle([lx - 3, ly - 14, lx + 3, ly - 9], fill=(255, 232, 130), outline=OUTLINE)
-    # Bancos y cajas junto al Taller y al Archivo.
-    for bx, by in [(PLAZA[0] - 60, PLAZA[1] + 70), (PLAZA[0] + 60, PLAZA[1] + 70)]:
-        draw.rectangle([bx - 12, by, bx + 12, by + 5], fill=(170, 112, 60), outline=OUTLINE)
-    for cx_, cy_ in [(BUILDINGS["taller"][0] - 14, BUILDINGS["taller"][3] + 14), (BUILDINGS["archivo"][2] + 10, BUILDINGS["archivo"][3] + 8)]:
-        draw.rectangle([cx_, cy_, cx_ + 12, cy_ + 12], fill=(190, 136, 70), outline=OUTLINE)
-        draw.line([(cx_, cy_ + 4), (cx_ + 12, cy_ + 4)], fill=(140, 96, 46))
-    # Letrero del centro (texto se dibuja en el juego).
+                draw_station_extras(layer)
+        place(img, layer)
+    d = ImageDraw.Draw(img)
+    # Cajas junto al Taller y al Archivo.
+    for cx_, cy_ in [(BUILDINGS["taller"][0] - 20, BUILDINGS["taller"][3] + 14),
+                     (BUILDINGS["archivo"][2] + 10, BUILDINGS["archivo"][3] + 8)]:
+        d.rectangle([cx_, cy_, cx_ + 13, cy_ + 13], fill=(190, 136, 70), outline=OUTLINE)
+        d.line([(cx_, cy_ + 5), (cx_ + 13, cy_ + 5)], fill=(140, 96, 46))
     nx, ny = NAMEPLATE
-    draw.rectangle([nx - 56, ny - 18, nx + 56, ny - 4], fill=(31, 27, 40), outline=(196, 173, 255))
-
-    return base
+    d.rectangle([nx - 56, ny - 18, nx + 56, ny - 4], fill=(31, 27, 40), outline=(196, 173, 255))
+    return img
 
 
 def main():
-    mask = build_walkmask()
-    art = build_art(mask)
+    grid = build_tiles()
+    mask = build_walkmask(grid)
+    art = build_art(grid)
     mask_rgba = np.zeros((H, W, 4), dtype=np.uint8)
-    mask_rgba[..., 0] = mask
-    mask_rgba[..., 1] = mask
-    mask_rgba[..., 2] = mask
+    for ch in range(3):
+        mask_rgba[..., ch] = mask
     mask_rgba[..., 3] = 255
     world = os.path.join(ROOT, "assets", "world-maps")
     art.save(os.path.join(world, "nexo-central.png"), optimize=True)
     Image.fromarray(mask_rgba, "RGBA").save(os.path.join(world, "nexo-central-walkmask.png"), optimize=True)
-    print("ok", art.size, "walkable %.1f%%" % (100 * (mask > 0).mean()), "trees", len(TREES))
+    trees = sum(row.count("t") for row in grid)
+    print("ok", art.size, "walkable %.1f%%" % (100 * (mask > 0).mean()), "trees", trees)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.95",
+  "version": "0.1.0-beta.96",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.96-nexo-tiles",
+      "date": "2026-11-26",
+      "type": "mundo",
+      "title": "Centro de Tamers redibujado",
+      "body": "El Centro de Tamers se redibujó tile por tile: pasto, caminos de arena, plaza de piedra con juntas, muelle, árboles y los edificios con tejas y ventanas. Los portales, los NPC y el tren siguen en su lugar. Recargá la pestaña para verlo."
+    },
     {
       "id": "0.1.0-beta.95-centro-de-tamers",
       "date": "2026-11-26",

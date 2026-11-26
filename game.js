@@ -13,8 +13,8 @@ const HUB_SCALE = 1.5;
 const HUB_LOCAL = { width: 1152, height: 576 };
 const HUB_TOWN = { x: 80, y: 560, width: HUB_LOCAL.width * HUB_SCALE, height: HUB_LOCAL.height * HUB_SCALE };
 const HUB_INTERIOR_MAP = { x: 680, y: 608, width: 768 * HUB_SCALE, height: 384 * HUB_SCALE };
-const HUB_SPAWN = { x: HUB_TOWN.x + 576 * HUB_SCALE, y: HUB_TOWN.y + 380 * HUB_SCALE };
-const HUB_TRAIN = { x: HUB_TOWN.x + 930 * HUB_SCALE, y: HUB_TOWN.y + 232 * HUB_SCALE };
+const HUB_SPAWN = { x: HUB_TOWN.x + 576 * HUB_SCALE, y: HUB_TOWN.y + 384 * HUB_SCALE };
+const HUB_TRAIN = { x: HUB_TOWN.x + 928 * HUB_SCALE, y: HUB_TOWN.y + 232 * HUB_SCALE };
 const HUB_NAMEPLATE = { x: HUB_TOWN.x + 576 * HUB_SCALE, y: HUB_TOWN.y + 160 * HUB_SCALE };
 const HUB_PALETTE = { name: "Nexo Central", kind: "hub", base: "#10333a", light: "#245a61", dark: "#0c242d", path: "#4a6e6a", stone: "#71918a", accent: "#74e4db", sky: "#71c9fa" };
 function loadHubMapImage(filename) {
@@ -59,8 +59,8 @@ HUB_WALK_MASK_IMAGE.onload = () => {
 const HUB_INTERIOR_IMAGES = [loadHubMapImage("interior-casa.png"), loadHubMapImage("interior-taller.png")];
 const HUB_TEMPORAL_RIFT_IMAGE = loadHubMapImage("temporal-rift.png");
 const HUB_HOUSES = [
-  { id: "residence", name: "ARCHIVO DE TAMERS", role: "SERVICIOS", x: HUB_TOWN.x + 280 * HUB_SCALE, y: HUB_TOWN.y + 345 * HUB_SCALE, interior: 0 },
-  { id: "armory", name: "TALLER DE EQUIPO", role: "SERVICIOS", x: HUB_TOWN.x + 840 * HUB_SCALE, y: HUB_TOWN.y + 420 * HUB_SCALE, interior: 1 },
+  { id: "residence", name: "ARCHIVO DE TAMERS", role: "SERVICIOS", x: HUB_TOWN.x + 288 * HUB_SCALE, y: HUB_TOWN.y + 352 * HUB_SCALE, interior: 0 },
+  { id: "armory", name: "TALLER DE EQUIPO", role: "SERVICIOS", x: HUB_TOWN.x + 848 * HUB_SCALE, y: HUB_TOWN.y + 416 * HUB_SCALE, interior: 1 },
 ];
 const canvas = $("worldCanvas");
 const ctx = canvas.getContext("2d");
@@ -1408,7 +1408,7 @@ function drawHubTrain(now, cameraX, cameraY) {
   ctx.fillText("E · ANDÉN DE RUTAS", x, y + 37);
 }
 
-const MASARU_ROUTE = [{ x: 520, y: 240 }, { x: 506, y: 252 }, { x: 492, y: 264 }, { x: 478, y: 276 }];
+const MASARU_ROUTE = [{ x: 512, y: 240 }, { x: 496, y: 256 }, { x: 480, y: 272 }, { x: 464, y: 272 }];
 
 function masaruRoutePoseAt(now, chapter) {
   const legDuration = 2300, pauseDuration = 850, segmentDuration = legDuration + pauseDuration;
@@ -1463,10 +1463,10 @@ function drawHubBuildings(cameraX, cameraY, now) {
     return;
   }
   const town = [
-    { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 300, y: 372 },
-    { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 255, y: 378 },
-    { name: "IRIS · ANALISTA", lookId: "npc-fila-a-03", x: 576, y: 205 },
-    { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 900, y: 430 },
+    { name: "MIRA · GUÍA", lookId: "npc-fila-a-01", x: 304, y: 368 },
+    { name: "NARA · VECINA", lookId: "npc-fila-a-08", x: 256, y: 384 },
+    { name: "IRIS · ANALISTA", lookId: "npc-fila-a-03", x: 576, y: 208 },
+    { name: "TARO · HERRERO", lookId: "npc-fila-b-04", x: 896, y: 432 },
   ];
   const masaru = masaruWorldPose(now);
   const irisLink = Math.hypot(masaru.x - town[2].x, masaru.y - town[2].y) < 55 && masaru.scanning;
@@ -3312,11 +3312,11 @@ function interact() {
       .filter((entry) => entry.distance < 50).sort((a, b) => a.distance - b.distance)[0]?.item;
     if (house) { enterHubInterior(house.interior); return; }
     const npc = [
-      { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 300 * HUB_SCALE, y: HUB_TOWN.y + 372 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
-      { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 255 * HUB_SCALE, y: HUB_TOWN.y + 378 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
-      { name: "Iris", lookId: "npc-fila-a-03", x: HUB_TOWN.x + 576 * HUB_SCALE, y: HUB_TOWN.y + 205 * HUB_SCALE, text: "Estoy siguiendo una transmisión anómala bajo los muelles." },
-      { name: "Daimon Masaru", lookId: "npc-fila-b-12", x: HUB_TOWN.x + (state.masaruActorPosition?.x ?? 520) * HUB_SCALE, y: HUB_TOWN.y + (state.masaruActorPosition?.y ?? 240) * HUB_SCALE },
-      { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 900 * HUB_SCALE, y: HUB_TOWN.y + 430 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
+      { name: "Mira", lookId: "npc-fila-a-01", x: HUB_TOWN.x + 304 * HUB_SCALE, y: HUB_TOWN.y + 368 * HUB_SCALE, text: "Este muelle mantiene unido el centro de operaciones con las rutas de exploración." },
+      { name: "Nara", lookId: "npc-fila-a-08", x: HUB_TOWN.x + 256 * HUB_SCALE, y: HUB_TOWN.y + 384 * HUB_SCALE, text: "El archivo guarda los registros de los Tamers y sus compañeros." },
+      { name: "Iris", lookId: "npc-fila-a-03", x: HUB_TOWN.x + 576 * HUB_SCALE, y: HUB_TOWN.y + 208 * HUB_SCALE, text: "Estoy siguiendo una transmisión anómala bajo los muelles." },
+      { name: "Daimon Masaru", lookId: "npc-fila-b-12", x: HUB_TOWN.x + (state.masaruActorPosition?.x ?? 512) * HUB_SCALE, y: HUB_TOWN.y + (state.masaruActorPosition?.y ?? 240) * HUB_SCALE },
+      { name: "Taro", lookId: "npc-fila-b-04", x: HUB_TOWN.x + 896 * HUB_SCALE, y: HUB_TOWN.y + 432 * HUB_SCALE, text: "El taller calibra equipo con fragmentos de datos que traen los Tamers." },
     ].map((item) => ({ ...item, distance: distanceTo(item.x, item.y) }))
       .filter((item) => item.distance < 95).sort((a, b) => a.distance - b.distance)[0];
     if (npc) {
