@@ -3148,7 +3148,8 @@ function renderTrainRoutes() {
   }
 }
 
-const chatState = { channel: null, after: 0, busy: false, collapsed: false };
+// On phones the zone chat starts collapsed so it does not cover the map.
+const chatState = { channel: null, after: 0, busy: false, collapsed: window.matchMedia?.("(max-width: 720px)").matches === true };
 function renderChatMessages(messages, replace = false) {
   const container = $("chatMessages");
   if (replace) { container.replaceChildren(); chatState.after = 0; }
@@ -3194,6 +3195,8 @@ $("trainClose")?.addEventListener("click", closeTrainRoutes);
 $("trainModal")?.addEventListener("click", (event) => { if (event.target === $("trainModal")) closeTrainRoutes(); });
 $("shopClose")?.addEventListener("click", () => { $("shopModal").classList.remove("open"); $("shopModal").setAttribute("aria-hidden", "true"); });
 $("chatCollapse")?.addEventListener("click", () => { chatState.collapsed = !chatState.collapsed; $("worldChat").classList.toggle("collapsed", chatState.collapsed); $("chatCollapse").textContent = chatState.collapsed ? "+" : "−"; });
+$("worldChat")?.classList.toggle("collapsed", chatState.collapsed);
+if ($("chatCollapse") && chatState.collapsed) $("chatCollapse").textContent = "+";
 $("chatForm")?.addEventListener("submit", async (event) => {
   event.preventDefault(); const input = $("chatInput"), message = input.value.trim();
   if (!message || !window.dsoAccount?.identity || !window.dsoAccount?.sendChat) return;

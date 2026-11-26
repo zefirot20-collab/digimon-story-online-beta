@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.86",
+  "version": "0.1.0-beta.87",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.87-layout-chat-topbar",
+      "date": "2026-11-25",
+      "type": "interfaz",
+      "title": "Mapa más despejado y barra superior ordenada",
+      "body": "En celular, el chat de zona empieza plegado para no tapar el mapa; lo abrís con el botón +. En escritorio, los botones de la barra superior ya no se parten en varias líneas. Recargá la pestaña para ver los cambios."
+    },
     {
       "id": "0.1.0-beta.86-evolution-exp-caps",
       "date": "2026-11-25",
