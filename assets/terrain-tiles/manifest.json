@@ -1,0 +1,69 @@
+{
+  "cellSize": 64,
+  "tiles": {
+    "grass": [
+      {
+        "file": "grass-1.png",
+        "source": "map-objects-001.png#65"
+      },
+      {
+        "file": "grass-2.png",
+        "source": "map-objects-011.png#216"
+      },
+      {
+        "file": "grass-3.png",
+        "source": "map-objects-012.png#131"
+      },
+      {
+        "file": "grass-4.png",
+        "source": "map-objects-025.png#55"
+      }
+    ],
+    "sand": [
+      {
+        "file": "sand-1.png",
+        "source": "map-objects-001.png#91"
+      },
+      {
+        "file": "sand-2.png",
+        "source": "map-objects-003.png#56"
+      },
+      {
+        "file": "sand-3.png",
+        "source": "map-objects-003.png#147"
+      },
+      {
+        "file": "sand-4.png",
+        "source": "map-objects-004.png#102"
+      }
+    ],
+    "stone-dark": [
+      {
+        "file": "stone-dark-1.png",
+        "source": "map-objects-040.png#131"
+      },
+      {
+        "file": "stone-dark-2.png",
+        "source": "map-objects-040.png#141"
+      },
+      {
+        "file": "stone-dark-3.png",
+        "source": "map-objects-040.png#220"
+      }
+    ],
+    "stone-light": [
+      {
+        "file": "stone-light-1.png",
+        "source": "map-objects-001.png#11"
+      },
+      {
+        "file": "stone-light-2.png",
+        "source": "map-objects-001.png#15"
+      },
+      {
+        "file": "stone-light-3.png",
+        "source": "map-objects-001.png#23"
+      }
+    ]
+  }
+}

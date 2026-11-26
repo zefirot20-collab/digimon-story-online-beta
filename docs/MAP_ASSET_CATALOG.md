@@ -37,7 +37,7 @@ Cada grupo `.c/.p/.s` se puede decodificar como gráficos de tiles, paleta y map
 
 ## Cómo se construye el mapa actual
 
-**Decisión (2026-11-26):** las cinco regiones salvajes (Pradera, Ruinas, Bosque Corrupto, Puerto y Ciudad) se mantienen procedurales. No se encarga ni se extrae arte de mapa para ellas. Los archivos `field-*` que no existen están listados en `UNAVAILABLE_SCENE_ART` (`game.js`) para no pedirlos.
+**Decisión (2026-11-26):** las cinco regiones salvajes (Pradera, Ruinas, Bosque Corrupto, Puerto y Ciudad) se mantienen procedurales (la geometría y los caminos siguen generándose por código). Para el suelo se usan tiles de 64 px extraídos de `assets/map-objects/*/atlas` (pasto, arena, piedra) guardados en `assets/terrain-tiles/` con su `manifest.json`; cada región los combina con un tono propio. Los archivos `field-*` que no existen están listados en `UNAVAILABLE_SCENE_ART` (`game.js`) para no pedirlos.
 
 Las cinco regiones salvajes se dibujan en `game.js` con terreno procedural de 80×56 tiles y una lista limitada de árboles, rocas, cristales, ruinas, muelles y balizas dibujados con primitivas. Los 5 fondos extraídos se reservan para la arena de combate. El Nexo Central ahora usa composiciones extraídas de `dat/map`; sus capas visuales todavía no traen las colisiones originales, que se definen para el prototipo.
 

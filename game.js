@@ -149,6 +149,19 @@ const ZONE_ART_FILES = [
   ]),
   "grass-tuft", "flower-patch", "field-rock", "signal-crystal", "data-beacon", "spore-cluster", "dock-planks", "broken-ruin",
 ];
+// Tiles de suelo extraídos de las composiciones de mapa de los juegos (assets/terrain-tiles/, 64 px).
+const TERRAIN_TILES = Object.fromEntries(Object.entries({
+  grass: ["grass-1", "grass-2", "grass-3", "grass-4"],
+  sand: ["sand-1", "sand-2", "sand-3", "sand-4"],
+  "stone-dark": ["stone-dark-1", "stone-dark-2", "stone-dark-3"],
+  "stone-light": ["stone-light-1", "stone-light-2", "stone-light-3"],
+}).map(([surface, names]) => [surface, names.map((name) => {
+  const image = new Image();
+  image.src = `/assets/terrain-tiles/${name}.png?v=${encodeURIComponent(APP_ASSET_VERSION)}`;
+  return image;
+})]));
+const TERRAIN_GROUND_SURFACE = { meadow: "grass", corrupt: "grass", harbor: "sand", ruins: "stone-dark", city: "stone-dark" };
+const TERRAIN_PATH_SURFACE = { meadow: "sand", corrupt: "sand", harbor: "stone-light", ruins: "stone-light", city: "stone-light" };
 const ZONE_ART = Object.fromEntries(ZONE_ART_FILES.map((name) => [name, loadOptionalSceneImage(`zone-art/${name}.png`)]));
 const FIELD_WALK_MASK_PIXELS = Array(FIELD_SCENE_FILES.length).fill(null);
 FIELD_SCENE_FILES.forEach((scene, index) => {
@@ -1620,14 +1633,22 @@ function drawTerrain(cameraX, cameraY, width, height, now) {
       const meadowWater = palette.kind === "meadow" && Math.abs(wy + TILE / 2 - meadowRiverY(wx + TILE / 2)) < 28;
       ctx.fillStyle = (harborWater || meadowWater) ? (meadowWater ? "#287b7a" : "#244b53") : path ? palette.path : variation > .68 ? palette.light : palette.base;
       ctx.fillRect(wx - cameraX, wy - cameraY, TILE, TILE);
-      if (!harborWater && !meadowWater && !path) {
-        const floor = ZONE_ART[`ground-${palette.kind}-${variation > .5 ? 1 : 2}`];
+      if (!harborWater && !meadowWater) {
+        const surface = path ? TERRAIN_PATH_SURFACE[palette.kind] : TERRAIN_GROUND_SURFACE[palette.kind];
+        const tiles = TERRAIN_TILES[surface] || [];
+        const tile = tiles[Math.floor(seeded(x * 31 + y * 17 + state.regionIndex * 5) * tiles.length)];
+        const floor = tile?.complete && tile.naturalWidth ? tile : (path ? null : ZONE_ART[`ground-${palette.kind}-${variation > .5 ? 1 : 2}`]);
         if (floor?.complete && floor.naturalWidth) {
           ctx.save();
           ctx.translate(wx - cameraX + TILE / 2, wy - cameraY + TILE / 2);
           ctx.rotate(Math.floor(variation * 4) * Math.PI / 2);
+          if (variation > .5) ctx.scale(-1, 1);
           ctx.drawImage(floor, -TILE / 2, -TILE / 2, TILE, TILE);
+          // Armoniza el tile con el color de la región para que no se vea como un mosaico de contraste alto.
+          ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = .42; ctx.fillStyle = palette.base;
+          ctx.fillRect(-TILE / 2, -TILE / 2, TILE, TILE);
           ctx.restore();
+          if (!path && palette.kind === "corrupt") { ctx.fillStyle = "rgba(18,28,36,.36)"; ctx.fillRect(wx - cameraX, wy - cameraY, TILE, TILE); }
         }
       }
 

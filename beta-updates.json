@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.93",
+  "version": "0.1.0-beta.94",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.94-terrenos",
+      "date": "2026-11-26",
+      "type": "mundo",
+      "title": "Terrenos con texturas de los juegos",
+      "body": "Las regiones salvajes ya no usan bloques de color uniforme: el pasto, la arena, la piedra del Puerto, las Ruinas y la Ciudad usan tiles de suelo extraídos de los mapas originales, con variación en cada casilla y un tono de región. Recargá la pestaña para verlo."
+    },
     {
       "id": "0.1.0-beta.93-gimnasio",
       "date": "2026-11-26",
