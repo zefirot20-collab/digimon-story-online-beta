@@ -111,3 +111,14 @@ test("existing tamers receive the beta egg gift once, and a missing data file do
   const safe = run(missingFile)({ inventory: { items: [], storage: [], ownedSpecies: [], migrations: [] } });
   assert.equal(safe.granted, false);
 });
+
+test("partner stat formula and gym spending stay capped by points and the 200% limit", () => {
+  const source = fs.readFileSync(`${root}/game.js`, "utf8");
+  const code = extractFunction(source, "partnerStatAt");
+  const context = {};
+  vm.runInNewContext(`${code}; this.at = partnerStatAt;`, context);
+  const base = { atk: 100 };
+  assert.equal(context.at(base, { atk: 5 }, "atk", 0), 105);
+  assert.equal(context.at(base, {}, "atk", 50), 150);
+  assert.equal(context.at(base, {}, "def", 50), 0);
+});

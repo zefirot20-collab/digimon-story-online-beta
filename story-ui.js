@@ -79,13 +79,22 @@
     $("evoStageLadder").innerHTML = stageOrder.map((stage, index) => `<span class="${index === activeStageIndex ? "active" : index < activeStageIndex ? "passed" : ""}" ${index === activeStageIndex ? 'aria-current="step"' : ""}>${stageName(stage)}</span>`).join("");
     $("evoTrainingPoints").textContent = evo.trainingPoints || 0;
     $("evoBond").textContent = `${stageName(evo.stage)} · nivel ${s.partnerLevel} · vínculo ${s.bond}%`;
-    $("evoStatTraining").innerHTML = [["atk", "ATQ"], ["def", "DEF"], ["spi", "ESP"], ["spd", "VEL"]].map(([key, label]) => `<div class="evo-stat-row"><span>${label}</span><b>${evo.stats?.[key] || 0}</b><small>+${evo.training?.[key] || 0}%</small><button type="button" data-train-stat="${key}" ${evo.trainingPoints && (evo.training?.[key] || 0) < 200 ? "" : "disabled"} aria-label="Entrenar ${label} en 1 por ciento">+</button></div>`).join("");
+    const canTrain = Number(evo.trainingPoints) > 0;
+    $("evoStatTraining").innerHTML = [["atk", "ATQ"], ["def", "DEF"], ["spi", "ESP"], ["spd", "VEL"]].map(([key, label]) => {
+      const trainPercent = evo.training?.[key] || 0;
+      const maxed = trainPercent >= 200;
+      const current = evo.stats?.[key] || 0;
+      const next = evo.gymNext?.[key] ?? current;
+      const base = evo.gymBase?.[key] || 0;
+      const preview = maxed ? "MÁXIMO" : `→ ${next}`;
+      return `<div class="evo-stat-row gym-row"><span>${label}</span><b>${current}</b><small>base ${base} · +${trainPercent}%</small><small class="gym-next">${preview}</small><div class="gym-buttons"><button type="button" data-train-stat="${key}" data-train-amount="1" ${canTrain && !maxed ? "" : "disabled"} aria-label="Entrenar ${label} en 1 punto">+1</button><button type="button" data-train-stat="${key}" data-train-amount="5" ${canTrain && !maxed ? "" : "disabled"} aria-label="Entrenar ${label} en 5 puntos">+5</button></div></div>`;
+    }).join("");
     const percent = (req) => req.target ? Math.min(100, Math.round((req.current / req.target) * 100)) : req.met ? 100 : 0;
     const noRouteMessage = evo.current === "Calumon"
       ? "Calumon no tiene una ruta estándar de digievolución en Dawn/Dusk; sus funciones especiales se tratarán como un sistema aparte."
       : `No hay una siguiente etapa estándar registrada para ${evo.current || "esta especie"} en Dawn/Dusk. Las rutas Jogress y otras formas especiales se integrarán en su propio sistema.`;
     $("evolutionSteps").innerHTML = evo.options.length ? evo.options.map((option, index) => `<article class="evo-step"><div class="evo-step-heading"><span>${String(index + 1).padStart(2, "0")}</span><b>${option.name}</b><small>${option.type === "armor" ? "DIGIEGG" : `${stageName(option.fromStage)} → ${stageName(option.toStage)}`}</small></div><div class="evo-route-body">${option.spriteId ? `<div class="evo-target-art" data-evo-sprite="${option.spriteId}"></div>` : ""}<ul>${option.reqs.map((req) => `<li class="${req.met ? "met" : "pending"}"><div class="evo-req-text"><span><i>${req.met ? "✓" : "·"}</i>${req.label}</span><b>${req.target > 1 ? `${req.current} / ${req.target} · ${percent(req)}%` : req.met ? "COMPLETO" : "PENDIENTE"}</b></div><span class="evo-req-meter"><i style="width:${percent(req)}%"></i></span></li>`).join("")}</ul></div><button type="button" class="evolution-action" data-evolve="${option.routeId}" ${option.ready ? "" : "disabled"}>${option.type === "armor" ? `USAR DIGIEGG · ${option.name.toUpperCase()}` : `DIGIEVOLUCIONAR A ${option.name.toUpperCase()}`}</button></article>`).join("") : `<article class="evo-step"><div class="evo-step-heading"><span>◇</span><b>${evo.catalogReady ? "Sin rutas registradas" : "Catálogo de evolución no disponible"}</b></div><p>${evo.catalogReady ? noRouteMessage : "No se cargaron los datos de evolución. Recarga la página para volver a intentarlo."}</p></article>`;
-    $("evoStatTraining").querySelectorAll("[data-train-stat]").forEach((button) => button.addEventListener("click", () => window.dsoAllocateEvolutionStat?.(button.dataset.trainStat)));
+    $("evoStatTraining").querySelectorAll("[data-train-stat]").forEach((button) => button.addEventListener("click", () => window.dsoAllocateEvolutionStat?.(button.dataset.trainStat, Number(button.dataset.trainAmount) || 1)));
     $("evolutionSteps").querySelectorAll("[data-evolve]").forEach((button) => button.addEventListener("click", () => { if (window.dsoEvolvePartner?.(button.dataset.evolve)) render(); }));
     if (window.activateSprite && window.dsoProgressSnapshot) {
       const id = document.getElementById("partnerSelector")?.value;

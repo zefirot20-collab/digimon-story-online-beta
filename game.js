@@ -691,10 +691,10 @@ function setPartner(id) {
   const baseStats = species?.stats || { atk: 42, def: 38, spd: 46 };
   const gear = window.dsoGetEquipmentBonuses?.() || {};
   state.partnerStats = {
-    atk: Math.round(baseStats.atk * (1 + state.evolutionTraining.atk / 100)) + (gear.atk || 0),
-    def: Math.round(baseStats.def * (1 + state.evolutionTraining.def / 100)) + (gear.def || 0),
-    spi: Math.round(baseStats.spi * (1 + state.evolutionTraining.spi / 100)) + (gear.spi || 0),
-    spd: Math.round(baseStats.spd * (1 + state.evolutionTraining.spd / 100)) + (gear.spd || 0),
+    atk: partnerStatAt(baseStats, gear, "atk", state.evolutionTraining.atk),
+    def: partnerStatAt(baseStats, gear, "def", state.evolutionTraining.def),
+    spi: partnerStatAt(baseStats, gear, "spi", state.evolutionTraining.spi),
+    spd: partnerStatAt(baseStats, gear, "spd", state.evolutionTraining.spd),
   };
   state.skillMoveIndex = 0;
   if (species) {
@@ -1078,6 +1078,10 @@ window.dsoMarkEndingSeen = () => { state.endingSeen = true; saveProgress(false);
 
 const EVOLUTION_DATA = window.DSO_EVOLUTION_DATA || { standardRoutes: [], armorRoutes: [], stageById: {} };
 const EVOLUTION_STAT_LABELS = { atk: "ATQ", def: "DEF", spi: "ESP", spd: "VEL" };
+// Fórmula única de stat del compañero: base × entrenamiento % + equipo. La usa el combate y la vista del gimnasio.
+function partnerStatAt(baseStats, gear, key, trainingPercent) {
+  return Math.round((baseStats[key] || 0) * (1 + (Number(trainingPercent) || 0) / 100)) + (gear[key] || 0);
+}
 const EVOLUTION_FAMILY_LABELS = { DRAGON: "Dragón", BEAST: "Bestia", AQUAN: "Acuática", BIRD: "Ave", INSECTPLANT: "Insecto/Planta", MACHINE: "Máquina", DARK: "Oscuridad", HOLY: "Sagrada" };
 const EVOLUTION_CONDITION_LABELS = {
   LEVEL: "Nivel", "ATK STAT": "ATQ", "DEF STAT": "DEF", "SPIRIT STAT": "ESP", "SPEED STAT": "VEL",
@@ -1152,13 +1156,17 @@ window.dsoEvolutionSnapshot = () => {
       || EVOLUTION_DATA.stageById?.[String(species?.sourceId)] || "—", options,
     catalogReady: (EVOLUTION_DATA.standardRoutes?.length || 0) > 0,
     trainingPoints: state.evolutionTrainingPoints, stats: { ...state.partnerStats }, training: { ...state.evolutionTraining },
+    gymBase: { ...(species?.stats || { atk: 42, def: 38, spd: 46 }) }, gymGear: { ...(window.dsoGetEquipmentBonuses?.() || {}) },
+    gymNext: Object.fromEntries(Object.keys(EVOLUTION_STAT_LABELS).map((key) => [key, partnerStatAt(species?.stats || { atk: 42, def: 38, spd: 46 }, window.dsoGetEquipmentBonuses?.() || {}, key, Math.min(200, (state.evolutionTraining[key] || 0) + 1))])),
     familyExp: { ...state.evolutionFamilyExp }, speciesExp: Number(state.evolutionSpeciesExp[species?.id]) || 0,
   };
 };
-window.dsoAllocateEvolutionStat = (stat) => {
-  if (!(stat in EVOLUTION_STAT_LABELS) || state.evolutionTrainingPoints < 1 || state.evolutionTraining[stat] >= 200) return false;
-  state.evolutionTraining[stat] = Math.min(200, state.evolutionTraining[stat] + 1);
-  state.evolutionTrainingPoints -= 1;
+window.dsoAllocateEvolutionStat = (stat, amount = 1) => {
+  if (!(stat in EVOLUTION_STAT_LABELS)) return false;
+  const spend = Math.max(0, Math.min(Math.floor(Number(amount) || 1), state.evolutionTrainingPoints, 200 - state.evolutionTraining[stat]));
+  if (spend < 1) return false;
+  state.evolutionTraining[stat] += spend;
+  state.evolutionTrainingPoints -= spend;
   setPartner(state.partnerId); updateProgressUI(); saveProgress(false);
   window.dispatchEvent(new Event("dso-progress-updated"));
   return true;
