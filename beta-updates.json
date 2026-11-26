@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.91",
+  "version": "0.1.0-beta.92",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.92-golpes-y-jogress",
+      "date": "2026-11-26",
+      "type": "combate",
+      "title": "Golpes críticos con más impacto y Jogress oculto",
+      "body": "Los golpes críticos sacuden la arena un instante (se desactiva si tenés reducir movimiento activado). Jogress queda oculto hasta que tenga recetas validadas, así que el botón y la tecla J no aparecen por ahora. Recargá la pestaña para ver los cambios."
+    },
     {
       "id": "0.1.0-beta.91-objetivo-claro",
       "date": "2026-11-25",

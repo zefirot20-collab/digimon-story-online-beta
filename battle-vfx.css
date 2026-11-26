@@ -38,3 +38,14 @@
 /* beta.88: iconos de la carpeta assets/battle-vfx/icons que antes no se usaban */
 .energy-charge-icon{width:14px;height:14px;margin-right:6px;vertical-align:middle;image-rendering:pixelated}
 .technique-signature-icon{width:12px;height:12px;margin-right:5px;vertical-align:middle;image-rendering:pixelated}
+
+/* beta.92: sacudida corta en golpes críticos (se desactiva con reducir movimiento) */
+.battlefield.arena-shake { animation: arena-shake .32s ease-out; }
+@keyframes arena-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-5px, 2px); }
+  40% { transform: translate(5px, -2px); }
+  60% { transform: translate(-3px, 1px); }
+  80% { transform: translate(2px, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .battlefield.arena-shake { animation: none; } }

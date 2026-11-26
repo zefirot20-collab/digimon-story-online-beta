@@ -3383,6 +3383,15 @@ function combatSprite(side) {
   return side === "ally" ? $("battlePartnerSprite") || document.querySelector(".battle-avatar") : $("enemyVisual");
 }
 
+// Short screen shake on critical hits; skipped when the player asks for reduced motion.
+function shakeBattlefield() {
+  const arena = document.querySelector(".battlefield");
+  if (!arena || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  arena.classList.remove("arena-shake");
+  void arena.offsetWidth;
+  arena.classList.add("arena-shake");
+  setTimeout(() => arena.classList.remove("arena-shake"), 320);
+}
 function popDamage(target, amount) {
   const arena = document.querySelector(".battlefield");
   const targetElement = combatSprite(target);
@@ -3859,6 +3868,7 @@ async function playerAttack(skill, techniqueIndex = state.skillMoveIndex) {
   await Promise.all([effect, new Promise((resolve) => setTimeout(resolve, Math.round(partnerAttackDuration * .52)))]);
   if (!state.inCombat) return;
   window.dsoSfx?.attack(skill ? moveElement : "Físico", critical);
+  if (critical) shakeBattlefield();
   animateOnce($("enemyVisual"), "damaged");
   const enemyHurtDuration = playCombatAnimation(state.enemyId, $("enemyVisual"), "hurt", 400);
   state.enemyHp = Math.max(0, state.enemyHp - damage);

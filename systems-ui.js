@@ -334,7 +334,10 @@
   }
   $("inventoryOpen").addEventListener("click", () => { renderInventory(); modalOpen($("inventoryModal")); });
   $("currencyOpen")?.addEventListener("click", () => window.dsoOpenShop());
-  $("jogressOpen").addEventListener("click", () => { modalOpen($("jogressModal")); });
+  // Jogress stays hidden until validated recipes exist in the game data (no pair can be fused yet).
+  const JOGRESS_ENABLED = false;
+  $("jogressOpen").hidden = !JOGRESS_ENABLED;
+  $("jogressOpen").addEventListener("click", () => { if (JOGRESS_ENABLED) modalOpen($("jogressModal")); });
   $("updatesOpen").addEventListener("click", openUpdates);
   $("reloadBuildButton").addEventListener("click", () => window.location.reload());
   document.querySelectorAll("[data-close-system]").forEach((b) => b.addEventListener("click", () => modalClose(b.closest(".system-modal"))));
@@ -406,7 +409,7 @@
     if (e.target.matches("input,select,textarea")) return;
     if ($("starterEggModal").classList.contains("open")) { e.preventDefault(); return; }
     if (e.key.toLowerCase() === "i") { e.preventDefault(); modalOpen($("inventoryModal")); renderInventory(); }
-    if (e.key.toLowerCase() === "j") { e.preventDefault(); modalOpen($("jogressModal")); }
+    if (JOGRESS_ENABLED && e.key.toLowerCase() === "j") { e.preventDefault(); modalOpen($("jogressModal")); }
     if (e.key === "Escape") { const open = document.querySelector(".system-modal.open"); if (open && open.id !== "starterEggModal") modalClose(open); }
   });
   $("jogressA").addEventListener("change", updateRecipe);
