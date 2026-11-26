@@ -2,10 +2,12 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const zlib = require("zlib");
 const pvp = require("./pvp");
 const accounts = require("./accounts");
 
 const root = __dirname;
+const gzipCache = new Map();
 const appVersion = require("./package.json").version;
 const betaMode = process.env.BETA_MODE !== "false";
 const betaAccessCode = process.env.BETA_ACCESS_CODE || "";
@@ -227,11 +229,26 @@ async function handleRequest(req, res) {
     const isHtml = path.extname(filePath) === ".html";
     const isCatalog = allowed === "/database/digimon_catalog.json" || allowed === "/database/digimon_evolutions.json";
     const isRefreshableAsset = allowed.startsWith("/assets/world-maps/") || /\.(js|css)$/.test(allowed);
-    res.writeHead(200, {
-      ...headers,
-      "Content-Type": mimeTypes[path.extname(filePath)] || "application/octet-stream",
-      "Cache-Control": isHtml || isCatalog || isRefreshableAsset ? "no-cache" : "public, max-age=3600",
-    });
+    const contentType = mimeTypes[path.extname(filePath)] || "application/octet-stream";
+    const cacheControl = isHtml || isCatalog || isRefreshableAsset ? "no-cache" : "public, max-age=3600";
+    const compressible = /^(text\/|application\/(javascript|json)|image\/svg\+xml)/.test(contentType);
+    const acceptsGzip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
+    if (compressible && acceptsGzip && data.length > 860) {
+      // Texto (JS, JSON, CSS, HTML): se comprime una vez y se reutiliza mientras el archivo no cambie.
+      const cached = gzipCache.get(filePath);
+      const send = (body) => {
+        res.writeHead(200, { ...headers, "Content-Type": contentType, "Cache-Control": cacheControl, "Content-Encoding": "gzip", Vary: "Accept-Encoding", "Content-Length": body.length });
+        res.end(req.method === "HEAD" ? undefined : body);
+      };
+      if (cached && cached.source.equals(data)) { send(cached.gzipped); return; }
+      zlib.gzip(data, { level: 6 }, (gzipError, gzipped) => {
+        if (gzipError) { res.writeHead(500, headers).end(); return; }
+        gzipCache.set(filePath, { source: data, gzipped });
+        send(gzipped);
+      });
+      return;
+    }
+    res.writeHead(200, { ...headers, "Content-Type": contentType, "Cache-Control": cacheControl, Vary: "Accept-Encoding" });
     res.end(req.method === "HEAD" ? undefined : data);
   });
 }
