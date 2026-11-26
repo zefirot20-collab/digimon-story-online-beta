@@ -433,6 +433,14 @@ function updateSkillPresentation() {
       elementName.textContent = move.element;
       const techniqueMeta = button.querySelector(".technique-meta");
       techniqueMeta.textContent = `P ${techniquePower(move, index)} · ${move.role === "signature" ? "PROPIA" : "TÉCNICA"}`;
+      if (move.role === "signature") {
+        const signatureIcon = document.createElement("img");
+        signatureIcon.className = "technique-signature-icon";
+        signatureIcon.src = `${BATTLE_ICON_PATH}signature.png`;
+        signatureIcon.alt = "";
+        signatureIcon.setAttribute("aria-hidden", "true");
+        techniqueMeta.prepend(signatureIcon);
+      }
       button.querySelector(".technique-element").title = `${move.element} · ${techniqueMeta.textContent}`;
       button.addEventListener("click", () => playerAttack(true, index));
       grid.append(button);

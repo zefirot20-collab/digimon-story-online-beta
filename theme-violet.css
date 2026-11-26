@@ -1,0 +1,106 @@
+/* Tema violeta (beta.88). Capa visual que se carga después de styles.css.
+   No cambia IDs, clases ni estructura: solo color, bordes, sombras y tipografía de UI. */
+
+:root {
+  --vio-950: #0d0912;
+  --vio-900: #130d1c;
+  --vio-800: #1b1426;
+  --vio-700: #261d36;
+  --vio-600: #3a2d52;
+  --vio-500: #6f4fc0;
+  --vio-400: #9b7bf0;
+  --vio-300: #c4adff;
+  --vio-200: #e6dcff;
+  --vio-glow: 0 0 0 1px rgba(155, 123, 240, .25), 0 0 18px rgba(155, 123, 240, .28);
+  --vio-panel: linear-gradient(180deg, rgba(38, 29, 54, .96), rgba(19, 13, 28, .97));
+  --vio-radius: 6px;
+}
+
+::selection { background: var(--vio-500); color: #fff; }
+:focus-visible { outline: 2px solid var(--vio-300); outline-offset: 2px; }
+
+body, html { background: var(--vio-950); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--vio-600); border-radius: 8px; border: 2px solid var(--vio-950); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Marca y barra superior ---------- */
+.topbar {
+  background: linear-gradient(180deg, rgba(27, 20, 38, .98), rgba(13, 9, 18, .95));
+  box-shadow: inset 0 -1px 0 var(--vio-500), 0 8px 26px rgba(111, 79, 192, .16);
+}
+.brand-mark {
+  background: linear-gradient(135deg, var(--vio-500), var(--vio-300));
+  border-color: transparent;
+  color: var(--vio-950);
+  box-shadow: var(--vio-glow);
+}
+.brand strong {
+  background: linear-gradient(90deg, #fff, var(--vio-300));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand small, .eyebrow, .zone-title strong + small { color: #a79cc0; }
+.zone-title strong { color: var(--vio-200); }
+
+/* ---------- Botones ---------- */
+.menu-button, .save-button {
+  border-radius: var(--vio-radius);
+  border: 1px solid var(--vio-600);
+  background: linear-gradient(180deg, #2a2040, #1b1426);
+  color: var(--vio-200);
+  transition: border-color .15s, box-shadow .15s, background .15s, transform .1s;
+}
+.menu-button:hover, .save-button:hover {
+  border-color: var(--vio-300);
+  background: linear-gradient(180deg, #342751, #22192f);
+  box-shadow: var(--vio-glow);
+  color: #fff;
+}
+.menu-button:active, .save-button:active { transform: translateY(1px) scale(.98); }
+.save-button b { color: var(--vio-300); }
+
+.action-button, .primary-system-button {
+  border-radius: var(--vio-radius);
+  border: 1px solid var(--vio-600);
+  background: linear-gradient(180deg, #2c2140, #1d1629);
+  color: #e6dcff;
+  transition: border-color .15s, box-shadow .15s, background .15s, transform .1s;
+}
+.action-button:hover:not(:disabled), .primary-system-button:hover:not(:disabled) {
+  border-color: var(--vio-300);
+  box-shadow: var(--vio-glow);
+  color: #fff;
+}
+.primary-system-button {
+  background: linear-gradient(135deg, var(--vio-500), #4a3596);
+  border-color: var(--vio-400);
+  color: #faf7ff;
+}
+.primary-system-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--vio-400), var(--vio-500));
+}
+button:disabled { filter: saturate(.4); }
+
+/* ---------- Paneles ---------- */
+.world-chat, .mission-card, .system-panel, .account-shell, .account-card, .auth-card, .combat-panel, .dialogue-panel {
+  border-color: var(--vio-600);
+  background: var(--vio-panel);
+  box-shadow: 0 16px 44px rgba(7, 4, 14, .55), inset 0 1px 0 rgba(196, 173, 255, .06);
+}
+.mission-card { border-left: 3px solid var(--vio-400); border-radius: var(--vio-radius); }
+.system-header, .world-chat > header { border-bottom-color: var(--vio-600); }
+.item-cell:hover, .technique-card:hover, .world-chat .chat-message:hover {
+  border-color: var(--vio-400);
+}
+
+/* ---------- Barras y medidores ---------- */
+.meter { background: #2a2038; border-radius: 3px; }
+.meter i { background: linear-gradient(90deg, var(--vio-500), var(--vio-300)); box-shadow: 0 0 10px rgba(155, 123, 240, .5); }
+
+/* ---------- Móvil: texto legible ---------- */
+@media (max-width: 720px) {
+  .top-actions .menu-button { font-size: 8px; padding: 0 8px; }
+  .top-actions .save-button { font-size: 8px; }
+}

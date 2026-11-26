@@ -22,7 +22,7 @@ setInterval(() => {
 }, 60_000).unref();
 let databaseReady = false;
 const publicFiles = new Set([
-  "/index.html", "/styles.css", "/game.js", "/i18n.js", "/sprite-animator.js", "/music-manager.js", "/music-sfx.js",
+  "/index.html", "/styles.css", "/theme-violet.css", "/battle-vfx.css", "/game.js", "/i18n.js", "/sprite-animator.js", "/music-manager.js", "/music-sfx.js",
   "/systems-ui.js", "/story-ui.js", "/character-ui.js",
   "/pvp-ui.js",
   "/account.js", "/account-client.js",
@@ -142,7 +142,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const accountPagePaths = new Set(["/account", "/account.js", "/styles.css"]);
+  const accountPagePaths = new Set(["/account", "/account.js", "/styles.css", "/theme-violet.css"]);
   const sessionOptionalPaths = new Set(["/api/beta/updates"]);
   if (pathname === "/account" && (req.method === "GET" || req.method === "HEAD")) {
     if (betaMode && await accounts.getSession(req)) {

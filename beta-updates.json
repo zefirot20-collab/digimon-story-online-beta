@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.87",
+  "version": "0.1.0-beta.88",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.88-tema-violeta",
+      "date": "2026-11-25",
+      "type": "diseño",
+      "title": "Nuevo tema violeta y efectos de combate completos",
+      "body": "La interfaz cambia a una paleta violeta en varios tonos: barra superior, botones, paneles, barras y la cuenta. Los efectos de combate vuelven a cargar sus estilos y el icono de carga de datos y el de técnica propia se muestran en combate. Recargá la pestaña para ver el cambio."
+    },
     {
       "id": "0.1.0-beta.87-layout-chat-topbar",
       "date": "2026-11-25",

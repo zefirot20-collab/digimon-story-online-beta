@@ -34,3 +34,7 @@
 .combat-result-badge.resisted{background:linear-gradient(145deg,#0e1b20f5,#1d2d32f2);}
 .combat-result-badge.guarded{background:linear-gradient(145deg,#152116f5,#2b3b29f2);}
 @keyframes combat-badge-pop{0%{opacity:0;transform:translate(-50%,-72%) scale(.72)}18%{opacity:1;transform:translate(-50%,-100%) scale(1.06)}30%{transform:translate(-50%,-100%) scale(1)}78%{opacity:1;transform:translate(-50%,-125%) scale(1)}100%{opacity:0;transform:translate(-50%,-150%) scale(.94)}}
+
+/* beta.88: iconos de la carpeta assets/battle-vfx/icons que antes no se usaban */
+.energy-charge-icon{width:14px;height:14px;margin-right:6px;vertical-align:middle;image-rendering:pixelated}
+.technique-signature-icon{width:12px;height:12px;margin-right:5px;vertical-align:middle;image-rendering:pixelated}
