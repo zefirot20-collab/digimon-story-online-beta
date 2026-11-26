@@ -7,7 +7,7 @@ const MAP_HEIGHT = MAP_ROWS * TILE;
 const APP_ASSET_VERSION = document.querySelector('meta[name="dso-version"]')?.content || "local";
 const HUB_PRESENCE_REGION = 7;
 const HUB_INTERIOR_PRESENCE_START = 8;
-// Centro de Tamers generado desde cero (tools/generate_nexo_central.py). Coordenadas locales del mapa;
+// Centro de Tamers armado sobre el mapa de Bosque Raíces (tools/build_nexo_from_field.py). Coordenadas locales del mapa;
 // si cambia el layout, cambiar también el generador.
 const HUB_SCALE = 1;
 const HUB_LOCAL = { width: 2560, height: 1792 };

@@ -56,4 +56,4 @@ La plaza de Tamers usa el grupo 16a/16b y el andén sobre el agua usa 10a/10b; l
 
 ## Centro de Tamers (Nexo Central) generado
 
-Desde beta.95 el Nexo se genera con `tools/generate_nexo_central.py`: arte (`assets/world-maps/nexo-central.png`) y máscara de colisión (`nexo-central-walkmask.png`) salen de la misma geometría. Es arte original con estilo de DS (contornos, sombreado en tres tonos), no copia de sprites de la ROM. Las capas `ground` y `foreground` anteriores se eliminaron. Las coordenadas de puntos de interés están en `HUB_*` de `game.js` y deben coincidir con el generador.
+Desde beta.99 el Nexo se arma con `tools/build_nexo_from_field.py` sobre el mapa existente `field-bosque-raices` (suelo y máscara caminable). Sólo se agregan sprites ya presentes en el juego (casas de `zone-art`, caja de `map-objects/custom`). Los edificios se ubican sobre pasto frente a su camino y su huella se bloquea en la máscara. Las coordenadas de puntos de interés están en `HUB_*` de `game.js` y deben coincidir con el generador.
