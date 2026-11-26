@@ -1,7 +1,15 @@
 {
-  "version": "0.1.0-beta.98",
+  "version": "0.1.0-beta.99",
   "publishedAt": "2026-11-26",
   "items": [
+    {
+      "id": "0.1.0-beta.99-nexo-mapa",
+      "date": "2026-11-26",
+      "type": "mundo",
+      "title": "Centro de Tamers sobre un mapa del juego",
+      "body": "El Centro de Tamers ahora es el mapa de Bosque Raíces del propio juego, más grande. Los edificios (Archivo, Taller y estación) están sobre el pasto frente a sus caminos, y los Tamers y la ruta de Masaru se ubican sobre los caminos.",
+      "tags": []
+    },
     {
       "id": "0.1.0-beta.98-nexo-assets",
       "date": "2026-11-26",
