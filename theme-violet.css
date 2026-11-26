@@ -104,3 +104,6 @@ button:disabled { filter: saturate(.4); }
   .top-actions .menu-button { font-size: 8px; padding: 0 8px; }
   .top-actions .save-button { font-size: 8px; }
 }
+
+/* beta.91: elementos ocultos con hidden no deben reaparecer por display de clase */
+[hidden] { display: none !important; }

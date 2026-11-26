@@ -1030,6 +1030,9 @@ async function useDataBomb() {
 
 function updateProgressUI() {
   $("objectiveCount").textContent = Math.min(regions.length, state.objective);
+  // The 7-rift counter is campaign-wide; during the first chapter the card shows only that chapter's goal.
+  const campaignRow = $("objectiveCount").closest(".objective");
+  if (campaignRow) campaignRow.hidden = state.storyStage < 5;
   $("tamerLevel").textContent = state.player.level;
   $("partnerLevel").textContent = `LV. ${state.partnerLevel}`;
   const xpNeeded = state.player.level * 50;

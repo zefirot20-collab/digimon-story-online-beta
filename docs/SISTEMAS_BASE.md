@@ -48,7 +48,9 @@ Las especies no deben inferirse por número de sprite: varios bancos y juegos pu
 
 La crónica del prototipo conecta siete zonas explorables con una trama original: una transmisión nacida en una brecha digital empieza a replicar lugares y afectar servicios del mundo humano. Pradera → Ruinas de Kernel → Bosque Corrupto → Puerto de Comandos → Ciudad Reflejada → Reserva de Raíces → Paso Torrente. Cada episodio investiga un efecto distinto de la misma señal; el primer cierre narrativo jugable y sus objetos ya están integrados, los capítulos posteriores siguen como estructura de campaña.
 
-### Primer capítulo jugable: La señal bajo el muelle
+### Campaña y primer capítulo: La señal bajo el muelle
+
+La campaña tiene siete regiones con un capítulo cada una, un jefe por región y dos finales (`recalibrate` o `seal`). El primer capítulo es el que se juega al inicio; los siguientes se activan al cerrar el anterior.
 
 - **Premisa:** una transmisión bajo los muelles del Nexo Central aparece también en los sistemas de comunicación del mundo humano. Iris, analista de señales, rastrea la emisión hasta Pradera de Datos.
 - **NPC principal:** Iris entrega el encargo, cuenta el contexto y recibe los residuos; sus opciones cambian según el estado de la misión. Los NPC de servicios conservan sus roles de archivo, taller y tren.
@@ -56,7 +58,7 @@ La crónica del prototipo conecta siete zonas explorables con una trama original
 - **Jefe:** entidad visible de la zona que queda quieta mientras la misión está activa; usa el sprite de la especie que ocupa ese punto del encuentro, pero recibe un nombre de historia, más HP, mayor potencia y música de jefe. Al bajar de la mitad de HP entra en sobrecarga y fortalece sus técnicas. Huir no cierra ni consume la misión.
 - **Recompensas:** fragmentos y EXP por combate; residuo por encuentro normal en la Pradera; Núcleo de la Brecha por el jefe; chips y fragmentos por cerrar el capítulo.
 - **Objetos iniciales con efecto:** Parche de recuperación (+30 HP fuera de combate), Celda nano (+1 carga y consume el turno en combate), Chaleco de exploración (DEF +4), Estabilizador de señal (revela al jefe en la zona correcta).
-- **Persistencia:** el estado de capítulo se guarda junto al progreso local; inventario y progreso de historia siguen siendo locales. Para compartir progreso entre testers, los estados de misión, objetos y recompensas deben moverse a transacciones autoritativas del servidor.
+- **Persistencia:** con cuenta, el servidor es la fuente de verdad (`save_data`). Al cargar, el cliente reemplaza su copia local con el guardado del servidor. Sin cuenta, el progreso queda solo en el navegador. Los estados de misión, objetos y recompensas todavía se calculan en el cliente y deben moverse a transacciones autoritativas del servidor.
 
 ### Estructura para capítulos siguientes
 
@@ -66,8 +68,12 @@ La evolución estándar ya consulta 624 rutas y sus requisitos de la tabla Dawn/
 
 ## Siguiente tramo
 
-1. Darle al compañero progreso persistente de EXP, puntos de estadísticas e historial de evoluciones por especie.
-2. Construir el gimnasio para asignar, reajustar y previsualizar atributos y porcentajes.
+1. Hecho: progreso de EXP, puntos de estadísticas e historial de evoluciones por especie, guardado en servidor.
+2. Parcial: el entrenamiento de estadísticas existe en la ficha de evolución. Falta el gimnasio para reajustar y previsualizar atributos y porcentajes.
 3. Integrar Jogress/DNA y huevos de armadura desde tablas ROM completas, con transacciones seguras.
 4. Completar la relación especie↔sprite para cada banco y ROM restante.
-5. Trasladar inventario, roster y transacciones a autoridad del servidor para compartirlos entre testers.
+5. Trasladar inventario, roster y transacciones a autoridad del servidor para compartirlos entre testers. Pendiente.
+
+## Estado del documento
+
+Revisado el 25 de noviembre de 2026 contra el código de la versión beta.91. Si algo de este documento contradice el código, manda el código y corregí el documento.

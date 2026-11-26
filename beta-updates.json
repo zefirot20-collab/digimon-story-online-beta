@@ -1,7 +1,14 @@
 {
-  "version": "0.1.0-beta.90",
+  "version": "0.1.0-beta.91",
   "publishedAt": "2026-11-25",
   "items": [
+    {
+      "id": "0.1.0-beta.91-objetivo-claro",
+      "date": "2026-11-25",
+      "type": "interfaz",
+      "title": "El objetivo del capítulo queda claro",
+      "body": "En el primer capítulo, la tarjeta de objetivo muestra solo lo que pide Iris: los residuos de señal. El contador de brechas de la campaña aparece cuando empieza la campaña. Además, la documentación del juego ya describe el estado real. Recargá la pestaña para ver el cambio."
+    },
     {
       "id": "0.1.0-beta.90-huevo-y-evoluciones",
       "date": "2026-11-25",
