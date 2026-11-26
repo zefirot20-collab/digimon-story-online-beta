@@ -92,7 +92,7 @@ async function acceptBetaCode(req, res, headers) {
   res.writeHead(303, { ...headers, Location: location, "Set-Cookie": cookie, "Cache-Control": "no-store" }).end();
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const headers = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
@@ -234,7 +234,17 @@ const server = http.createServer(async (req, res) => {
     });
     res.end(req.method === "HEAD" ? undefined : data);
   });
+}
+
+// Un error inesperado en una ruta no debe tumbar el servidor ni dejar la petición colgada.
+const server = http.createServer((req, res) => {
+  handleRequest(req, res).catch((error) => {
+    console.error("Error en la petición", req.method, (req.url || "").split("?")[0], error?.stack || error?.message);
+    if (res.headersSent) { res.end(); return; }
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }).end(JSON.stringify({ error: "server_error" }));
+  });
 });
+process.on("unhandledRejection", (error) => console.error("Promesa rechazada sin manejar:", error?.stack || error));
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "0.0.0.0";
