@@ -1,7 +1,15 @@
 {
-  "version": "0.1.0-beta.97",
+  "version": "0.1.0-beta.98",
   "publishedAt": "2026-11-26",
   "items": [
+    {
+      "id": "0.1.0-beta.98-nexo-assets",
+      "date": "2026-11-26",
+      "type": "mundo",
+      "title": "Centro de Tamers sólo con assets del juego",
+      "body": "El Centro de Tamers usa sólo sprites existentes del juego: agua, muelle, cajas, tablones, faroles, árboles, casas y pasto. Se quitaron la fuente y el andén que no tenían equivalente en los assets.",
+      "tags": []
+    },
     {
       "id": "0.1.0-beta.97-nexo-sprites",
       "date": "2026-11-26",

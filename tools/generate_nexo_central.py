@@ -155,63 +155,11 @@ def build_walkmask(grid):
     return mask
 
 
-# ---------- Dibujo de tiles ----------
-def dither(img, x0, y0, x1, y1, col_a, col_b, salt):
-    px = img.load()
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            px[x, y] = col_a if hash01(x, y, salt) > .5 else col_b
-
-
-def draw_water(img, c, r, grid):
-    x0, y0 = c * T, r * T
-    band = (y0 // 4) % 3
-    col = WATER[band]
-    d = ImageDraw.Draw(img)
-    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=col)
-    for k in range(3):  # brillos de onda
-        xx = x0 + (k * 6 + (r * 3) % 6) % (T - 3)
-        d.line([(xx, y0 + 5 + k * 4), (xx + 2, y0 + 5 + k * 4)], fill=WATER[0] if band else (92, 160, 232))
-    # Espuma en la costa.
-    near_land = any(0 <= rr < ROWS and 0 <= cc < COLS and grid[rr][cc] in WALKABLE | {"t", "b"}
-                    for rr in (r - 1, r, r + 1) for cc in (c - 1, c, c + 1))
-    if near_land:
-        d.rectangle([x0, y0, x0 + T - 1, y0 + 2], fill=SHORE)
-        if hash01(c, r, 21) > .5:
-            d.point([(x0 + 5, y0 + 6), (x0 + 10, y0 + 10)], fill=FOAM)
-
-
-def draw_water(img, c, r, grid):
-    x0, y0 = c * T, r * T
-    band = (y0 // 4) % 3
-    col = WATER[band]
-    d = ImageDraw.Draw(img)
-    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=col)
-    for k in range(3):  # brillos de onda
-        xx = x0 + (k * 6 + (r * 3) % 6) % (T - 3)
-        d.line([(xx, y0 + 5 + k * 4), (xx + 2, y0 + 5 + k * 4)], fill=WATER[0] if band else (92, 160, 232))
-    # Espuma en la costa.
-    near_land = any(0 <= rr < ROWS and 0 <= cc < COLS and grid[rr][cc] in WALKABLE | {"t", "b"}
-                    for rr in (r - 1, r, r + 1) for cc in (c - 1, c, c + 1))
-    if near_land:
-        d.rectangle([x0, y0, x0 + T - 1, y0 + 2], fill=SHORE)
-        if hash01(c, r, 21) > .5:
-            d.point([(x0 + 5, y0 + 6), (x0 + 10, y0 + 10)], fill=FOAM)
-
-
-def draw_pier(img, c, r):
-    x0, y0 = c * T, r * T
-    d = ImageDraw.Draw(img)
-    d.rectangle([x0, y0, x0 + T - 1, y0 + T - 1], fill=WOOD[(r // 1) % 2])
-    d.line([(x0, y0 + 5), (x0 + T - 1, y0 + 5)], fill=WOOD_GAP)
-    d.line([(x0, y0 + 11), (x0 + T - 1, y0 + 11)], fill=WOOD_GAP)
-    d.line([(x0 + 7, y0), (x0 + 7, y0 + 4)], fill=WOOD_GAP)
-
-
-
-# ---------- Sprites del juego ----------
+# ---------- Sprites del juego (sólo assets existentes) ----------
 TT = os.path.join(ROOT, "assets", "terrain-tiles")
 ZA = os.path.join(ROOT, "assets", "world-maps", "zone-art")
+MO = os.path.join(ROOT, "assets", "map-objects")
+CUSTOM = os.path.join(MO, "custom")
 
 
 def _load(path):
@@ -221,26 +169,23 @@ def _load(path):
 GRASS_T = [_load(os.path.join(TT, "grass-%d.png" % i)) for i in range(1, 5)]
 SAND_T = [_load(os.path.join(TT, "sand-%d.png" % i)) for i in range(1, 5)]
 STONE_T = [_load(os.path.join(TT, "stone-light-%d.png" % i)) for i in range(1, 4)]
+# Agua lisa: región azul pura del atlas world_ds (map-objects-001).
+WATER_T = _load(os.path.join(MO, "world_ds", "map-objects-001.png")).crop((0, 512, T, 512 + T))
 
 
-def zart(name, scale=1):
-    im = _load(os.path.join(ZA, name + ".png"))
+def zart(name, scale=1, folder=ZA):
+    im = _load(os.path.join(folder, name + ".png"))
     if scale != 1:
         im = im.resize((im.width * scale, im.height * scale), Image.NEAREST)
     return im
 
 
 def tile_from(textures, c, r, salt):
-    """Recorte de 16x16 de una textura de terreno de 64 px.
-
-    La textura se elige por bloque de 4x4 tiles y el recorte sigue la posición,
-    así el terreno queda continuo (como en el juego) y no en damero.
-    """
+    """Recorte de 16x16 de una textura de 64 px; la textura cambia por bloque de 4x4 tiles."""
     src = textures[int(hash01(c // 4, r // 4, salt) * len(textures)) % len(textures)]
     ox = (c % 4) * T
     oy = (r % 4) * T
-    tile = src.crop((ox, oy, ox + T, oy + T))
-    return tile
+    return src.crop((ox, oy, ox + T, oy + T))
 
 
 def new_layer():
@@ -261,46 +206,42 @@ def draw_ground(img, c, r, grid):
     k = grid[r][c]
     x0, y0 = c * T, r * T
     if k == "w":
-        draw_water(img, c, r, grid)
-    elif k in ("l", "t", "b", "f"):
-        if k == "f":
-            tile = tile_from(STONE_T, c, r, 13)
-        else:
-            tile = tile_from(GRASS_T, c, r, 5)
-        img.paste(tile.convert("RGB"), (x0, y0))
-    elif k == "s":
+        img.paste(WATER_T.convert("RGB"), (x0, y0))
+    elif k in ("l", "t", "b"):
+        img.paste(tile_from(GRASS_T, c, r, 5).convert("RGB"), (x0, y0))
+    elif k in ("s", "d"):
         img.paste(tile_from(SAND_T, c, r, 7).convert("RGB"), (x0, y0))
-    elif k == "p":
+    elif k in ("p", "f"):
         img.paste(tile_from(STONE_T, c, r, 13).convert("RGB"), (x0, y0))
-    elif k == "d":
-        img.paste(tile_from(SAND_T, c, r, 7).convert("RGB"), (x0, y0))
 
 
 def build_art(grid):
-    # Water sits under the ground layer, so draw ground tile by tile first.
-    img = Image.new("RGB", (W, H), WATER[0])
+    img = Image.new("RGB", (W, H), WATER_T.convert("RGB").getpixel((0, 0)))
     for r in range(ROWS):
         for c in range(COLS):
             draw_ground(img, c, r, grid)
-    d = ImageDraw.Draw(img)
-    for r in range(ROWS):
-        for c in range(COLS):
-            if grid[r][c] == "d":
-                draw_pier(img, c, r)
-
     base = img.convert("RGBA")
 
-    # Decoración suelta (no bloquea): flores, pasto y piedras en tiles de hierba libres.
+    # Muelle: tablones de puente del juego apilados sobre la franja del muelle.
+    bridge = zart("bridge-planks", folder=CUSTOM)
+    px0, py0, px1, py1 = PIER
+    y = py0
+    while y < py1:
+        sprite_at(base, bridge, (px0 + px1) // 2 - bridge.width // 2, y)
+        y += bridge.height
+
+    # Decoración suelta (no bloquea): flores, pasto y piedras sobre pasto libre.
     flower = zart("flower-patch")
     tuft = zart("grass-tuft")
     rock = zart("field-rock")
     for r in range(ROWS):
         for c in range(COLS):
-            if grid[r][c] not in ("l",):
+            if grid[r][c] != "l":
                 continue
             x0, y0 = c * T, r * T
-            if any(lo <= x0 + 8 <= hi and lo2 <= y0 + 8 <= hi2 for (lo, lo2, hi, hi2) in
-                   [(b[0] - 24, b[1] - 24, b[2] + 24, b[3] + 24) for b in BUILDINGS.values()]):
+            near = any(b[0] - 24 <= x0 + 8 <= b[2] + 24 and b[1] - 24 <= y0 + 8 <= b[3] + 24
+                       for b in BUILDINGS.values())
+            if near:
                 continue
             h = hash01(c, r, 31)
             if h > .93:
@@ -310,26 +251,17 @@ def build_art(grid):
             elif h > .76:
                 sprite_at(base, tuft, x0 - 4, y0 - 4)
 
-    # Bancos de la plaza (tablones del juego).
+    # Bancos de la plaza (tablones del juego) y faroles (balizas del juego).
     dock = zart("dock-planks")
     for bx, by in [(PLAZA[0] - 64, PLAZA[1] + 72), (PLAZA[0] + 64, PLAZA[1] + 72)]:
         sprite_at(base, dock, bx - dock.width // 2, by - dock.height // 2)
-    # Faroles de la plaza (balizas del juego).
     beacon = zart("data-beacon")
     for lx, ly in [(PLAZA[0] - 96, PLAZA[1] - 48), (PLAZA[0] + 96, PLAZA[1] - 48),
                    (PLAZA[0] - 96, PLAZA[1] + 48), (PLAZA[0] + 96, PLAZA[1] + 48)]:
         sprite_at(base, beacon, lx - beacon.width // 2, ly + 8 - beacon.height)
 
-    draw_fountain(base)
-
-    # Sombras proyectadas.
-    shadow = new_layer()
-    sd = ImageDraw.Draw(shadow)
-    for r_ in BUILDINGS.values():
-        sd.rectangle([r_[0] + 8, r_[1] + 10, r_[2] + 10, r_[3] + 10], fill=(20, 60, 30, 120))
-    base = Image.alpha_composite(base, shadow)
-
-    # Casas (2x de la casa del juego), ancladas en la base de su huella.
+    # Árboles y casas en orden de profundidad (sprites del juego).
+    trees = [zart("tree-meadow-1"), zart("tree-meadow-2"), zart("tree-meadow-3")]
     house_src = {"archivo": "house-meadow", "taller": "house-city", "estacion": "house-harbor"}
     objs = []
     for name, rect in BUILDINGS.items():
@@ -339,54 +271,22 @@ def build_art(grid):
             if grid[r][c] == "t":
                 objs.append((r * T + T + 4, "tree", None, (c * T, r * T)))
     objs.sort(key=lambda o: o[0])
-    trees = [zart("tree-meadow-1"), zart("tree-meadow-2"), zart("tree-meadow-3")]
     for _, kind, name, data in objs:
         if kind == "tree":
-            c_r = data
-            k = int(hash01(c_r[0], c_r[1], 41) * 3)
-            spr = trees[k]
-            sprite_at(base, spr, c_r[0] + T // 2 - spr.width // 2, c_r[1] + T - spr.height + 4)
+            tx, ty = data
+            spr = trees[int(hash01(tx, ty, 41) * 3)]
+            sprite_at(base, spr, tx + T // 2 - spr.width // 2, ty + T - spr.height + 4)
         else:
             x0, y0, x1, y1 = data
             spr = zart(house_src[name], 2)
             sprite_at(base, spr, (x0 + x1) // 2 - spr.width // 2, y1 - spr.height + 8)
-            if name == "estacion":
-                layer = new_layer()
-                draw_station_extras(layer)
-                place(base, layer)
 
-    d = ImageDraw.Draw(base)
-    # Cajas junto al Taller y al Archivo.
+    # Cajas de suministro (sprite del juego) junto al Taller y al Archivo.
+    crate = zart("supply-crate", folder=CUSTOM)
     for cx_, cy_ in [(BUILDINGS["taller"][0] - 20, BUILDINGS["taller"][3] + 14),
                      (BUILDINGS["archivo"][2] + 10, BUILDINGS["archivo"][3] + 8)]:
-        d.rectangle([cx_, cy_, cx_ + 13, cy_ + 13], fill=(190, 136, 70), outline=OUTLINE)
-        d.line([(cx_, cy_ + 5), (cx_ + 13, cy_ + 5)], fill=(140, 96, 46))
-    nx, ny = NAMEPLATE
-    d.rectangle([nx - 56, ny - 18, nx + 56, ny - 4], fill=(31, 27, 40), outline=(196, 173, 255))
+        sprite_at(base, crate, cx_, cy_)
     return base.convert("RGB")
-
-
-def draw_station_extras(layer):
-    d = ImageDraw.Draw(layer)
-    x0, y0, x1, y1 = BUILDINGS["estacion"]
-    d.rectangle([x0 + 20, y0 + 4, x1 - 20, y0 + 22], fill=(255, 236, 170))
-    d.line([(x0 + 20, y0 + 4), (x1 - 20, y0 + 4)], fill=(200, 150, 60))
-    # Andén.
-    d.rectangle([852, 212, 1004, 252], fill=(140, 143, 156))
-    d.line([(852, 212), (1004, 212)], fill=(255, 211, 77))
-    for xx in range(860, 1004, 24):
-        d.line([(xx, 226), (xx, 252)], fill=(112, 114, 126))
-
-
-def draw_fountain(img):
-    fx, fy, fr = FOUNTAIN
-    d = ImageDraw.Draw(img)
-    d.ellipse([fx - fr - 8, fy - fr - 8, fx + fr + 8, fy + fr + 8], fill=OUTLINE)
-    d.ellipse([fx - fr - 5, fy - fr - 5, fx + fr + 5, fy + fr + 5], fill=(210, 218, 228))
-    d.ellipse([fx - fr, fy - fr, fx + fr, fy + fr], fill=(60, 168, 226))
-    d.ellipse([fx - fr + 7, fy - fr + 7, fx + fr - 9, fy + fr - 11], fill=(120, 210, 242))
-    d.rectangle([fx - 2, fy - 8, fx + 2, fy + 2], fill=(236, 252, 255))
-    d.ellipse([fx - 7, fy - 10, fx + 7, fy - 6], fill=(236, 252, 255))
 
 
 def main():
