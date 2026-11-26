@@ -1,7 +1,15 @@
 {
-  "version": "0.1.0-beta.96",
-  "publishedAt": "2026-11-25",
+  "version": "0.1.0-beta.97",
+  "publishedAt": "2026-11-26",
   "items": [
+    {
+      "id": "0.1.0-beta.97-nexo-sprites",
+      "date": "2026-11-26",
+      "type": "mundo",
+      "title": "Centro de Tamers con arte del juego",
+      "body": "El Centro de Tamers ahora usa los sprites del propio juego: texturas de pasto y piedra, casas, árboles, flores, piedras, balizas y tablones. El diseño y las zonas caminables siguen igual.",
+      "tags": []
+    },
     {
       "id": "0.1.0-beta.96-nexo-tiles",
       "date": "2026-11-26",
